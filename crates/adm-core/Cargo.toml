@@ -1,0 +1,10 @@
+[package]
+name = "adm-core"
+description = "Core engine of adm, the agent domain model"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+
+[lints]
+workspace = true
