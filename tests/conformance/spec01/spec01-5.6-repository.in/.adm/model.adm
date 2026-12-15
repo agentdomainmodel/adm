@@ -1,0 +1,94 @@
+model store (저장) {
+  summary 저장소 선언을 시험한다.
+}
+
+entity Decision (결정) {
+  summary 결정 하나
+  identity 결정 하나
+  repository markdown {
+    path docs/decisions
+    body background decision tags count missing background
+  }
+  background (배경) text
+  decision (결정) text required
+  tags (꼬리표) text many
+  count (횟수) number
+}
+
+entity Obs (관측) {
+  summary 관측 하나
+  identity 관측 하나
+  repository jsonl {
+    path data/observations.json
+  }
+}
+
+entity Log (기록) {
+  summary 기록 하나
+  identity 기록 하나
+  repository jsonl {
+    path data/log.jsonl
+    op recent (최근 기록) run python3-does-not-exist .adm/scripts/recent.py
+    op tail (끝) run .adm/scripts/missing.sh
+  }
+}
+
+entity LogEntry (기록 항목) {
+  summary 겹치는 자리
+  identity 하나
+  repository yaml {
+    path data/log
+  }
+}
+
+entity Abs (절대) {
+  summary 절대 경로
+  identity 하나
+  repository yaml {
+    path /tmp/abs
+  }
+}
+
+entity Up (위) {
+  summary 모델 루트 밖
+  identity 하나
+  repository yaml {
+    path ../elsewhere
+  }
+}
+
+entity Inside (안) {
+  summary .adm 안
+  identity 하나
+  repository yaml {
+    path .adm/instances
+  }
+}
+
+entity Docs (문서) {
+  summary 대소문자만 다른 겹침
+  identity 하나
+  repository yaml {
+    path Docs/Decisions/old
+  }
+}
+
+entity Mail (메일) {
+  summary 메일 한 통
+  identity 하나
+  repository external {
+    id Gmail 메시지 id
+    op get (메일 읽기) run sh .adm/scripts/get.sh
+    op search (메일 찾기) {
+      description Gmail MCP 도구로 찾는다.
+    }
+  }
+}
+
+entity Thread (대화) {
+  summary get이 없는 외부 저장소
+  identity 하나
+  repository external {
+    id 대화 id
+  }
+}

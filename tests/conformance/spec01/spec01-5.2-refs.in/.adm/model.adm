@@ -1,0 +1,31 @@
+model refs (참조) {
+  summary 참조를 시험한다.
+}
+
+entity Trip (여행) {
+  summary 여행 하나
+  identity 떠나는 일 하나가 여행 하나다.
+  repository yaml
+  previous (이전 여행) ref Trip
+  booking (예약) ref Booking
+  entity Day (일차) {
+    summary 여행의 하루
+    identity 날짜 하나
+    stay (숙소) ref Lodging | Booking
+  }
+}
+
+entity Booking (예약) {
+  summary 예약 하나
+  identity 예약 하나
+  repository yaml
+  trip (여행) ref Trip required
+  day (일차) ref Day
+  host (주인) ref Person
+}
+
+entity Lodging (숙소) {
+  summary 숙소 하나
+  identity 숙소 하나
+  repository yaml
+}

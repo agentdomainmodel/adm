@@ -1,0 +1,5 @@
+# spec04 0.3·1.5: ADM_ROOT wins over the model found from cwd; no "found from cwd" line.
+args = ["ir", "--json"]
+fs.base = "spec04-0.3-adm-root.in"
+fs.cwd = "spec04-0.3-adm-root.in/other"
+env.add.ADM_ROOT = "../sub/model"

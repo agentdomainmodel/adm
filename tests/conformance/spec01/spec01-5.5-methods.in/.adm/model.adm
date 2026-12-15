@@ -1,0 +1,37 @@
+model shop (가게) {
+  summary 주문과 배송을 다룬다.
+}
+
+entity Order (주문) {
+  summary 주문 하나
+  identity :주문서 한 장이 주문 하나다.
+  repository yaml
+  note (메모) text {
+    description "따옴표로 시작한 글"
+  }
+  method cancel (주문 취소) skill .adm/skills/order/cancel
+  method refund (환불) skill .adm/skills/order/refund
+  method audit (감사) skill .adm/skills/order/nofm
+  method lost (분실) skill .adm/skills/order/missing
+  method escape (탈출) skill ../outside
+  method pack (포장) {
+    description """
+      1. 상자를 고른다.
+      2. 완충재를 넣는다.
+      3. 물건을 넣는다.
+      4. 송장을 붙인다.
+      5. 무게를 잰다.
+      6. 사진을 찍는다.
+      7. 봉한다.
+      8. 기록한다.
+      9. 알린다.
+      10. 보관한다.
+      11. 넘긴다.
+      """
+  }
+  method greet (인사) {
+    description 손님에게 고맙다고 적는다.
+  }
+}
+
+service plan-route (동선 짜기) skill .adm/skills/plan-route

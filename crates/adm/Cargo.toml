@@ -13,6 +13,8 @@ path = "src/main.rs"
 [dependencies]
 adm-core = { path = "../adm-core" }
 clap = { version = "4.6.10", features = ["derive"] }
+serde = "1.0.230"
+serde_json = { version = "1.0.157", features = ["preserve_order"] }
 
 [dev-dependencies]
 trycmd = "1.2.1"

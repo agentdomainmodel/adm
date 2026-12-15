@@ -1,0 +1,26 @@
+model deals (거래) {
+  summary 거래처와 맺은 계약을 다룬다.
+}
+
+# 주석은 어디에나 둘 수 있다
+entity Contract (계약) {
+  summary (주)한빛상사와 맺은 납품 계약 하나
+  identity """
+    서명한 계약서 한 부가 계약 하나다.
+      들여쓴 줄은 들여쓴 그대로 남는다. # 글 속의 #은 글이다
+    """
+  repository yaml
+    # 들여쓴 주석
+  summary (요약) text
+  code (할인 코드) text {
+    description (선택) 예약 시 받은 할인 코드
+  }
+  amount (금액 (KRW)) number required
+  kind (종류) choice {
+    description (설명)
+    supply (납품) {
+      description 물건을 대 준다.
+      due (납기) date
+    }
+  }
+}

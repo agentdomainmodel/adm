@@ -1,0 +1,4 @@
+# Real fixture: the Home model checks clean.
+args = ["check"]
+fs.base = "."
+fs.cwd = "home"

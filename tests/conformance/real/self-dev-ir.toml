@@ -1,0 +1,4 @@
+# Real fixture: the IR of the self-dev model.
+args = ["ir", "--json"]
+fs.base = "."
+fs.cwd = "self-dev"

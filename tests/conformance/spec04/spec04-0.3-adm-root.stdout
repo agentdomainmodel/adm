@@ -1,0 +1,19 @@
+{
+  "root": "[ROOT]/sub/model",
+  "anchor": "adm_root",
+  "declaration_errors": 0,
+  "ir_version": "1.0.0",
+  "model": {
+    "name": "anchored",
+    "title": "앵커",
+    "summary": "ADM_ROOT로 정한 모델",
+    "span": {
+      "file": ".adm/model.adm",
+      "start_line": 1,
+      "end_line": 3
+    },
+    "upstreams": [],
+    "policies": []
+  },
+  "elements": []
+}

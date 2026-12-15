@@ -1,0 +1,4 @@
+# spec04 1.5: no model root found → exit 2 with the guidance (sandboxed outside any model root).
+args = ["check", "--json"]
+fs.sandbox = true
+status.code = 2

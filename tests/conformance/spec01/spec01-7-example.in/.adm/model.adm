@@ -1,0 +1,46 @@
+model travel-planner (여행 플래너) {
+  summary 사용자의 여행 일정, 숙소·항공 예약, 예산과 동선을 관리한다.
+}
+
+policy BudgetFirst (예산 우선) {
+  summary 여행 예산을 넘는 예약은 잡지 않는다.
+  rule 예약을 잡기 전에 여행 예산의 남은 금액을 확인하고, 넘으면 사용자와 먼저 맞춘다.
+  rationale 예약이 쌓인 뒤에 예산을 넘긴 것을 알면 취소 수수료가 든다.
+}
+
+entity Trip (여행) {
+  summary 사용자가 떠나는 여행 하나
+  identity 떠나는 일 하나가 여행 하나다.
+  repository yaml
+}
+
+# .adm/model.adm (일부)
+entity LodgingBooking (숙소 예약) {
+  summary 숙소와 실제로 맺은 약속 하나
+  repository yaml
+
+  identity 아직 예약하지 않은 후보는 숙소 예약이 아니다. 날짜와 인원이 바뀌어도 같은 예약이고, 취소하고 다시 맺으면 새 예약이다.
+
+  trip (여행) ref Trip required
+  amount (금액) text {
+    description 예약 시 치르기로 한 총액(세금·봉사료 포함). 숙소 확인 메일 기준으로 "120,000원"처럼 통화와 금액을 함께 적는다. 지금 객실 시세는 적지 않는다.
+  }
+  status (상태) choice required {
+    confirmed (확정)
+    cancelled (취소) {
+      description 사용자나 숙소가 예약을 취소했다. 일정을 바꿔 다시 잡으면 새 예약이다.
+    }
+  }
+
+  invariant 상태가 확정인 예약에는 확정 출처가 있다.
+
+  use BudgetFirst
+
+  policy FreeCancelOnly (무료 취소 원칙) {
+    summary 무료 취소 가능 예약만 잡는다.
+    rule 예약 전에 취소 규정을 확인해 체크인 전날까지 수수료 없이 취소할 수 있는 요금만 고른다. 그런 요금이 없으면 잡지 않고 사용자에게 묻는다.
+    rationale 일정이 바뀔 때 수수료를 물지 않기 위해서다.
+  }
+
+  method cancel (예약 취소) skill .adm/skills/lodging-booking/cancel
+}

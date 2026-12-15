@@ -1,9 +1,155 @@
-use clap::Parser;
+//! `adm`: the command line surface. Finds the own model, picks text or JSON, sets the exit code.
+
+use adm_core::command::{self, Anchor, CmdError, Context, ErrorReport, Failure};
+use adm_core::render;
+use clap::{Parser, Subcommand};
+use serde::Serialize;
+use std::io::Write;
+use std::path::PathBuf;
+use std::process::ExitCode;
 
 #[derive(Parser)]
-#[command(name = "adm", version = adm_core::VERSION, about = "Agent domain model engine")]
-struct Cli {}
+#[command(name = "adm", version = adm_core::VERSION, about = "Agent domain model engine", disable_help_subcommand = true)]
+struct Cli {
+    #[command(subcommand)]
+    command: Cmd,
+}
 
-fn main() {
-    let _ = Cli::parse();
+#[derive(Subcommand)]
+enum Cmd {
+    /// Check declarations, closed places and instances
+    Check {
+        /// `<Entity>/<id>` to check one instance
+        address: Option<String>,
+        /// Run `op get` for references to external stores
+        #[arg(long)]
+        check_external: bool,
+        /// Lift the size guard
+        #[arg(long)]
+        all: bool,
+        #[arg(long)]
+        json: bool,
+    },
+    /// Print the standard model data (IR) as JSON
+    Ir {
+        #[arg(long)]
+        json: bool,
+    },
+}
+
+/// What a command produced: a report to render and whether it failed.
+struct Outcome {
+    text: String,
+    json: serde_json::Value,
+    exit: u8,
+}
+
+fn outcome<T: Serialize>(report: &T, text: String, failed: bool) -> Outcome {
+    let json = serde_json::to_value(report).unwrap_or(serde_json::Value::Null);
+    Outcome {
+        text,
+        json,
+        exit: u8::from(failed),
+    }
+}
+
+fn find_root() -> Result<(PathBuf, Anchor), CmdError> {
+    let home = std::env::var_os("HOME").map(PathBuf::from);
+    let cwd = std::env::current_dir().map_err(|e| CmdError::cannot_run("io-error", format!("cannot read the working directory: {e}")))?;
+    if let Some(v) = std::env::var_os("ADM_ROOT").filter(|v| !v.is_empty()) {
+        let v = v.to_string_lossy().into_owned();
+        let p = adm_core::layout::expand_home(&v, home.as_deref());
+        let p = adm_core::layout::clean(&cwd.join(p));
+        if !p.join(".adm").is_dir() {
+            return Err(CmdError::cannot_run(
+                "no-model-root",
+                format!("ADM_ROOT points at {}, which has no .adm/", p.display()),
+            ));
+        }
+        return Ok((p, Anchor::AdmRoot));
+    }
+    for dir in cwd.ancestors() {
+        if dir.join(".adm").is_dir() {
+            return Ok((dir.to_path_buf(), Anchor::Cwd));
+        }
+    }
+    Err(CmdError::cannot_run(
+        "no-model-root",
+        format!(
+            "no model root found from {}: set ADM_ROOT or run inside a model root",
+            cwd.display()
+        ),
+    ))
+}
+
+fn run(cmd: &Cmd, ctx: &Context) -> Result<Outcome, CmdError> {
+    match cmd {
+        Cmd::Check {
+            address,
+            check_external,
+            all,
+            ..
+        } => {
+            let args = command::check::CheckArgs {
+                target: address.clone(),
+                check_external: *check_external,
+                all: *all,
+            };
+            let r = command::check::run(ctx, &args)?;
+            Ok(outcome(&r, render::check(&r), r.failed()))
+        }
+        Cmd::Ir { .. } => {
+            let r = command::ir::run(ctx)?;
+            let text = serde_json::to_string_pretty(&r).unwrap_or_default() + "\n";
+            Ok(outcome(&r, text, false))
+        }
+    }
+}
+
+fn json_flag(cmd: &Cmd) -> bool {
+    match cmd {
+        Cmd::Check { json, .. } | Cmd::Ir { json } => *json,
+    }
+}
+
+fn main() -> ExitCode {
+    let cli = Cli::parse();
+    let json = json_flag(&cli.command);
+    let mut stdout = std::io::stdout().lock();
+    let home = std::env::var_os("HOME").map(PathBuf::from);
+    let found = find_root();
+    let result = found
+        .clone()
+        .and_then(|(root, anchor)| run(&cli.command, &Context::new(root, anchor, home)));
+    let code = match result {
+        Ok(out) => {
+            if json {
+                let _ = writeln!(stdout, "{}", serde_json::to_string_pretty(&out.json).unwrap_or_default());
+            } else {
+                if let Ok((root, Anchor::Cwd)) = &found {
+                    let _ = writeln!(stdout, "→ model root {} (found from cwd)", root.display());
+                }
+                let _ = write!(stdout, "{}", out.text);
+            }
+            out.exit
+        }
+        Err(e) => {
+            let exit = match e.failure {
+                Failure::CannotRun => 2,
+                Failure::Failed => 1,
+            };
+            if json {
+                let (root, anchor) = match &found {
+                    Ok((r, a)) => (Some(r.to_string_lossy().into_owned()), Some(*a)),
+                    Err(_) => (None, None),
+                };
+                let report = ErrorReport { root, anchor, error: e };
+                let _ = writeln!(stdout, "{}", serde_json::to_string_pretty(&report).unwrap_or_default());
+            } else {
+                eprintln!("error {} {}", e.code, e.message);
+            }
+            exit
+        }
+    };
+    ExitCode::from(code)
 }

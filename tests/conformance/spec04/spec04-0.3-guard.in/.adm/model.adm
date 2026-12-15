@@ -1,0 +1,1233 @@
+model guard (가드) {
+  summary 문제가 많은 모델
+}
+
+policy P000 (원칙 0) {
+  summary 쓰지 않는 원칙
+  rule 규칙
+  rationale 까닭
+}
+
+policy P001 (원칙 1) {
+  summary 쓰지 않는 원칙
+  rule 규칙
+  rationale 까닭
+}
+
+policy P002 (원칙 2) {
+  summary 쓰지 않는 원칙
+  rule 규칙
+  rationale 까닭
+}
+
+policy P003 (원칙 3) {
+  summary 쓰지 않는 원칙
+  rule 규칙
+  rationale 까닭
+}
+
+policy P004 (원칙 4) {
+  summary 쓰지 않는 원칙
+  rule 규칙
+  rationale 까닭
+}
+
+policy P005 (원칙 5) {
+  summary 쓰지 않는 원칙
+  rule 규칙
+  rationale 까닭
+}
+
+policy P006 (원칙 6) {
+  summary 쓰지 않는 원칙
+  rule 규칙
+  rationale 까닭
+}
+
+policy P007 (원칙 7) {
+  summary 쓰지 않는 원칙
+  rule 규칙
+  rationale 까닭
+}
+
+policy P008 (원칙 8) {
+  summary 쓰지 않는 원칙
+  rule 규칙
+  rationale 까닭
+}
+
+policy P009 (원칙 9) {
+  summary 쓰지 않는 원칙
+  rule 규칙
+  rationale 까닭
+}
+
+policy P010 (원칙 10) {
+  summary 쓰지 않는 원칙
+  rule 규칙
+  rationale 까닭
+}
+
+policy P011 (원칙 11) {
+  summary 쓰지 않는 원칙
+  rule 규칙
+  rationale 까닭
+}
+
+policy P012 (원칙 12) {
+  summary 쓰지 않는 원칙
+  rule 규칙
+  rationale 까닭
+}
+
+policy P013 (원칙 13) {
+  summary 쓰지 않는 원칙
+  rule 규칙
+  rationale 까닭
+}
+
+policy P014 (원칙 14) {
+  summary 쓰지 않는 원칙
+  rule 규칙
+  rationale 까닭
+}
+
+policy P015 (원칙 15) {
+  summary 쓰지 않는 원칙
+  rule 규칙
+  rationale 까닭
+}
+
+policy P016 (원칙 16) {
+  summary 쓰지 않는 원칙
+  rule 규칙
+  rationale 까닭
+}
+
+policy P017 (원칙 17) {
+  summary 쓰지 않는 원칙
+  rule 규칙
+  rationale 까닭
+}
+
+policy P018 (원칙 18) {
+  summary 쓰지 않는 원칙
+  rule 규칙
+  rationale 까닭
+}
+
+policy P019 (원칙 19) {
+  summary 쓰지 않는 원칙
+  rule 규칙
+  rationale 까닭
+}
+
+policy P020 (원칙 20) {
+  summary 쓰지 않는 원칙
+  rule 규칙
+  rationale 까닭
+}
+
+policy P021 (원칙 21) {
+  summary 쓰지 않는 원칙
+  rule 규칙
+  rationale 까닭
+}
+
+policy P022 (원칙 22) {
+  summary 쓰지 않는 원칙
+  rule 규칙
+  rationale 까닭
+}
+
+policy P023 (원칙 23) {
+  summary 쓰지 않는 원칙
+  rule 규칙
+  rationale 까닭
+}
+
+policy P024 (원칙 24) {
+  summary 쓰지 않는 원칙
+  rule 규칙
+  rationale 까닭
+}
+
+policy P025 (원칙 25) {
+  summary 쓰지 않는 원칙
+  rule 규칙
+  rationale 까닭
+}
+
+policy P026 (원칙 26) {
+  summary 쓰지 않는 원칙
+  rule 규칙
+  rationale 까닭
+}
+
+policy P027 (원칙 27) {
+  summary 쓰지 않는 원칙
+  rule 규칙
+  rationale 까닭
+}
+
+policy P028 (원칙 28) {
+  summary 쓰지 않는 원칙
+  rule 규칙
+  rationale 까닭
+}
+
+policy P029 (원칙 29) {
+  summary 쓰지 않는 원칙
+  rule 규칙
+  rationale 까닭
+}
+
+policy P030 (원칙 30) {
+  summary 쓰지 않는 원칙
+  rule 규칙
+  rationale 까닭
+}
+
+policy P031 (원칙 31) {
+  summary 쓰지 않는 원칙
+  rule 규칙
+  rationale 까닭
+}
+
+policy P032 (원칙 32) {
+  summary 쓰지 않는 원칙
+  rule 규칙
+  rationale 까닭
+}
+
+policy P033 (원칙 33) {
+  summary 쓰지 않는 원칙
+  rule 규칙
+  rationale 까닭
+}
+
+policy P034 (원칙 34) {
+  summary 쓰지 않는 원칙
+  rule 규칙
+  rationale 까닭
+}
+
+policy P035 (원칙 35) {
+  summary 쓰지 않는 원칙
+  rule 규칙
+  rationale 까닭
+}
+
+policy P036 (원칙 36) {
+  summary 쓰지 않는 원칙
+  rule 규칙
+  rationale 까닭
+}
+
+policy P037 (원칙 37) {
+  summary 쓰지 않는 원칙
+  rule 규칙
+  rationale 까닭
+}
+
+policy P038 (원칙 38) {
+  summary 쓰지 않는 원칙
+  rule 규칙
+  rationale 까닭
+}
+
+policy P039 (원칙 39) {
+  summary 쓰지 않는 원칙
+  rule 규칙
+  rationale 까닭
+}
+
+policy P040 (원칙 40) {
+  summary 쓰지 않는 원칙
+  rule 규칙
+  rationale 까닭
+}
+
+policy P041 (원칙 41) {
+  summary 쓰지 않는 원칙
+  rule 규칙
+  rationale 까닭
+}
+
+policy P042 (원칙 42) {
+  summary 쓰지 않는 원칙
+  rule 규칙
+  rationale 까닭
+}
+
+policy P043 (원칙 43) {
+  summary 쓰지 않는 원칙
+  rule 규칙
+  rationale 까닭
+}
+
+policy P044 (원칙 44) {
+  summary 쓰지 않는 원칙
+  rule 규칙
+  rationale 까닭
+}
+
+policy P045 (원칙 45) {
+  summary 쓰지 않는 원칙
+  rule 규칙
+  rationale 까닭
+}
+
+policy P046 (원칙 46) {
+  summary 쓰지 않는 원칙
+  rule 규칙
+  rationale 까닭
+}
+
+policy P047 (원칙 47) {
+  summary 쓰지 않는 원칙
+  rule 규칙
+  rationale 까닭
+}
+
+policy P048 (원칙 48) {
+  summary 쓰지 않는 원칙
+  rule 규칙
+  rationale 까닭
+}
+
+policy P049 (원칙 49) {
+  summary 쓰지 않는 원칙
+  rule 규칙
+  rationale 까닭
+}
+
+policy P050 (원칙 50) {
+  summary 쓰지 않는 원칙
+  rule 규칙
+  rationale 까닭
+}
+
+policy P051 (원칙 51) {
+  summary 쓰지 않는 원칙
+  rule 규칙
+  rationale 까닭
+}
+
+policy P052 (원칙 52) {
+  summary 쓰지 않는 원칙
+  rule 규칙
+  rationale 까닭
+}
+
+policy P053 (원칙 53) {
+  summary 쓰지 않는 원칙
+  rule 규칙
+  rationale 까닭
+}
+
+policy P054 (원칙 54) {
+  summary 쓰지 않는 원칙
+  rule 규칙
+  rationale 까닭
+}
+
+policy P055 (원칙 55) {
+  summary 쓰지 않는 원칙
+  rule 규칙
+  rationale 까닭
+}
+
+policy P056 (원칙 56) {
+  summary 쓰지 않는 원칙
+  rule 규칙
+  rationale 까닭
+}
+
+policy P057 (원칙 57) {
+  summary 쓰지 않는 원칙
+  rule 규칙
+  rationale 까닭
+}
+
+policy P058 (원칙 58) {
+  summary 쓰지 않는 원칙
+  rule 규칙
+  rationale 까닭
+}
+
+policy P059 (원칙 59) {
+  summary 쓰지 않는 원칙
+  rule 규칙
+  rationale 까닭
+}
+
+policy P060 (원칙 60) {
+  summary 쓰지 않는 원칙
+  rule 규칙
+  rationale 까닭
+}
+
+policy P061 (원칙 61) {
+  summary 쓰지 않는 원칙
+  rule 규칙
+  rationale 까닭
+}
+
+policy P062 (원칙 62) {
+  summary 쓰지 않는 원칙
+  rule 규칙
+  rationale 까닭
+}
+
+policy P063 (원칙 63) {
+  summary 쓰지 않는 원칙
+  rule 규칙
+  rationale 까닭
+}
+
+policy P064 (원칙 64) {
+  summary 쓰지 않는 원칙
+  rule 규칙
+  rationale 까닭
+}
+
+policy P065 (원칙 65) {
+  summary 쓰지 않는 원칙
+  rule 규칙
+  rationale 까닭
+}
+
+policy P066 (원칙 66) {
+  summary 쓰지 않는 원칙
+  rule 규칙
+  rationale 까닭
+}
+
+policy P067 (원칙 67) {
+  summary 쓰지 않는 원칙
+  rule 규칙
+  rationale 까닭
+}
+
+policy P068 (원칙 68) {
+  summary 쓰지 않는 원칙
+  rule 규칙
+  rationale 까닭
+}
+
+policy P069 (원칙 69) {
+  summary 쓰지 않는 원칙
+  rule 규칙
+  rationale 까닭
+}
+
+policy P070 (원칙 70) {
+  summary 쓰지 않는 원칙
+  rule 규칙
+  rationale 까닭
+}
+
+policy P071 (원칙 71) {
+  summary 쓰지 않는 원칙
+  rule 규칙
+  rationale 까닭
+}
+
+policy P072 (원칙 72) {
+  summary 쓰지 않는 원칙
+  rule 규칙
+  rationale 까닭
+}
+
+policy P073 (원칙 73) {
+  summary 쓰지 않는 원칙
+  rule 규칙
+  rationale 까닭
+}
+
+policy P074 (원칙 74) {
+  summary 쓰지 않는 원칙
+  rule 규칙
+  rationale 까닭
+}
+
+policy P075 (원칙 75) {
+  summary 쓰지 않는 원칙
+  rule 규칙
+  rationale 까닭
+}
+
+policy P076 (원칙 76) {
+  summary 쓰지 않는 원칙
+  rule 규칙
+  rationale 까닭
+}
+
+policy P077 (원칙 77) {
+  summary 쓰지 않는 원칙
+  rule 규칙
+  rationale 까닭
+}
+
+policy P078 (원칙 78) {
+  summary 쓰지 않는 원칙
+  rule 규칙
+  rationale 까닭
+}
+
+policy P079 (원칙 79) {
+  summary 쓰지 않는 원칙
+  rule 규칙
+  rationale 까닭
+}
+
+policy P080 (원칙 80) {
+  summary 쓰지 않는 원칙
+  rule 규칙
+  rationale 까닭
+}
+
+policy P081 (원칙 81) {
+  summary 쓰지 않는 원칙
+  rule 규칙
+  rationale 까닭
+}
+
+policy P082 (원칙 82) {
+  summary 쓰지 않는 원칙
+  rule 규칙
+  rationale 까닭
+}
+
+policy P083 (원칙 83) {
+  summary 쓰지 않는 원칙
+  rule 규칙
+  rationale 까닭
+}
+
+policy P084 (원칙 84) {
+  summary 쓰지 않는 원칙
+  rule 규칙
+  rationale 까닭
+}
+
+policy P085 (원칙 85) {
+  summary 쓰지 않는 원칙
+  rule 규칙
+  rationale 까닭
+}
+
+policy P086 (원칙 86) {
+  summary 쓰지 않는 원칙
+  rule 규칙
+  rationale 까닭
+}
+
+policy P087 (원칙 87) {
+  summary 쓰지 않는 원칙
+  rule 규칙
+  rationale 까닭
+}
+
+policy P088 (원칙 88) {
+  summary 쓰지 않는 원칙
+  rule 규칙
+  rationale 까닭
+}
+
+policy P089 (원칙 89) {
+  summary 쓰지 않는 원칙
+  rule 규칙
+  rationale 까닭
+}
+
+policy P090 (원칙 90) {
+  summary 쓰지 않는 원칙
+  rule 규칙
+  rationale 까닭
+}
+
+policy P091 (원칙 91) {
+  summary 쓰지 않는 원칙
+  rule 규칙
+  rationale 까닭
+}
+
+policy P092 (원칙 92) {
+  summary 쓰지 않는 원칙
+  rule 규칙
+  rationale 까닭
+}
+
+policy P093 (원칙 93) {
+  summary 쓰지 않는 원칙
+  rule 규칙
+  rationale 까닭
+}
+
+policy P094 (원칙 94) {
+  summary 쓰지 않는 원칙
+  rule 규칙
+  rationale 까닭
+}
+
+policy P095 (원칙 95) {
+  summary 쓰지 않는 원칙
+  rule 규칙
+  rationale 까닭
+}
+
+policy P096 (원칙 96) {
+  summary 쓰지 않는 원칙
+  rule 규칙
+  rationale 까닭
+}
+
+policy P097 (원칙 97) {
+  summary 쓰지 않는 원칙
+  rule 규칙
+  rationale 까닭
+}
+
+policy P098 (원칙 98) {
+  summary 쓰지 않는 원칙
+  rule 규칙
+  rationale 까닭
+}
+
+policy P099 (원칙 99) {
+  summary 쓰지 않는 원칙
+  rule 규칙
+  rationale 까닭
+}
+
+policy P100 (원칙 100) {
+  summary 쓰지 않는 원칙
+  rule 규칙
+  rationale 까닭
+}
+
+policy P101 (원칙 101) {
+  summary 쓰지 않는 원칙
+  rule 규칙
+  rationale 까닭
+}
+
+policy P102 (원칙 102) {
+  summary 쓰지 않는 원칙
+  rule 규칙
+  rationale 까닭
+}
+
+policy P103 (원칙 103) {
+  summary 쓰지 않는 원칙
+  rule 규칙
+  rationale 까닭
+}
+
+policy P104 (원칙 104) {
+  summary 쓰지 않는 원칙
+  rule 규칙
+  rationale 까닭
+}
+
+policy P105 (원칙 105) {
+  summary 쓰지 않는 원칙
+  rule 규칙
+  rationale 까닭
+}
+
+policy P106 (원칙 106) {
+  summary 쓰지 않는 원칙
+  rule 규칙
+  rationale 까닭
+}
+
+policy P107 (원칙 107) {
+  summary 쓰지 않는 원칙
+  rule 규칙
+  rationale 까닭
+}
+
+policy P108 (원칙 108) {
+  summary 쓰지 않는 원칙
+  rule 규칙
+  rationale 까닭
+}
+
+policy P109 (원칙 109) {
+  summary 쓰지 않는 원칙
+  rule 규칙
+  rationale 까닭
+}
+
+policy P110 (원칙 110) {
+  summary 쓰지 않는 원칙
+  rule 규칙
+  rationale 까닭
+}
+
+policy P111 (원칙 111) {
+  summary 쓰지 않는 원칙
+  rule 규칙
+  rationale 까닭
+}
+
+policy P112 (원칙 112) {
+  summary 쓰지 않는 원칙
+  rule 규칙
+  rationale 까닭
+}
+
+policy P113 (원칙 113) {
+  summary 쓰지 않는 원칙
+  rule 규칙
+  rationale 까닭
+}
+
+policy P114 (원칙 114) {
+  summary 쓰지 않는 원칙
+  rule 규칙
+  rationale 까닭
+}
+
+policy P115 (원칙 115) {
+  summary 쓰지 않는 원칙
+  rule 규칙
+  rationale 까닭
+}
+
+policy P116 (원칙 116) {
+  summary 쓰지 않는 원칙
+  rule 규칙
+  rationale 까닭
+}
+
+policy P117 (원칙 117) {
+  summary 쓰지 않는 원칙
+  rule 규칙
+  rationale 까닭
+}
+
+policy P118 (원칙 118) {
+  summary 쓰지 않는 원칙
+  rule 규칙
+  rationale 까닭
+}
+
+policy P119 (원칙 119) {
+  summary 쓰지 않는 원칙
+  rule 규칙
+  rationale 까닭
+}
+
+policy P120 (원칙 120) {
+  summary 쓰지 않는 원칙
+  rule 규칙
+  rationale 까닭
+}
+
+policy P121 (원칙 121) {
+  summary 쓰지 않는 원칙
+  rule 규칙
+  rationale 까닭
+}
+
+policy P122 (원칙 122) {
+  summary 쓰지 않는 원칙
+  rule 규칙
+  rationale 까닭
+}
+
+policy P123 (원칙 123) {
+  summary 쓰지 않는 원칙
+  rule 규칙
+  rationale 까닭
+}
+
+policy P124 (원칙 124) {
+  summary 쓰지 않는 원칙
+  rule 규칙
+  rationale 까닭
+}
+
+policy P125 (원칙 125) {
+  summary 쓰지 않는 원칙
+  rule 규칙
+  rationale 까닭
+}
+
+policy P126 (원칙 126) {
+  summary 쓰지 않는 원칙
+  rule 규칙
+  rationale 까닭
+}
+
+policy P127 (원칙 127) {
+  summary 쓰지 않는 원칙
+  rule 규칙
+  rationale 까닭
+}
+
+policy P128 (원칙 128) {
+  summary 쓰지 않는 원칙
+  rule 규칙
+  rationale 까닭
+}
+
+policy P129 (원칙 129) {
+  summary 쓰지 않는 원칙
+  rule 규칙
+  rationale 까닭
+}
+
+policy P130 (원칙 130) {
+  summary 쓰지 않는 원칙
+  rule 규칙
+  rationale 까닭
+}
+
+policy P131 (원칙 131) {
+  summary 쓰지 않는 원칙
+  rule 규칙
+  rationale 까닭
+}
+
+policy P132 (원칙 132) {
+  summary 쓰지 않는 원칙
+  rule 규칙
+  rationale 까닭
+}
+
+policy P133 (원칙 133) {
+  summary 쓰지 않는 원칙
+  rule 규칙
+  rationale 까닭
+}
+
+policy P134 (원칙 134) {
+  summary 쓰지 않는 원칙
+  rule 규칙
+  rationale 까닭
+}
+
+policy P135 (원칙 135) {
+  summary 쓰지 않는 원칙
+  rule 규칙
+  rationale 까닭
+}
+
+policy P136 (원칙 136) {
+  summary 쓰지 않는 원칙
+  rule 규칙
+  rationale 까닭
+}
+
+policy P137 (원칙 137) {
+  summary 쓰지 않는 원칙
+  rule 규칙
+  rationale 까닭
+}
+
+policy P138 (원칙 138) {
+  summary 쓰지 않는 원칙
+  rule 규칙
+  rationale 까닭
+}
+
+policy P139 (원칙 139) {
+  summary 쓰지 않는 원칙
+  rule 규칙
+  rationale 까닭
+}
+
+policy P140 (원칙 140) {
+  summary 쓰지 않는 원칙
+  rule 규칙
+  rationale 까닭
+}
+
+policy P141 (원칙 141) {
+  summary 쓰지 않는 원칙
+  rule 규칙
+  rationale 까닭
+}
+
+policy P142 (원칙 142) {
+  summary 쓰지 않는 원칙
+  rule 규칙
+  rationale 까닭
+}
+
+policy P143 (원칙 143) {
+  summary 쓰지 않는 원칙
+  rule 규칙
+  rationale 까닭
+}
+
+policy P144 (원칙 144) {
+  summary 쓰지 않는 원칙
+  rule 규칙
+  rationale 까닭
+}
+
+policy P145 (원칙 145) {
+  summary 쓰지 않는 원칙
+  rule 규칙
+  rationale 까닭
+}
+
+policy P146 (원칙 146) {
+  summary 쓰지 않는 원칙
+  rule 규칙
+  rationale 까닭
+}
+
+policy P147 (원칙 147) {
+  summary 쓰지 않는 원칙
+  rule 규칙
+  rationale 까닭
+}
+
+policy P148 (원칙 148) {
+  summary 쓰지 않는 원칙
+  rule 규칙
+  rationale 까닭
+}
+
+policy P149 (원칙 149) {
+  summary 쓰지 않는 원칙
+  rule 규칙
+  rationale 까닭
+}
+
+policy P150 (원칙 150) {
+  summary 쓰지 않는 원칙
+  rule 규칙
+  rationale 까닭
+}
+
+policy P151 (원칙 151) {
+  summary 쓰지 않는 원칙
+  rule 규칙
+  rationale 까닭
+}
+
+policy P152 (원칙 152) {
+  summary 쓰지 않는 원칙
+  rule 규칙
+  rationale 까닭
+}
+
+policy P153 (원칙 153) {
+  summary 쓰지 않는 원칙
+  rule 규칙
+  rationale 까닭
+}
+
+policy P154 (원칙 154) {
+  summary 쓰지 않는 원칙
+  rule 규칙
+  rationale 까닭
+}
+
+policy P155 (원칙 155) {
+  summary 쓰지 않는 원칙
+  rule 규칙
+  rationale 까닭
+}
+
+policy P156 (원칙 156) {
+  summary 쓰지 않는 원칙
+  rule 규칙
+  rationale 까닭
+}
+
+policy P157 (원칙 157) {
+  summary 쓰지 않는 원칙
+  rule 규칙
+  rationale 까닭
+}
+
+policy P158 (원칙 158) {
+  summary 쓰지 않는 원칙
+  rule 규칙
+  rationale 까닭
+}
+
+policy P159 (원칙 159) {
+  summary 쓰지 않는 원칙
+  rule 규칙
+  rationale 까닭
+}
+
+policy P160 (원칙 160) {
+  summary 쓰지 않는 원칙
+  rule 규칙
+  rationale 까닭
+}
+
+policy P161 (원칙 161) {
+  summary 쓰지 않는 원칙
+  rule 규칙
+  rationale 까닭
+}
+
+policy P162 (원칙 162) {
+  summary 쓰지 않는 원칙
+  rule 규칙
+  rationale 까닭
+}
+
+policy P163 (원칙 163) {
+  summary 쓰지 않는 원칙
+  rule 규칙
+  rationale 까닭
+}
+
+policy P164 (원칙 164) {
+  summary 쓰지 않는 원칙
+  rule 규칙
+  rationale 까닭
+}
+
+policy P165 (원칙 165) {
+  summary 쓰지 않는 원칙
+  rule 규칙
+  rationale 까닭
+}
+
+policy P166 (원칙 166) {
+  summary 쓰지 않는 원칙
+  rule 규칙
+  rationale 까닭
+}
+
+policy P167 (원칙 167) {
+  summary 쓰지 않는 원칙
+  rule 규칙
+  rationale 까닭
+}
+
+policy P168 (원칙 168) {
+  summary 쓰지 않는 원칙
+  rule 규칙
+  rationale 까닭
+}
+
+policy P169 (원칙 169) {
+  summary 쓰지 않는 원칙
+  rule 규칙
+  rationale 까닭
+}
+
+policy P170 (원칙 170) {
+  summary 쓰지 않는 원칙
+  rule 규칙
+  rationale 까닭
+}
+
+policy P171 (원칙 171) {
+  summary 쓰지 않는 원칙
+  rule 규칙
+  rationale 까닭
+}
+
+policy P172 (원칙 172) {
+  summary 쓰지 않는 원칙
+  rule 규칙
+  rationale 까닭
+}
+
+policy P173 (원칙 173) {
+  summary 쓰지 않는 원칙
+  rule 규칙
+  rationale 까닭
+}
+
+policy P174 (원칙 174) {
+  summary 쓰지 않는 원칙
+  rule 규칙
+  rationale 까닭
+}
+
+policy P175 (원칙 175) {
+  summary 쓰지 않는 원칙
+  rule 규칙
+  rationale 까닭
+}
+
+policy P176 (원칙 176) {
+  summary 쓰지 않는 원칙
+  rule 규칙
+  rationale 까닭
+}
+
+policy P177 (원칙 177) {
+  summary 쓰지 않는 원칙
+  rule 규칙
+  rationale 까닭
+}
+
+policy P178 (원칙 178) {
+  summary 쓰지 않는 원칙
+  rule 규칙
+  rationale 까닭
+}
+
+policy P179 (원칙 179) {
+  summary 쓰지 않는 원칙
+  rule 규칙
+  rationale 까닭
+}
+
+policy P180 (원칙 180) {
+  summary 쓰지 않는 원칙
+  rule 규칙
+  rationale 까닭
+}
+
+policy P181 (원칙 181) {
+  summary 쓰지 않는 원칙
+  rule 규칙
+  rationale 까닭
+}
+
+policy P182 (원칙 182) {
+  summary 쓰지 않는 원칙
+  rule 규칙
+  rationale 까닭
+}
+
+policy P183 (원칙 183) {
+  summary 쓰지 않는 원칙
+  rule 규칙
+  rationale 까닭
+}
+
+policy P184 (원칙 184) {
+  summary 쓰지 않는 원칙
+  rule 규칙
+  rationale 까닭
+}
+
+policy P185 (원칙 185) {
+  summary 쓰지 않는 원칙
+  rule 규칙
+  rationale 까닭
+}
+
+policy P186 (원칙 186) {
+  summary 쓰지 않는 원칙
+  rule 규칙
+  rationale 까닭
+}
+
+policy P187 (원칙 187) {
+  summary 쓰지 않는 원칙
+  rule 규칙
+  rationale 까닭
+}
+
+policy P188 (원칙 188) {
+  summary 쓰지 않는 원칙
+  rule 규칙
+  rationale 까닭
+}
+
+policy P189 (원칙 189) {
+  summary 쓰지 않는 원칙
+  rule 규칙
+  rationale 까닭
+}
+
+policy P190 (원칙 190) {
+  summary 쓰지 않는 원칙
+  rule 규칙
+  rationale 까닭
+}
+
+policy P191 (원칙 191) {
+  summary 쓰지 않는 원칙
+  rule 규칙
+  rationale 까닭
+}
+
+policy P192 (원칙 192) {
+  summary 쓰지 않는 원칙
+  rule 규칙
+  rationale 까닭
+}
+
+policy P193 (원칙 193) {
+  summary 쓰지 않는 원칙
+  rule 규칙
+  rationale 까닭
+}
+
+policy P194 (원칙 194) {
+  summary 쓰지 않는 원칙
+  rule 규칙
+  rationale 까닭
+}
+
+policy P195 (원칙 195) {
+  summary 쓰지 않는 원칙
+  rule 규칙
+  rationale 까닭
+}
+
+policy P196 (원칙 196) {
+  summary 쓰지 않는 원칙
+  rule 규칙
+  rationale 까닭
+}
+
+policy P197 (원칙 197) {
+  summary 쓰지 않는 원칙
+  rule 규칙
+  rationale 까닭
+}
+
+policy P198 (원칙 198) {
+  summary 쓰지 않는 원칙
+  rule 규칙
+  rationale 까닭
+}
+
+policy P199 (원칙 199) {
+  summary 쓰지 않는 원칙
+  rule 규칙
+  rationale 까닭
+}
+
+policy P200 (원칙 200) {
+  summary 쓰지 않는 원칙
+  rule 규칙
+  rationale 까닭
+}
+
+policy P201 (원칙 201) {
+  summary 쓰지 않는 원칙
+  rule 규칙
+  rationale 까닭
+}
+
+policy P202 (원칙 202) {
+  summary 쓰지 않는 원칙
+  rule 규칙
+  rationale 까닭
+}
+
+policy P203 (원칙 203) {
+  summary 쓰지 않는 원칙
+  rule 규칙
+  rationale 까닭
+}
+
+policy P204 (원칙 204) {
+  summary 쓰지 않는 원칙
+  rule 규칙
+  rationale 까닭
+}

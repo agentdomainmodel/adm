@@ -1,0 +1,29 @@
+model trips (여행) {
+  summary 여행 예약을 다룬다.
+  policy ConfirmBeforePay (결제 전 확인) {
+    summary 결제는 사용자 확인을 받은 뒤에 한다.
+    rule 5만 원 이상 결제는 승인을 받은 뒤 진행한다.
+    rationale 되돌리기 어려운 지출이다.
+  }
+}
+
+policy BudgetFirst (예산 우선) {
+  summary 여행 예산을 넘는 예약은 잡지 않는다.
+  rule 예약 전에 남은 예산을 확인한다.
+  rationale 취소 수수료가 든다.
+}
+
+policy Unused (쓰지 않는 원칙) {
+  summary 아무도 쓰지 않는다.
+  rule 규칙
+  rationale 까닭
+}
+
+entity LodgingBooking (숙소 예약) {
+  summary 숙소 예약 하나
+  identity 예약 하나
+  repository yaml
+  use BudgetFirst
+  use ConfirmBeforePay
+  use NoSuchPolicy
+}

@@ -1,0 +1,41 @@
+model counts (개수) {
+  summary 자리마다의 개수를 시험한다.
+  summary 두 번째 요약
+}
+
+entity Order (주문) {
+  summary 주문 하나
+  repository yaml
+  items (품목) group {
+  }
+  status (상태) choice
+  tags (꼬리표) text many many {
+    description 첫 설명
+    description 둘째 설명
+  }
+  policy Careful (조심) {
+    summary 조심한다.
+    rationale 까닭
+  }
+  spec Big (큰 주문) {
+    criteria 큰 주문
+    criteria 또 다른 기준
+  }
+  method ship (배송) {
+  }
+  entity Line (줄) {
+    summary 주문의 줄 하나
+    identity 품목 하나가 줄 하나다.
+    repository yaml
+    invariant 수량은 하나 이상이다.
+  }
+}
+
+entity Mail (메일) {
+  summary 메일 한 통
+  identity 메일 한 통이 하나다.
+  repository external {
+    op list (목록) {
+    }
+  }
+}

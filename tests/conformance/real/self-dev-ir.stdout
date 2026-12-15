@@ -1,0 +1,1425 @@
+{
+  "root": "[CWD]",
+  "anchor": "cwd",
+  "declaration_errors": 0,
+  "ir_version": "1.0.0",
+  "model": {
+    "name": "self-dev",
+    "title": "self-dev",
+    "summary": "agent-home 시스템 안에 존재하며, 직접 agent-home의 기획·개발을 맡는다",
+    "span": {
+      "file": ".adm/model.adm",
+      "start_line": 2,
+      "end_line": 11
+    },
+    "upstreams": [
+      {
+        "alias": "home",
+        "location": "../home",
+        "path": "[ROOT]/home",
+        "span": {
+          "file": ".adm/model.adm",
+          "start_line": 4,
+          "end_line": 4
+        },
+        "model": {
+          "name": "home",
+          "title": "Home",
+          "summary": "여러 에이전트가 함께 기대는 사용자 정보·로컬 기기·외부 서비스 창구·공통 도구를 담는 공용 모델이다.",
+          "span": {
+            "file": "../home/.adm/model.adm",
+            "start_line": 2,
+            "end_line": 4
+          },
+          "policies": [],
+          "declaration_errors": 0
+        }
+      }
+    ],
+    "policies": [
+      {
+        "name": "RequirementLine",
+        "title": "요구의 선 다시 긋기",
+        "summary": "agent-home 설계에서 요구를 그대로 관철하지 않고, 참고 시스템 조사에 비춰 요구 자체를 의심해 어디까지 둘지 정한다",
+        "rule": "agent-home을 설계할 때 우리 요구를 그대로 이룰 방법부터 찾지 않는다. 참고 시스템들이 어떻게 하는지와 함께 어디까지 하는지를 보고 요구 자체가 맞는지 의심한다. 참고 시스템들이 하지 않거나 못 한다고 밝힌 지점은 그 자체로 하나의 설계 판단으로 받아들여 우리 요구의 선을 그에 비춰 다시 긋는다. 그 선을 넘기로 할 때는 넘을 까닭을 먼저 밝힌다.",
+        "rationale": "참고 시스템이 넘지 않은 선은 대개 비용이나 근본 제약을 따진 결과라서, 요구를 억지로 관철하면 레퍼런스들이 피한 꼬인 우회를 떠안게 되기 때문이다. 조사는 이 선을 판단하는 데에 큰 목적이 있다.",
+        "scope": "model",
+        "span": {
+          "file": ".adm/model.adm",
+          "start_line": 6,
+          "end_line": 10
+        }
+      }
+    ]
+  },
+  "elements": [
+    {
+      "kind": "policy",
+      "name": "ContractCodeSync",
+      "title": "계약 문서와 코드의 동시 정합",
+      "summary": "코드의 동작 계약을 바꾸는 원고 변경은 그 코드 변경과 같은 작업에서 하고 코드와 한 커밋으로 들인다",
+      "rule": "코드의 동작 계약을 정하는 원고를 바꾸는 변경은 그 계약을 구현하는 코드 변경과 같은 작업에서 하고, 사본은 코드와 같은 커밋으로 들인다. 원본에는 구현된 계약만 둔다.",
+      "rationale": "계약을 정하는 원고와 코드는 1:1로 맞물려, 원본이나 사본이 구현을 앞서면 읽는 사람과 다른 세션이 구현되지 않은 계약을 믿게 되기 때문이다.",
+      "scope": "shared",
+      "span": {
+        "file": ".adm/model.adm",
+        "start_line": 14,
+        "end_line": 18
+      },
+      "applied_to": [
+        "Codebase",
+        "DocSet"
+      ]
+    },
+    {
+      "kind": "policy",
+      "name": "TopicReuse",
+      "title": "주제어 재사용",
+      "summary": "관측에 주제를 달 때 기존 주제어를 먼저 찾아 같은 주제면 그 값을 쓴다",
+      "rule": "새 주제어를 쓰기 전에 Observation의 topic 값을 검색해, 같은 주제를 가리키는 값이 있으면 그 값을 그대로 쓴다. 겹치는 주제어를 발견하면 하나로 합쳐 고친다.",
+      "rationale": "주제는 닫힌 선택지가 아니라서 표기가 흩어지면 같은 주제의 관측을 여러 시스템에 걸쳐 한 번에 묶어 찾는 쓰임이 깨지기 때문이다.",
+      "scope": "shared",
+      "span": {
+        "file": ".adm/model.adm",
+        "start_line": 20,
+        "end_line": 24
+      },
+      "applied_to": [
+        "Observation"
+      ]
+    },
+    {
+      "kind": "entity",
+      "name": "Codebase",
+      "title": "코드 저장소",
+      "summary": "self-dev가 개발하는 제품의 코드와 공식 문서 사본을 담은 실행·검증 대상 저장소",
+      "identity": "self-dev가 개발하는 제품(agent-home, adm)을 이루는 코드 저장소 또는 그 안의 독립 패키지 하나다./n저장소나 패키지가 맡는 제품 역할이 이어지면 같은 대상이다. 경로 이동이나 리팩터링은 이어짐이며, 별도 제품이나 독립 패키지로 분리하면 새 대상이 된다./n저장소 경로나 패키지 이름으로 찾는다.",
+      "role": "root",
+      "span": {
+        "file": ".adm/model.adm",
+        "start_line": 26,
+        "end_line": 87
+      },
+      "repository": {
+        "medium": "external",
+        "id": "저장소 이름(agent-home, adm) 또는 그 안의 패키지 이름(core)을 그대로 쓴다.",
+        "ops": [
+          {
+            "name": "get",
+            "title": "저장소 되찾기",
+            "run": "sh .adm/scripts/codebase-get.sh",
+            "description": "저장소 이름을 받아 그 저장소의 경로와 언어·빌드 도구를 정본 JSON으로 내고, 모르는 이름이면 null을 낸다./n저장소는 /home/agent/Developer/projects/ 아래 제품별 git 저장소이며(agent-home은 TypeScript·Bun, adm은 Rust·cargo), 실제 작업은 파일 도구·git과 그 저장소의 빌드 CLI로 그 자리에서 직접 한다./nagent-home의 docs/ 아래 문서는 DocSet 원본의 사본이다(DocSet의 publish).",
+            "span": {
+              "file": ".adm/model.adm",
+              "start_line": 35,
+              "end_line": 41
+            }
+          }
+        ],
+        "span": {
+          "file": ".adm/model.adm",
+          "start_line": 33,
+          "end_line": 42
+        }
+      },
+      "fields": [
+        {
+          "key": "path",
+          "title": "저장소 경로",
+          "type": "text",
+          "many": false,
+          "required": true,
+          "description": "저장소(패키지면 그 패키지 폴더)의 로컬 절대 경로",
+          "span": {
+            "file": ".adm/model.adm",
+            "start_line": 44,
+            "end_line": 46
+          }
+        },
+        {
+          "key": "stack",
+          "title": "언어·빌드 도구",
+          "type": "text",
+          "many": false,
+          "required": true,
+          "description": "이 저장소의 주 언어와 빌드·검사 도구(예 TypeScript·Bun, Rust·cargo)",
+          "span": {
+            "file": ".adm/model.adm",
+            "start_line": 47,
+            "end_line": 49
+          }
+        }
+      ],
+      "invariants": [],
+      "uses": [
+        "ContractCodeSync"
+      ],
+      "policies": [
+        {
+          "name": "CoreRuntimeIndependence",
+          "title": "코어 런타임 비의존",
+          "summary": "agent-home의 packages/core는 런타임 API와 전송 계층에 기대지 않는 순수 TypeScript로 둔다.",
+          "rule": "agent-home의 packages/core는 Bun·Node 같은 런타임 API와 MCP 전송 계층에 의존하지 않고 순수 TypeScript로만 유지한다.",
+          "rationale": "추후 자체 런타임이나 다른 전송 계층으로 옮겨 갈 때 업무 코어를 그대로 가져가기 위해서다.",
+          "scope": "entity",
+          "span": {
+            "file": ".adm/model.adm",
+            "start_line": 53,
+            "end_line": 57
+          }
+        },
+        {
+          "name": "ProviderQuirksInAdapter",
+          "title": "프로바이더 특이점은 프로바이더 모듈에",
+          "summary": "프로바이더마다 다른 동작에 기대는 코드는 그 프로바이더의 Adapter 한 곳에 모은다.",
+          "rule": "agent-home에서 프로바이더 연동은 프로바이더마다 Adapter 하나를 둔 Anti-Corruption Layer로 짓는다. 프로바이더마다 다른 동작(Observation)에 기대는 코드는 그 프로바이더의 Adapter 한 곳에 모은다. 공통 코드는 프로바이더 이름으로 갈라 처리하지 않고 Adapter가 agent-home의 말로 내주는 값과 함수를 쓴다.",
+          "rationale": "관측이 바뀌었을 때 기대던 코드를 따로 기록해 두지 않아도 고칠 곳이 그 모듈 하나로 드러나게 하기 위해서다.",
+          "scope": "entity",
+          "span": {
+            "file": ".adm/model.adm",
+            "start_line": 58,
+            "end_line": 62
+          }
+        },
+        {
+          "name": "ImplementationDetailInCode",
+          "title": "구현 세부는 코드에 둔다",
+          "summary": "코드와 git 이력으로 충분한 구현 세부는 모델 인스턴스에 옮겨 적지 않는다.",
+          "rule": "코드와 git 이력으로 충분한 구현 세부나 파일 구조는 도메인 모델 인스턴스에 옮겨 적지 않는다.",
+          "rationale": "코드가 바뀔 때마다 모델이 낡아 짐이 되는 것을 막기 위해서다.",
+          "scope": "entity",
+          "span": {
+            "file": ".adm/model.adm",
+            "start_line": 63,
+            "end_line": 67
+          }
+        },
+        {
+          "name": "FullSyncOnIntegrationChange",
+          "title": "연동 파일 변경 시 전체 sync",
+          "summary": "sync 관리 대상을 고치면 agent-home sync --all과 doctor로 모든 에이전트 폴더를 맞춘다.",
+          "rule": "agent-home의 Base Context(AGENTS.md), 내장 스킬, 프로바이더 연동 파일 등 sync 관리 대상을 수정하고 검사를 마치면 agent-home sync --all로 Home의 모든 에이전트 폴더까지 함께 갱신하고 doctor로 확인한다.",
+          "rationale": "sync는 각 에이전트의 모델·인스턴스·Task를 건드리지 않고 시스템 관리 연동 파일만 갱신하며 다음 세션부터 반영되므로, 실행 중인 다른 에이전트 세션에 무리를 주지 않고 모든 에이전트를 최신 상태로 유지할 수 있기 때문이다.",
+          "scope": "entity",
+          "span": {
+            "file": ".adm/model.adm",
+            "start_line": 68,
+            "end_line": 72
+          }
+        },
+        {
+          "name": "InstructionBudget",
+          "title": "실행 지침의 응축과 시야 예산",
+          "summary": "Base Context와 내장 스킬은 덧붙여 패치하지 않고 시야 예산을 가른 뒤 전체 흐름에 맞게 다시 엮는다.",
+          "rule": "agent-home의 Base Context(AGENTS.md)와 내장 스킬은 에이전트 시야를 직접 차지하는 실행 지침이므로, 변경 시 기존 문장 끝에 덧붙여 패치하지 않는다. 상시 주입(AGENTS.md), 스킬 진입(SKILL.md), 세부 레퍼런스(references/)의 역할과 시야 예산을 먼저 가른 뒤 해당 문서 전체 흐름에 맞게 다시 엮는다.",
+          "rationale": "덧붙이기 패치가 쌓이면 상시 컨텍스트가 비대해지고 지침 간 중복·충돌이 생겨 모든 에이전트의 판단 품질이 떨어지기 때문이다.",
+          "scope": "entity",
+          "span": {
+            "file": ".adm/model.adm",
+            "start_line": 73,
+            "end_line": 77
+          }
+        },
+        {
+          "name": "LocalCommitOnly",
+          "title": "커밋은 로컬까지, push는 요청 시",
+          "summary": "에이전트는 기본 브랜치 로컬 커밋까지만 하고 push는 사용자가 요청할 때만 한다.",
+          "rule": "에이전트는 작업을 기본 브랜치에 로컬 커밋으로 합치는 데까지만 하고, 원격 저장소로의 push는 사용자가 요청할 때만 한다.",
+          "rationale": "push는 바깥에 공개되어 되돌리기 어려우므로, 무엇을 언제 내보낼지는 사용자가 정하게 하기 위해서다.",
+          "scope": "entity",
+          "span": {
+            "file": ".adm/model.adm",
+            "start_line": 78,
+            "end_line": 82
+          }
+        }
+      ],
+      "specs": [],
+      "methods": [
+        {
+          "name": "check",
+          "title": "타입검사와 테스트 실행",
+          "description": "코드 저장소 전체의 타입검사와 단위·통합 테스트가 통과하는지 확인한다. 그 저장소(또는 작업 중인 worktree) 루트에서 실행한다. agent-home은 bun run check, adm은 cargo fmt --check && cargo clippy --all-targets -- -D warnings && cargo test.",
+          "span": {
+            "file": ".adm/model.adm",
+            "start_line": 84,
+            "end_line": 86
+          }
+        }
+      ],
+      "entities": []
+    },
+    {
+      "kind": "entity",
+      "name": "DocSet",
+      "title": "문서 세트",
+      "summary": "한 흐름으로 함께 읽히는 agent-home 공식 문서 묶음. 원본과 판을 self-dev가 보관하고 코드베이스 docs/에는 사본으로 반영한다",
+      "identity": "한 독자층에게 한 관점으로 함께 읽히도록 엮인 agent-home 공식 문서 묶음 하나다(예 개념서, 명세). 세트 안의 장이나 편 하나는 따로 세지 않는다./n독자와 관점이 이어지면 판이 바뀌고 장·편이 재편되어도 같은 세트다. 세트를 나누거나 합쳐 독자나 관점이 달라지면 새 세트를 세우고 옛 세트는 retired로 남긴다./n세트 이름이나 코드베이스 사본 경로로 찾는다.",
+      "role": "root",
+      "span": {
+        "file": ".adm/model.adm",
+        "start_line": 89,
+        "end_line": 208
+      },
+      "repository": {
+        "medium": "yaml",
+        "resolved_path": "adm_instances/DocSet",
+        "ops": [],
+        "span": {
+          "file": ".adm/model.adm",
+          "start_line": 96,
+          "end_line": 96
+        }
+      },
+      "fields": [
+        {
+          "key": "name",
+          "title": "이름",
+          "type": "text",
+          "many": false,
+          "required": true,
+          "description": "세트를 부르는 짧은 이름. 코드베이스 docs/index.md 목차에 그대로 실린다.",
+          "span": {
+            "file": ".adm/model.adm",
+            "start_line": 98,
+            "end_line": 100
+          }
+        },
+        {
+          "key": "summary",
+          "title": "소개",
+          "type": "text",
+          "many": false,
+          "required": true,
+          "description": "이 세트가 누구에게 어떤 관점으로 무엇을 다루는지 알리는 한 문장. 코드베이스 docs/index.md 목차에 그대로 실리므로 독자에게 쓰는 말로 적는다. 판마다 바뀌는 장·편 구성이나 다른 세트와 나누는 경계(판의 집필 전략이 정한다)는 적지 않는다.",
+          "span": {
+            "file": ".adm/model.adm",
+            "start_line": 101,
+            "end_line": 103
+          }
+        },
+        {
+          "key": "genre",
+          "title": "문서 유형",
+          "type": "choice",
+          "many": false,
+          "required": true,
+          "description": "Diátaxis 분류로 본 이 세트의 유형. 독자의 필요와 기본 어조가 유형에서 정해진다.",
+          "options": [
+            {
+              "key": "tutorial",
+              "title": "튜토리얼",
+              "description": "따라 하며 배우게 이끄는 학습 문서",
+              "span": {
+                "file": ".adm/model.adm",
+                "start_line": 106,
+                "end_line": 108
+              }
+            },
+            {
+              "key": "how-to",
+              "title": "방법 안내",
+              "description": "정한 목표를 이루는 단계를 안내하는 문서",
+              "span": {
+                "file": ".adm/model.adm",
+                "start_line": 109,
+                "end_line": 111
+              }
+            },
+            {
+              "key": "reference",
+              "title": "레퍼런스",
+              "description": "찾아보는 정확한 기술. 담담하고 빠짐없이 적는다",
+              "span": {
+                "file": ".adm/model.adm",
+                "start_line": 112,
+                "end_line": 114
+              }
+            },
+            {
+              "key": "explanation",
+              "title": "해설",
+              "description": "까닭과 원리를 이해시키는 논술. 관점과 논증을 편다",
+              "span": {
+                "file": ".adm/model.adm",
+                "start_line": 115,
+                "end_line": 117
+              }
+            }
+          ],
+          "span": {
+            "file": ".adm/model.adm",
+            "start_line": 104,
+            "end_line": 118
+          }
+        },
+        {
+          "key": "house_style",
+          "title": "하우스 스타일",
+          "type": "text",
+          "many": false,
+          "required": true,
+          "description": "판을 넘어 세트에 머무는 표기 규칙. 문체, 인칭, 강조, 영문·코드 표기, 편 사이 상호 참조 방식, 용어 쓰기",
+          "span": {
+            "file": ".adm/model.adm",
+            "start_line": 119,
+            "end_line": 121
+          }
+        },
+        {
+          "key": "manuscript",
+          "title": "원본 원고",
+          "type": "text",
+          "many": false,
+          "required": true,
+          "description": "원본 원고 폴더. 폴더 안 index.md가 진입점이다. 이 세트의 부속 폴더 안 모델 루트 기준 상대 경로 adm_instances/DocSet/<id>/manuscript/로 적는다.",
+          "span": {
+            "file": ".adm/model.adm",
+            "start_line": 122,
+            "end_line": 124
+          }
+        },
+        {
+          "key": "publish_path",
+          "title": "사본 경로",
+          "type": "text",
+          "many": false,
+          "required": true,
+          "description": "원고 사본이 놓이는 Codebase/agent-home 안 폴더. 저장소 기준 상대 경로이며 docs/ 바로 아래 폴더다.",
+          "span": {
+            "file": ".adm/model.adm",
+            "start_line": 125,
+            "end_line": 127
+          }
+        },
+        {
+          "key": "status",
+          "title": "상태",
+          "type": "choice",
+          "many": false,
+          "required": true,
+          "description": "세트가 지금 공식 문서로 쓰이는지",
+          "options": [
+            {
+              "key": "active",
+              "title": "활성",
+              "description": "쓰이는 세트. 사본과 docs/index.md 목차에 실린다.",
+              "span": {
+                "file": ".adm/model.adm",
+                "start_line": 130,
+                "end_line": 132
+              }
+            },
+            {
+              "key": "retired",
+              "title": "폐기",
+              "description": "폐기된 세트. 원본과 판은 보관하고 사본에서는 내린다.",
+              "span": {
+                "file": ".adm/model.adm",
+                "start_line": 133,
+                "end_line": 135
+              }
+            }
+          ],
+          "span": {
+            "file": ".adm/model.adm",
+            "start_line": 128,
+            "end_line": 136
+          }
+        }
+      ],
+      "invariants": [
+        "가장 최근 판에는 archive가 없고, 그 밖의 모든 판에는 archive가 있다.",
+        "status가 active인 세트에는 판이 하나 이상 있다."
+      ],
+      "uses": [
+        "ContractCodeSync"
+      ],
+      "policies": [
+        {
+          "name": "ManuscriptIsSource",
+          "title": "원본은 self-dev, 코드베이스는 사본",
+          "summary": "원고는 원본이나 Task 초안에서만 고치고 코드베이스 docs/는 publish로만 바꾼다.",
+          "rule": "원고는 원본이나 Task 초안에서만 고치고, 코드베이스 docs/는 publish로만 바꾼다.",
+          "rationale": "판 보관과 초안 작업을 우리가 쥐고, 사본이 원고와 갈라지지 않게 하기 위해서다.",
+          "scope": "entity",
+          "span": {
+            "file": ".adm/model.adm",
+            "start_line": 143,
+            "end_line": 147
+          }
+        },
+        {
+          "name": "DraftForLongRevision",
+          "title": "세션을 넘길 수 있는 수정은 초안에서",
+          "summary": "큰 개정과 Task로 하는 계약 변경은 Task 초안에서 고친 뒤 원본에 들인다.",
+          "rule": "큰 개정과 Task로 하는 계약 변경은 그 Task의 초안(tasks/<id>/draft/)에서 고친 뒤 원본에 들인다. 나머지는 원본에서 바로 고친다.",
+          "rationale": "고치는 중인 원고가 세션을 넘겨 원본에 남지 않게 하기 위해서다.",
+          "scope": "entity",
+          "span": {
+            "file": ".adm/model.adm",
+            "start_line": 148,
+            "end_line": 152
+          }
+        },
+        {
+          "name": "PublishOnDefaultCheckout",
+          "title": "사본 반영은 기본 체크아웃에서",
+          "summary": "코드 변경 없는 사본 반영은 기본 체크아웃에서 하고 곧바로 docs/만 커밋한다.",
+          "rule": "코드 변경 없이 사본만 바꾸는 반영은 worktree 없이 기본 체크아웃에 하고 곧바로 docs/만 커밋한다. Base Context의 worktree 규칙보다 앞선다.",
+          "rationale": "사본은 스크립트가 docs/만 기계적으로 바꾸고 원고는 원본이나 점유한 Task 초안에서 고치므로 충돌이 없다. 곧바로 커밋해야 다른 Task의 합치기를 막지 않는다.",
+          "scope": "entity",
+          "span": {
+            "file": ".adm/model.adm",
+            "start_line": 153,
+            "end_line": 157
+          }
+        },
+        {
+          "name": "ReadByGenre",
+          "title": "흐름 문서는 전체를 알고 고친다",
+          "summary": "흐름으로 읽는 세트는 전체를, 찾아보는 세트는 이어진 대목만 읽고 고친다.",
+          "rule": "genre가 explanation·tutorial인 세트는 고치기 전에 세트 전체를 읽는다. reference·how-to인 세트는 고칠 편과 이어진 대목만 읽는다. 점검은 반영 직전에 한 번 한다. 표기 수정은 읽기와 점검을 생략한다.",
+          "rationale": "흐름으로 읽는 문서는 한 대목이 앞뒤 논지에 걸려 있고, 찾아보는 문서는 항목이 서로 독립적이기 때문이다.",
+          "scope": "entity",
+          "span": {
+            "file": ".adm/model.adm",
+            "start_line": 158,
+            "end_line": 162
+          }
+        },
+        {
+          "name": "CrossSetImpact",
+          "title": "다른 세트에 미치는 영향",
+          "summary": "원고를 바꾸면 영향받는 다른 active 세트를 같은 작업에서 함께 맞춘다.",
+          "rule": "원고를 바꾸면 다른 active 세트가 그 변경에 영향받는지 판단하고, 영향받으면 같은 작업에서 함께 맞춘다.",
+          "rationale": "세트들은 같은 agent-home을 다른 독자와 관점으로 적으므로, 한 세트의 변경이 다른 세트의 서술이나 용어를 낡게 만들 수 있기 때문이다.",
+          "scope": "entity",
+          "span": {
+            "file": ".adm/model.adm",
+            "start_line": 163,
+            "end_line": 167
+          }
+        }
+      ],
+      "specs": [
+        {
+          "name": "MajorRevision",
+          "title": "큰 개정",
+          "criteria": "장·편의 추가·통합·분리·폐기·순서 변경, 내용이 다뤄지는 편의 이동, 또는 판의 집필 전략(thesis, structure, voice, principles)을 바꾸는 개정.",
+          "span": {
+            "file": ".adm/model.adm",
+            "start_line": 169,
+            "end_line": 171
+          }
+        }
+      ],
+      "methods": [
+        {
+          "name": "revise",
+          "title": "문서 세트 개정",
+          "skill": {
+            "path": ".adm/skills/doc-set/revise",
+            "description": "세트 원고를 고칠 때 쓴다. 표기 수정, 간단한 수정, 큰 개정, 계약 변경으로 갈라 고치고 반영한다."
+          },
+          "span": {
+            "file": ".adm/model.adm",
+            "start_line": 173,
+            "end_line": 173
+          }
+        },
+        {
+          "name": "publish",
+          "title": "사본 반영",
+          "skill": {
+            "path": ".adm/skills/doc-set/publish",
+            "description": "원고를 코드베이스 사본 경로로 미러링하고 docs/index.md를 다시 만든다. 링크 문제가 있으면 막고, --check로 차이만 본다."
+          },
+          "span": {
+            "file": ".adm/model.adm",
+            "start_line": 174,
+            "end_line": 174
+          }
+        }
+      ],
+      "entities": [
+        {
+          "name": "Edition",
+          "title": "판",
+          "summary": "세트 전체를 한 집필 전략 아래 통째로 엮은 한 판",
+          "identity": "세트 전체가 한 집필 전략 아래 통째로 엮인 한 판이다. 판 안의 간단한 수정은 같은 판이다. 판 번호로 구별하며, 큰 개정(MajorRevision)으로 새로 엮으면 다음 번호의 새 판이 된다.",
+          "role": "child",
+          "span": {
+            "file": ".adm/model.adm",
+            "start_line": 176,
+            "end_line": 207
+          },
+          "fields": [
+            {
+              "key": "published_on",
+              "title": "발행일",
+              "type": "date",
+              "many": false,
+              "required": true,
+              "description": "이 판을 원본으로 올린 날",
+              "span": {
+                "file": ".adm/model.adm",
+                "start_line": 180,
+                "end_line": 182
+              }
+            },
+            {
+              "key": "thesis",
+              "title": "중심 논지",
+              "type": "text",
+              "many": false,
+              "required": true,
+              "description": "이 판이 독자를 어떤 물음에서 출발해 어떤 결론에 이르게 하는가",
+              "span": {
+                "file": ".adm/model.adm",
+                "start_line": 183,
+                "end_line": 185
+              }
+            },
+            {
+              "key": "structure",
+              "title": "구성 원리",
+              "type": "text",
+              "many": false,
+              "required": true,
+              "description": "장·편을 잇는 순서 원리와 장마다 다음 장에 넘기는 것",
+              "span": {
+                "file": ".adm/model.adm",
+                "start_line": 186,
+                "end_line": 188
+              }
+            },
+            {
+              "key": "voice",
+              "title": "목소리와 톤",
+              "type": "text",
+              "many": false,
+              "required": true,
+              "description": "판 전체에 한결같은 목소리와 자리에 따라 조절하는 톤. /"이렇다 / 이렇지 않다/" 쌍으로 적는다.",
+              "span": {
+                "file": ".adm/model.adm",
+                "start_line": 189,
+                "end_line": 191
+              }
+            },
+            {
+              "key": "principles",
+              "title": "집필 원칙",
+              "type": "text",
+              "many": false,
+              "required": true,
+              "description": "이 판의 원고가 지키는 내용 구성 원칙(겹침과 빈틈, 순서, 응축, 층위 등)",
+              "span": {
+                "file": ".adm/model.adm",
+                "start_line": 192,
+                "end_line": 194
+              }
+            },
+            {
+              "key": "exemplars",
+              "title": "견본",
+              "type": "group",
+              "many": true,
+              "required": false,
+              "description": "이 판의 목소리와 톤을 대표해 새로 쓸 글의 결을 맞추는 대목",
+              "fields": [
+                {
+                  "key": "location",
+                  "title": "위치",
+                  "type": "text",
+                  "many": false,
+                  "required": true,
+                  "description": "견본 대목. 원고 폴더 기준 경로#절 제목 꼴로 적는다.",
+                  "span": {
+                    "file": ".adm/model.adm",
+                    "start_line": 197,
+                    "end_line": 199
+                  }
+                },
+                {
+                  "key": "shows",
+                  "title": "보여 주는 것",
+                  "type": "text",
+                  "many": false,
+                  "required": true,
+                  "description": "이 대목이 무엇의 견본인가",
+                  "span": {
+                    "file": ".adm/model.adm",
+                    "start_line": 200,
+                    "end_line": 202
+                  }
+                }
+              ],
+              "span": {
+                "file": ".adm/model.adm",
+                "start_line": 195,
+                "end_line": 203
+              }
+            },
+            {
+              "key": "archive",
+              "title": "보관 원고",
+              "type": "text",
+              "many": false,
+              "required": false,
+              "description": "지난 판의 원고를 통째로 얼려 둔 폴더. 이 판의 부속 폴더 안 모델 루트 기준 상대 경로 adm_instances/DocSet/<id>/Edition/<판 번호>/로 적는다. 현행 판의 원고는 적지 않는다(현행 판은 manuscript 원본이 곧 원고다).",
+              "span": {
+                "file": ".adm/model.adm",
+                "start_line": 204,
+                "end_line": 206
+              }
+            }
+          ],
+          "invariants": [],
+          "uses": [],
+          "policies": [],
+          "specs": [],
+          "methods": [],
+          "entities": []
+        }
+      ]
+    },
+    {
+      "kind": "entity",
+      "name": "FrictionCase",
+      "title": "마찰 사례",
+      "summary": "agent-home 안에서 일하다 드러난, agent-home을 고칠 근거가 되는 구조적 어긋남 기록",
+      "identity": "에이전트가 agent-home 안에서 일할 때 agent-home의 개념·명세·도구·지침·내장 스킬이 의도한 대로 일을 이끌지 못한 구조적 어긋남의 패턴 하나다. agent-home을 고치지 않으면 다시 날 어긋남만 센다. 그 자리 한 번의 실수, agent-home과 무관한 업무 판단 착오, 단순 구현 버그는 아니다./n같은 어긋남이 다른 에이전트나 다른 시점에 다시 나타나면 새 사례를 만들지 않고 기존 사례의 observations에 관찰을 더한다. 원인이 다른 별개 문제로 드러나면 새 사례로 나눈다./n마찰 제목이나 증상 요약으로 찾는다.",
+      "role": "root",
+      "span": {
+        "file": ".adm/model.adm",
+        "start_line": 210,
+        "end_line": 277
+      },
+      "repository": {
+        "medium": "markdown",
+        "resolved_path": "adm_instances/FrictionCase",
+        "body": [
+          "symptom",
+          "diagnosis",
+          "resolution"
+        ],
+        "ops": [],
+        "span": {
+          "file": ".adm/model.adm",
+          "start_line": 217,
+          "end_line": 219
+        }
+      },
+      "fields": [
+        {
+          "key": "title",
+          "title": "제목",
+          "type": "text",
+          "many": false,
+          "required": true,
+          "description": "드러난 마찰의 핵심을 한 줄로 요약한 이름",
+          "span": {
+            "file": ".adm/model.adm",
+            "start_line": 221,
+            "end_line": 223
+          }
+        },
+        {
+          "key": "status",
+          "title": "상태",
+          "type": "choice",
+          "many": false,
+          "required": true,
+          "description": "이 마찰에 대한 현재 처리 상태",
+          "options": [
+            {
+              "key": "open",
+              "title": "미해결",
+              "description": "원인과 해법을 논의 중이거나 미해결",
+              "span": {
+                "file": ".adm/model.adm",
+                "start_line": 226,
+                "end_line": 228
+              }
+            },
+            {
+              "key": "monitoring",
+              "title": "관찰 중",
+              "description": "근거를 더 모으며 지켜보는 중",
+              "span": {
+                "file": ".adm/model.adm",
+                "start_line": 229,
+                "end_line": 231
+              }
+            },
+            {
+              "key": "resolved",
+              "title": "해소",
+              "description": "agent-home에 반영되어 해소됨",
+              "span": {
+                "file": ".adm/model.adm",
+                "start_line": 232,
+                "end_line": 234
+              }
+            },
+            {
+              "key": "wontfix",
+              "title": "수용",
+              "description": "의도된 트레이드오프로 받아들임",
+              "span": {
+                "file": ".adm/model.adm",
+                "start_line": 235,
+                "end_line": 237
+              }
+            }
+          ],
+          "span": {
+            "file": ".adm/model.adm",
+            "start_line": 224,
+            "end_line": 238
+          }
+        },
+        {
+          "key": "surfaced_as",
+          "title": "드러난 모습",
+          "type": "choice",
+          "many": false,
+          "required": true,
+          "description": "이 어긋남이 무엇으로 드러났는가. 원인이 agent-home의 어디에 있는지는 diagnosis에 적는다.",
+          "options": [
+            {
+              "key": "agent-behavior",
+              "title": "에이전트 행동",
+              "description": "에이전트의 판단이나 행동이 어긋난 것으로 드러났다. 대개 사용자가 바로잡았다.",
+              "span": {
+                "file": ".adm/model.adm",
+                "start_line": 241,
+                "end_line": 243
+              }
+            },
+            {
+              "key": "structure",
+              "title": "구조",
+              "description": "에이전트는 안내대로 했는데 개념·명세·도구가 업무와 걸린 것으로 드러났다.",
+              "span": {
+                "file": ".adm/model.adm",
+                "start_line": 244,
+                "end_line": 246
+              }
+            }
+          ],
+          "span": {
+            "file": ".adm/model.adm",
+            "start_line": 239,
+            "end_line": 247
+          }
+        },
+        {
+          "key": "symptom",
+          "title": "마찰 요약",
+          "type": "text",
+          "many": false,
+          "required": true,
+          "description": "무엇이 어떻게 어긋나거나 막히는지 지금의 이해로 간추린 설명. 진행 경위나 할 일 목록은 적지 않는다.",
+          "span": {
+            "file": ".adm/model.adm",
+            "start_line": 248,
+            "end_line": 250
+          }
+        },
+        {
+          "key": "observations",
+          "title": "관찰된 사례",
+          "type": "group",
+          "many": true,
+          "required": true,
+          "description": "실제 에이전트나 실측에서 이 마찰이 나타난 구체적 정황 목록",
+          "fields": [
+            {
+              "key": "source",
+              "title": "출처",
+              "type": "text",
+              "many": false,
+              "required": true,
+              "description": "마찰이 발생한 에이전트 이름이나 상황",
+              "span": {
+                "file": ".adm/model.adm",
+                "start_line": 253,
+                "end_line": 255
+              }
+            },
+            {
+              "key": "observed_at",
+              "title": "관찰일",
+              "type": "date",
+              "many": false,
+              "required": true,
+              "description": "마찰을 확인한 날짜",
+              "span": {
+                "file": ".adm/model.adm",
+                "start_line": 256,
+                "end_line": 258
+              }
+            },
+            {
+              "key": "detail",
+              "title": "정황",
+              "type": "text",
+              "many": false,
+              "required": true,
+              "description": "어떤 업무 상황에서 무슨 일이 일어났는지 사실만 간결히 적는다. 에이전트의 행동으로 드러났으면 사용자가 무엇을 짚었는지도 적는다. 원인 분석이나 뒤이어 취한 조치는 적지 않는다.",
+              "span": {
+                "file": ".adm/model.adm",
+                "start_line": 259,
+                "end_line": 261
+              }
+            }
+          ],
+          "span": {
+            "file": ".adm/model.adm",
+            "start_line": 251,
+            "end_line": 262
+          }
+        },
+        {
+          "key": "diagnosis",
+          "title": "구조적 원인",
+          "type": "text",
+          "many": false,
+          "required": false,
+          "description": "agent-home의 어디(개념·명세·도구·지침·내장 스킬)가 왜 일을 그렇게 이끌었는지에 대한 현재 시점의 원인 가설 또는 결론",
+          "span": {
+            "file": ".adm/model.adm",
+            "start_line": 263,
+            "end_line": 265
+          }
+        },
+        {
+          "key": "resolution",
+          "title": "반영 결과",
+          "type": "text",
+          "many": false,
+          "required": false,
+          "description": "resolved 또는 wontfix일 때 agent-home의 어디에 어떻게 반영했거나 왜 수용했는지 요약",
+          "span": {
+            "file": ".adm/model.adm",
+            "start_line": 266,
+            "end_line": 268
+          }
+        }
+      ],
+      "invariants": [
+        "상태가 resolved 또는 wontfix인 사례에는 resolution이 있다."
+      ],
+      "uses": [],
+      "policies": [
+        {
+          "name": "CaptureFriction",
+          "title": "마찰의 사례화",
+          "summary": "agent-home의 어긋남으로 드러난 일은 Task만 닫지 않고 마찰 사례로 남긴다.",
+          "rule": "다른 에이전트나 사용자에게서 들어온 Task가 단순 구현 버그가 아니라 agent-home의 어긋남으로 드러나면 Task만 닫지 않는다. 사용자가 에이전트의 판단이나 행동을 바로잡았는데 그것을 agent-home의 지침·스킬·명세가 이끈 것으로 보이면 그 자리에서 다룬다. 어느 경우든 마찰 사례로 등록하거나 기존 사례의 observations에 관찰을 더한다.",
+          "rationale": "닫힌 Task와 끝난 대화는 다음 세션의 시야에서 사라지므로, 여러 에이전트와 세션에서 반복되는 어긋남을 패턴 단위로 모아 두어야 agent-home이 일관된 근거 위에서 진화한다.",
+          "scope": "entity",
+          "span": {
+            "file": ".adm/model.adm",
+            "start_line": 272,
+            "end_line": 276
+          }
+        }
+      ],
+      "specs": [],
+      "methods": [],
+      "entities": []
+    },
+    {
+      "kind": "entity",
+      "name": "Observation",
+      "title": "관측",
+      "summary": "외부 시스템이 한 주제를 어떻게 다루는지 확인한 사실 하나",
+      "identity": "외부 시스템 하나가 한 주제를 어떻게 다루는지 코드·문서를 읽거나 실제로 돌려 확인한 사실 하나다. 찾아본 기능이 없다는 확인도 관측이다./n다시 확인해 같으면 verified만 고치고, 달라졌으면 claim과 verified를 고쳐 쓴다. 다른 주제나 다른 동작을 다루게 되면 새 관측이다./n대상 시스템과 주제로 찾는다.",
+      "role": "root",
+      "span": {
+        "file": ".adm/model.adm",
+        "start_line": 279,
+        "end_line": 312
+      },
+      "repository": {
+        "medium": "jsonl",
+        "resolved_path": "adm_instances/Observation.jsonl",
+        "ops": [],
+        "span": {
+          "file": ".adm/model.adm",
+          "start_line": 286,
+          "end_line": 286
+        }
+      },
+      "fields": [
+        {
+          "key": "subject",
+          "title": "대상",
+          "type": "choice",
+          "many": false,
+          "required": true,
+          "description": "이 관측이 다루는 시스템",
+          "options": [
+            {
+              "key": "system",
+              "title": "참고 시스템",
+              "fields": [
+                {
+                  "key": "system",
+                  "title": "참고 시스템",
+                  "type": "ref",
+                  "targets": [
+                    "ReferenceSystem"
+                  ],
+                  "many": false,
+                  "required": true,
+                  "description": "관측한 참고 시스템",
+                  "span": {
+                    "file": ".adm/model.adm",
+                    "start_line": 291,
+                    "end_line": 293
+                  }
+                }
+              ],
+              "span": {
+                "file": ".adm/model.adm",
+                "start_line": 290,
+                "end_line": 294
+              }
+            },
+            {
+              "key": "provider",
+              "title": "프로바이더",
+              "fields": [
+                {
+                  "key": "provider",
+                  "title": "프로바이더",
+                  "type": "ref",
+                  "targets": [
+                    "Provider"
+                  ],
+                  "many": false,
+                  "required": true,
+                  "description": "관측한 프로바이더",
+                  "span": {
+                    "file": ".adm/model.adm",
+                    "start_line": 296,
+                    "end_line": 298
+                  }
+                }
+              ],
+              "span": {
+                "file": ".adm/model.adm",
+                "start_line": 295,
+                "end_line": 299
+              }
+            }
+          ],
+          "span": {
+            "file": ".adm/model.adm",
+            "start_line": 288,
+            "end_line": 300
+          }
+        },
+        {
+          "key": "topic",
+          "title": "주제",
+          "type": "text",
+          "many": false,
+          "required": true,
+          "description": "이 관측이 속한 주제어. kebab-case 짧은 주제어로 적는다.",
+          "span": {
+            "file": ".adm/model.adm",
+            "start_line": 301,
+            "end_line": 303
+          }
+        },
+        {
+          "key": "claim",
+          "title": "내용",
+          "type": "text",
+          "many": false,
+          "required": true,
+          "description": "확인한 내용. 코드 주석·커밋·문서에 까닭이 드러나 있으면 함께 적는다",
+          "span": {
+            "file": ".adm/model.adm",
+            "start_line": 304,
+            "end_line": 306
+          }
+        },
+        {
+          "key": "verified",
+          "title": "확인",
+          "type": "text",
+          "many": false,
+          "required": true,
+          "description": "마지막으로 확인한 날짜와 근거. 다시 볼 때 그 뒤의 변화만 따라가는 손잡이다. YYYY-MM-DD, <근거> 꼴로 적으며, 근거는 코드면 커밋 해시와 파일 경로(여럿이면 쉼표), 문서면 주소, 실행이면 버전과 확인 방법이다.",
+          "span": {
+            "file": ".adm/model.adm",
+            "start_line": 307,
+            "end_line": 309
+          }
+        }
+      ],
+      "invariants": [],
+      "uses": [
+        "TopicReuse"
+      ],
+      "policies": [],
+      "specs": [],
+      "methods": [],
+      "entities": []
+    },
+    {
+      "kind": "entity",
+      "name": "Provider",
+      "title": "외부 프로바이더",
+      "summary": "agent-home이 에이전트 세션을 올리는 외부 에이전트 런타임",
+      "identity": "agent-home이 에이전트 세션을 올리는 외부 에이전트 런타임(CLI·TUI·앱 서버) 제품 하나다. 같은 제품이면 버전이 올라가도 같은 프로바이더다. 프로바이더 이름이나 CLI 명령 이름으로 찾는다.",
+      "role": "root",
+      "span": {
+        "file": ".adm/model.adm",
+        "start_line": 314,
+        "end_line": 334
+      },
+      "repository": {
+        "medium": "yaml",
+        "resolved_path": "adm_instances/Provider",
+        "ops": [],
+        "span": {
+          "file": ".adm/model.adm",
+          "start_line": 317,
+          "end_line": 317
+        }
+      },
+      "fields": [
+        {
+          "key": "name",
+          "title": "이름",
+          "type": "text",
+          "many": false,
+          "required": true,
+          "description": "외부 프로바이더의 공식 이름",
+          "span": {
+            "file": ".adm/model.adm",
+            "start_line": 319,
+            "end_line": 321
+          }
+        },
+        {
+          "key": "support_status",
+          "title": "지원 상태",
+          "type": "choice",
+          "many": false,
+          "required": true,
+          "description": "agent-home에서의 현재 지원 수준",
+          "options": [
+            {
+              "key": "supported",
+              "title": "지원",
+              "description": "연동 구현과 실제 운영 확인을 마쳐 지원 중",
+              "span": {
+                "file": ".adm/model.adm",
+                "start_line": 324,
+                "end_line": 326
+              }
+            },
+            {
+              "key": "experimental",
+              "title": "시험",
+              "description": "일부 확인 또는 시험 연동 중",
+              "span": {
+                "file": ".adm/model.adm",
+                "start_line": 327,
+                "end_line": 329
+              }
+            },
+            {
+              "key": "planned",
+              "title": "예정",
+              "description": "향후 지원 예정",
+              "span": {
+                "file": ".adm/model.adm",
+                "start_line": 330,
+                "end_line": 332
+              }
+            }
+          ],
+          "span": {
+            "file": ".adm/model.adm",
+            "start_line": 322,
+            "end_line": 333
+          }
+        }
+      ],
+      "invariants": [],
+      "uses": [],
+      "policies": [],
+      "specs": [],
+      "methods": [],
+      "entities": []
+    },
+    {
+      "kind": "entity",
+      "name": "ReferenceSystem",
+      "title": "참고 시스템",
+      "summary": "agent-home이 설계를 견주려고 조사 대상으로 등록한 외부 에이전트 시스템",
+      "identity": "agent-home이 설계를 견주려고 조사 대상으로 등록한 외부 에이전트 시스템 제품 하나다. 같은 제품이면 클론 경로를 옮기거나 저장소 이름이 바뀌어도 같은 참고 시스템이다. 포크해 갈라진 제품은 새 대상이다. 제품 이름이나 저장소 주소로 찾는다.",
+      "role": "root",
+      "span": {
+        "file": ".adm/model.adm",
+        "start_line": 336,
+        "end_line": 378
+      },
+      "repository": {
+        "medium": "yaml",
+        "resolved_path": "adm_instances/ReferenceSystem",
+        "ops": [],
+        "span": {
+          "file": ".adm/model.adm",
+          "start_line": 339,
+          "end_line": 339
+        }
+      },
+      "fields": [
+        {
+          "key": "name",
+          "title": "이름",
+          "type": "text",
+          "many": false,
+          "required": true,
+          "description": "제품 이름",
+          "span": {
+            "file": ".adm/model.adm",
+            "start_line": 341,
+            "end_line": 343
+          }
+        },
+        {
+          "key": "genre",
+          "title": "장르",
+          "type": "choice",
+          "many": false,
+          "required": true,
+          "description": "에이전트를 어떻게 돌리는 시스템인지. 어느 장르에도 맞지 않는 시스템을 등록할 때 장르를 더한다",
+          "options": [
+            {
+              "key": "host",
+              "title": "호스트",
+              "description": "Claude Code·Codex 같은 다른 에이전트 런타임의 세션을 띄워 다루는 시스템",
+              "span": {
+                "file": ".adm/model.adm",
+                "start_line": 346,
+                "end_line": 348
+              }
+            },
+            {
+              "key": "native",
+              "title": "네이티브",
+              "description": "자기 에이전트 루프로 모델을 직접 불러 돌리는 시스템",
+              "span": {
+                "file": ".adm/model.adm",
+                "start_line": 349,
+                "end_line": 351
+              }
+            }
+          ],
+          "span": {
+            "file": ".adm/model.adm",
+            "start_line": 344,
+            "end_line": 352
+          }
+        },
+        {
+          "key": "path",
+          "title": "로컬 경로",
+          "type": "text",
+          "many": false,
+          "required": false,
+          "description": "코드를 읽을 때 여는 로컬 클론의 절대 경로. 코드가 공개되지 않은 제품은 비운다",
+          "span": {
+            "file": ".adm/model.adm",
+            "start_line": 353,
+            "end_line": 355
+          }
+        },
+        {
+          "key": "upstream",
+          "title": "원격 저장소",
+          "type": "text",
+          "many": false,
+          "required": false,
+          "description": "최신으로 올릴 때 받는 원격 저장소 주소",
+          "span": {
+            "file": ".adm/model.adm",
+            "start_line": 356,
+            "end_line": 358
+          }
+        },
+        {
+          "key": "docs",
+          "title": "공식 문서",
+          "type": "text",
+          "many": false,
+          "required": false,
+          "description": "코드가 공개되지 않은 제품을 조사할 때 출발점으로 여는 공식 문서 주소",
+          "span": {
+            "file": ".adm/model.adm",
+            "start_line": 359,
+            "end_line": 361
+          }
+        },
+        {
+          "key": "summary",
+          "title": "요지",
+          "type": "text",
+          "many": false,
+          "required": true,
+          "description": "어떤 시스템인지",
+          "span": {
+            "file": ".adm/model.adm",
+            "start_line": 362,
+            "end_line": 364
+          }
+        }
+      ],
+      "invariants": [],
+      "uses": [],
+      "policies": [
+        {
+          "name": "LatestCodeSurvey",
+          "title": "최신 코드 조사",
+          "summary": "참고 시스템의 코드는 update로 최신으로 올린 뒤 조사한다.",
+          "rule": "참고 시스템의 코드를 조사하기 전에 update로 최신으로 올린다. 사용자가 특정 커밋이나 버전을 지정하면 그것을 본다.",
+          "rationale": "참고 시스템은 버전마다 설계가 바뀌므로, 옛 클론을 읽으면 이미 고쳐진 동작을 사실로 적게 되기 때문이다.",
+          "scope": "entity",
+          "span": {
+            "file": ".adm/model.adm",
+            "start_line": 366,
+            "end_line": 370
+          }
+        },
+        {
+          "name": "MinimalHistory",
+          "title": "필요한 만큼의 이력",
+          "summary": "클론에는 최신 커밋 하나만 두고 이력은 필요한 범위만 더 받는다.",
+          "rule": "클론에는 최신 커밋 하나만 두고, 변경 이력이 필요할 때만 그 범위를 로컬에 더 받는다. 관측을 다시 확인할 때는 git fetch --shallow-since=<verified 날짜> origin으로 그 뒤 이력을 받아 git log·git diff로 보고, 특정 코드의 내력을 좇을 때는 git fetch --deepen=<n> origin으로 필요한 깊이까지 늘린다. 파일 하나의 최근 커밋 몇 개 같은 가벼운 조회는 gh api로 한다. 받아 둔 이력은 다음 update에서 비운다.",
+          "rationale": "참고 시스템 가운데 하루 수백 커밋이 쌓이고 빌드 산출물·영상까지 커밋하는 저장소는 전체 이력이 수 GB를 넘어 기기에 담을 수 없고, 조사는 대부분 최신 코드만 보며 이력은 일부 범위만 쓰기 때문이다. gh api만으로는 blame·코드 변경 검색이 없고 비교 결과 수에 한도가 있어 범위 이력은 로컬로 받는다.",
+          "scope": "entity",
+          "span": {
+            "file": ".adm/model.adm",
+            "start_line": 371,
+            "end_line": 375
+          }
+        }
+      ],
+      "specs": [],
+      "methods": [
+        {
+          "name": "update",
+          "title": "최신으로 올리기",
+          "skill": {
+            "path": ".adm/skills/reference-system/update",
+            "description": "로컬 경로가 있는 참고 시스템의 로컬 클론을 원격 기본 브랜치의 최신 커밋 하나만 가진 얕은 클론으로 맞춘다. 클론이 없으면 얕게 받고, 전체 이력을 가진 클론도 얕은 클론으로 바꾼다."
+          },
+          "span": {
+            "file": ".adm/model.adm",
+            "start_line": 377,
+            "end_line": 377
+          }
+        }
+      ],
+      "entities": []
+    },
+    {
+      "kind": "entity",
+      "name": "Survey",
+      "title": "조사",
+      "summary": "질문 하나와 여러 관측을 견줘 얻은 종합적인 답",
+      "identity": "질문 하나에 답하려고 여러 시스템을 살핀 조사 하나다. 같은 질문을 다시 살피면 고쳐 쓴다. 질문이 달라지면 새 조사다. 한 번의 조사 작업이 여러 질문을 다루면 질문마다 조사를 따로 둔다. 질문으로 찾는다.",
+      "role": "root",
+      "span": {
+        "file": ".adm/model.adm",
+        "start_line": 380,
+        "end_line": 394
+      },
+      "repository": {
+        "medium": "yaml",
+        "resolved_path": "adm_instances/Survey",
+        "ops": [],
+        "span": {
+          "file": ".adm/model.adm",
+          "start_line": 383,
+          "end_line": 383
+        }
+      },
+      "fields": [
+        {
+          "key": "question",
+          "title": "질문",
+          "type": "text",
+          "many": false,
+          "required": true,
+          "description": "이 조사로 답하려는 질문",
+          "span": {
+            "file": ".adm/model.adm",
+            "start_line": 385,
+            "end_line": 387
+          }
+        },
+        {
+          "key": "observations",
+          "title": "근거 관측",
+          "type": "ref",
+          "targets": [
+            "Observation"
+          ],
+          "many": true,
+          "required": true,
+          "description": "답의 근거가 된 관측",
+          "span": {
+            "file": ".adm/model.adm",
+            "start_line": 388,
+            "end_line": 390
+          }
+        },
+        {
+          "key": "conclusion",
+          "title": "답",
+          "type": "text",
+          "many": false,
+          "required": true,
+          "description": "근거 관측을 견줘 얻은 질문에 대한 종합적인 답",
+          "span": {
+            "file": ".adm/model.adm",
+            "start_line": 391,
+            "end_line": 393
+          }
+        }
+      ],
+      "invariants": [],
+      "uses": [],
+      "policies": [],
+      "specs": [],
+      "methods": [],
+      "entities": []
+    },
+    {
+      "kind": "service",
+      "name": "observe",
+      "title": "관측",
+      "skill": {
+        "path": ".adm/skills/observe",
+        "description": "외부 프로바이더의 동작을 실제로 돌려 확인하고 Observation으로 남긴다. 코드가 기댈 프로바이더 사실을 새로 확인해야 할 때, 프로바이더 버전이 올라 옛 버전 기준 관측을 다시 볼 때, 관측과 다른 동작을 봤을 때 쓴다."
+      },
+      "span": {
+        "file": ".adm/model.adm",
+        "start_line": 396,
+        "end_line": 396
+      }
+    }
+  ]
+}

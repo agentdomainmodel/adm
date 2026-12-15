@@ -1,0 +1,54 @@
+model names (이름) {
+  summary 이름의 유일 범위를 시험한다.
+  policy Order (주문 원칙) {
+    summary 원칙
+    rule 규칙
+    rationale 까닭
+  }
+}
+
+entity Order (주문) {
+  summary 주문 하나
+  identity 주문서 한 장이 주문 하나다.
+  repository yaml
+  id (번호) text
+  status (상태) choice {
+    open (열림)
+    open (또 열림)
+  }
+  ship (배송) group {
+    to (받는 곳) text
+    to (받는 이) text
+  }
+  spec status (상태 기준) {
+    criteria 상태로 가른다.
+  }
+}
+
+entity order (소문자 주문) {
+  summary 대소문자만 다른 이름
+  identity 하나
+  repository yaml
+}
+
+entity Note (메모) {
+  summary 메모 하나
+  identity 하나
+  repository external {
+    id 메모 번호
+    op get (읽기) {
+      description 메모를 읽는다.
+    }
+  }
+}
+
+entity NOTE (큰 메모) {
+  summary 외부 저장소끼리는 대소문자 구분이 파일과 무관하다
+  identity 하나
+  repository external {
+    id 번호
+    op get (읽기) {
+      description 읽는다.
+    }
+  }
+}

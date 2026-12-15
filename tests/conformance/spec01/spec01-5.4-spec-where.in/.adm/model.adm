@@ -1,0 +1,54 @@
+model trips (여행) {
+  summary 여행을 다룬다.
+}
+
+entity Trip (여행) {
+  summary 여행 하나
+  identity 떠나는 일 하나
+  repository yaml
+  name (이름) text required
+  budget (예산) number
+  travelers (동행) group many {
+    name (이름) text
+  }
+  payment (결제) choice {
+    card (카드) {
+      last4 (끝 네 자리) text
+    }
+    onsite (현장)
+  }
+  entity Day (일차) {
+    summary 하루
+    identity 날짜 하나
+    date (날짜) date
+    plan (계획) text
+  }
+  spec Upcoming (다가오는 여행) {
+    criteria 5월 첫 주에 일차가 있는 여행.
+    where {
+      Day.date >= 2026-05-01
+      Day.date <= 2026-05-07
+      Day exists
+      payment = card
+      payment.card.last4 = 0482
+      travelers.name != 김하나
+      budget < 2000000
+    }
+  }
+  spec Broken (틀린 기준) {
+    criteria 틀린 조건들
+    where {
+      Day.weather = 맑음
+      name > 가
+      budget >= 많이
+      Day.date = 5월 3일
+      payment = cash
+      travelers = 김하나
+      Day = day-1
+      payment.card exists
+    }
+  }
+  spec Words (글로만 쓴 기준) {
+    criteria 모든 일차에 계획이 있는 여행.
+  }
+}

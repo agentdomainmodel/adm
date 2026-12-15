@@ -1,0 +1,6 @@
+# spec04 1.5: ADM_ROOT without .adm/ is an error and does not fall back to cwd (exit 2).
+args = ["check"]
+fs.base = "spec04-0.3-adm-root.in"
+fs.cwd = "spec04-0.3-adm-root.in/other"
+env.add.ADM_ROOT = "../nowhere"
+status.code = 2
