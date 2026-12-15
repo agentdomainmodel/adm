@@ -1,0 +1,28 @@
+{
+  "root": "[CWD]",
+  "anchor": "cwd",
+  "address": "Observation/agy-conversation-id",
+  "entity": "Observation",
+  "title": "관측",
+  "medium": "jsonl",
+  "source": {
+    "file": "adm_instances/Observation.jsonl",
+    "line": 1
+  },
+  "depth": {
+    "shown": 0,
+    "max": 0
+  },
+  "data": {
+    "subject": {
+      "provider": {
+        "provider": "Provider/agy"
+      }
+    },
+    "topic": "session-identity",
+    "claim": "MCP 도구 호출의 _meta[/"antigravity.google/conversation_id/"]가 hook이 받는 conversationId와 같다. hook의 조상 가운데 agy 프로세스가 MCP 연결의 상대 프로세스다.",
+    "verified": "2026-12-08, agy 1.5.25, 실제 세션 실행"
+  },
+  "collapsed": {},
+  "truncated": []
+}

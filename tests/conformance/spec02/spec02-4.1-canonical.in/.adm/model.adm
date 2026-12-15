@@ -1,0 +1,56 @@
+model media (매체) {
+  summary 같은 인스턴스를 세 매체에 둔다.
+}
+
+entity TripY (여행 yaml) {
+  summary 여행 하나
+  identity 여행 하나
+  repository yaml
+  name (이름) text
+  notes (메모) text
+  budget (예산) number
+  travelers (동행) group many {
+    name (이름) text
+  }
+  entity Day (일차) {
+    summary 하루
+    identity 하루
+    date (날짜) date
+  }
+}
+
+entity TripM (여행 markdown) {
+  summary 여행 하나
+  identity 여행 하나
+  repository markdown {
+    body notes
+  }
+  name (이름) text
+  notes (메모) text
+  budget (예산) number
+  travelers (동행) group many {
+    name (이름) text
+  }
+  entity Day (일차) {
+    summary 하루
+    identity 하루
+    date (날짜) date
+  }
+}
+
+entity TripJ (여행 jsonl) {
+  summary 여행 하나
+  identity 여행 하나
+  repository jsonl
+  name (이름) text
+  notes (메모) text
+  budget (예산) number
+  travelers (동행) group many {
+    name (이름) text
+  }
+  entity Day (일차) {
+    summary 하루
+    identity 하루
+    date (날짜) date
+  }
+}

@@ -2,6 +2,7 @@
 
 pub mod check;
 pub mod ir;
+pub mod read;
 
 use crate::model::{LoadError, LoadOptions, Model};
 use schemars::JsonSchema;
@@ -30,11 +31,7 @@ pub struct Context {
 
 impl Context {
     pub fn new(root: PathBuf, anchor: Anchor, home: Option<PathBuf>) -> Self {
-        Context {
-            root,
-            anchor,
-            load: LoadOptions { home },
-        }
+        Context { root, anchor, load: LoadOptions { home } }
     }
 
     pub fn root_str(&self) -> String {
@@ -80,27 +77,18 @@ pub struct CmdError {
 
 impl CmdError {
     pub fn cannot_run(code: &str, message: impl Into<String>) -> Self {
-        CmdError {
-            code: code.into(),
-            message: message.into(),
-            failure: Failure::CannotRun,
-        }
+        CmdError { code: code.into(), message: message.into(), failure: Failure::CannotRun }
     }
 
     pub fn failed(code: &str, message: impl Into<String>) -> Self {
-        CmdError {
-            code: code.into(),
-            message: message.into(),
-            failure: Failure::Failed,
-        }
+        CmdError { code: code.into(), message: message.into(), failure: Failure::Failed }
     }
 
     pub fn from_load(e: LoadError) -> Self {
         match e {
-            LoadError::NoModel(p) => CmdError::cannot_run(
-                "no-model-root",
-                format!("no model root at {}: set ADM_ROOT or run inside a model root", p.display()),
-            ),
+            LoadError::NoModel(p) => {
+                CmdError::cannot_run("no-model-root", format!("no model root at {}: set ADM_ROOT or run inside a model root", p.display()))
+            }
             LoadError::Io { .. } => CmdError::cannot_run("io-error", e.to_string()),
             LoadError::Syntax(d) => CmdError::cannot_run("syntax-error", format!("{} {} · run adm check", d.location(), d.message)),
         }
@@ -120,4 +108,53 @@ pub struct ErrorReport {
 /// `1 error`, `2 errors`.
 pub fn plural(n: usize, one: &str, many: &str) -> String {
     format!("{n} {}", if n == 1 { one } else { many })
+}
+
+/// An address resolved against the own model: the model that declares the Entity and the Entity.
+pub struct Located<'m> {
+    pub addr: crate::layout::Address,
+    /// The own model, or the upstream model for `<alias>.<Entity>/<id>`.
+    pub owner: &'m Model,
+    pub entity: &'m crate::model::ir::Entity,
+}
+
+/// Resolve an address argument (`spec/02` 2.2). Unknown Entities are argument errors (exit 2).
+pub fn locate<'m>(m: &'m Model, s: &str) -> Result<Located<'m>, CmdError> {
+    let addr = crate::layout::Address::parse(s).ok_or_else(|| {
+        CmdError::cannot_run("invalid-argument", format!("`{s}` is not an address `<Entity>/<id>` or `<alias>.<Entity>/<id>`"))
+    })?;
+    let owner = match &addr.alias {
+        None => m,
+        Some(alias) => {
+            let slot = m
+                .upstream(alias)
+                .ok_or_else(|| CmdError::cannot_run("invalid-argument", format!("no upstream `{alias}` in this model")))?;
+            match &slot.model {
+                Ok(up) if !up.has_errors() => up.as_ref(),
+                Ok(_) => {
+                    return Err(CmdError::cannot_run(
+                        "upstream-unavailable",
+                        format!("upstream `{alias}` has declaration errors: run adm check"),
+                    ));
+                }
+                Err(e) => return Err(CmdError::cannot_run("upstream-unavailable", format!("upstream `{alias}` cannot be read: {e}"))),
+            }
+        }
+    };
+    let Some(entity) = owner.entity(&addr.entity) else {
+        let roots = owner.roots_containing(&addr.entity);
+        let msg = if roots.is_empty() {
+            format!("no root Entity `{}`", addr.qualified_entity())
+        } else {
+            let names: Vec<&str> = roots.iter().map(|r| r.name.as_str()).collect();
+            format!("`{}` is inside Aggregate {}: address the root and give the place inside", addr.entity, names.join(", "))
+        };
+        return Err(CmdError::cannot_run("invalid-argument", msg));
+    };
+    Ok(Located { addr, owner, entity })
+}
+
+/// `not found: <address> · adm search <Entity>` (exit 1, `spec/04` 2.2).
+pub fn not_found(addr: &crate::layout::Address) -> CmdError {
+    CmdError::failed("not-found", format!("not found: {addr} · adm search {}", addr.qualified_entity()))
 }

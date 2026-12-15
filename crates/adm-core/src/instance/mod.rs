@@ -1,0 +1,371 @@
+//! Instances of the built-in file media, read into canonical form (`spec/02` 3·4).
+
+use crate::diag::{Diagnostic, codes};
+use crate::layout;
+use crate::media::{json, markdown, yaml};
+use crate::model::{Model, ir};
+use crate::value::canon::{CEnt, Interp};
+use crate::value::raw::{At, Raw};
+use std::collections::BTreeMap;
+use std::path::Path;
+
+/// One root instance read from a file.
+#[derive(Debug, Clone)]
+pub struct Instance {
+    pub entity: String,
+    pub id: String,
+    /// Path relative to the model root.
+    pub rel: String,
+    /// Path as shown (upstream instances carry the upstream location).
+    pub file: String,
+    /// `jsonl`: line number, byte offset and length of the line.
+    pub line: Option<u32>,
+    pub offset: Option<(u64, u64)>,
+    /// Modification time in milliseconds (`yaml`·`markdown` only, `spec/02` 4.2).
+    pub mtime_ms: Option<i64>,
+    pub data: CEnt,
+    /// The file or line had format problems.
+    pub broken: bool,
+}
+
+impl Instance {
+    /// `file` or `file:line`.
+    pub fn location(&self) -> String {
+        match self.line {
+            Some(l) => format!("{}:{l}", self.file),
+            None => self.file.clone(),
+        }
+    }
+}
+
+/// What reading a file gave: instances and their format problems.
+#[derive(Debug, Default)]
+pub struct Read {
+    pub instances: Vec<Instance>,
+    pub diags: Vec<Diagnostic>,
+}
+
+pub fn mtime_ms(meta: &std::fs::Metadata) -> Option<i64> {
+    let t = meta.modified().ok()?;
+    let d = t.duration_since(std::time::UNIX_EPOCH).ok()?;
+    Some(d.as_millis() as i64)
+}
+
+fn parse_error(file: &str, at: At, code: &str, msg: impl Into<String>) -> Diagnostic {
+    Diagnostic::error(code, file, at.line, Some(at.col), msg)
+}
+
+/// Extension of instance files of a medium.
+pub fn extension(medium: &str) -> &'static str {
+    match medium {
+        "markdown" => "md",
+        _ => "yaml",
+    }
+}
+
+/// Read one `yaml` or `markdown` instance file (`<place>/<id>.<ext>`).
+pub fn read_card(m: &Model, e: &ir::Entity, rel: &str) -> Read {
+    let file = format!("{}{rel}", m.prefix);
+    let path = m.root.join(rel);
+    let id = Path::new(rel).file_stem().map(|s| s.to_string_lossy().into_owned()).unwrap_or_default();
+    let mut out = Read::default();
+    let meta = std::fs::metadata(&path).ok();
+    let src = match std::fs::read_to_string(&path) {
+        Ok(s) => s,
+        Err(err) => {
+            out.diags.push(parse_error(&file, At { line: 1, col: 1 }, codes::PARSE_ERROR, format!("cannot read the file: {err}")));
+            return out;
+        }
+    };
+    if !layout::is_instance_name(&id) {
+        out.diags.push(parse_error(
+            &file,
+            At { line: 1, col: 1 },
+            codes::ID_INVALID,
+            format!("`{id}` is not a valid instance name: use lowercase letters, digits and `-` between them"),
+        ));
+    }
+    let medium = e.repository.as_ref().map(|r| r.medium.as_str()).unwrap_or("yaml");
+    let raw = if medium == "markdown" { markdown_raw(e, &src, &file, &mut out.diags) } else { yaml_raw(&src, 0, &file, &mut out.diags) };
+    let mut broken = !out.diags.is_empty();
+    let data = match raw {
+        Some(raw) => {
+            let mut it = Interp::new(&file);
+            let data = it.entity(e, &raw, At { line: 1, col: 1 });
+            broken |= !it.diags.is_empty();
+            out.diags.extend(it.diags);
+            data
+        }
+        None => {
+            broken = true;
+            CEnt::default()
+        }
+    };
+    out.instances.push(Instance {
+        entity: e.name.clone(),
+        id,
+        rel: rel.to_string(),
+        file,
+        line: None,
+        offset: None,
+        mtime_ms: meta.as_ref().and_then(mtime_ms),
+        data,
+        broken,
+    });
+    out
+}
+
+fn yaml_raw(src: &str, line_offset: u32, file: &str, diags: &mut Vec<Diagnostic>) -> Option<Raw> {
+    match yaml::parse(src, line_offset) {
+        Ok(node) => Some(Raw::from(node)),
+        Err(e) => {
+            let code = if e.duplicate_key { codes::DUPLICATE_KEY } else { codes::PARSE_ERROR };
+            diags.push(parse_error(file, e.at, code, format!("YAML: {}", e.message)));
+            None
+        }
+    }
+}
+
+/// Frontmatter plus `##` body sections as one raw map (`spec/02` 3.2, 4.1).
+fn markdown_raw(e: &ir::Entity, src: &str, file: &str, diags: &mut Vec<Diagnostic>) -> Option<Raw> {
+    let split = match markdown::split(src) {
+        Ok(s) => s,
+        Err((line, msg)) => {
+            diags.push(parse_error(file, At { line, col: 1 }, codes::PARSE_ERROR, msg));
+            return None;
+        }
+    };
+    let mut entries = match split.frontmatter {
+        Some(fm) => match yaml_raw(fm, split.frontmatter_line, file, diags)? {
+            Raw::Map { entries, .. } => entries,
+            Raw::Null(_) => vec![],
+            other => {
+                diags.push(parse_error(file, other.at(), codes::TYPE_MISMATCH, "the frontmatter is a map of fields"));
+                return None;
+            }
+        },
+        None => vec![],
+    };
+    let body: Vec<String> = e.repository.as_ref().map(|r| r.body.clone()).unwrap_or_default();
+    for (k, at, _) in &entries {
+        if body.contains(k) {
+            diags.push(parse_error(
+                file,
+                *at,
+                codes::MARKDOWN_STRUCTURE,
+                format!("`{k}` is a body field: write it as a `## {k}` section, not in the frontmatter"),
+            ));
+        }
+    }
+    entries.retain(|(k, _, _)| !body.contains(k));
+    let (sections, errors) = markdown::sections(split.body, split.body_line);
+    for err in errors {
+        diags.push(parse_error(file, At { line: err.line, col: 1 }, codes::MARKDOWN_STRUCTURE, err.message));
+    }
+    let mut seen: Vec<String> = Vec::new();
+    for s in sections {
+        let at = At { line: s.line, col: 1 };
+        if !body.contains(&s.key) {
+            let declared = if body.is_empty() { "none".to_string() } else { body.join(", ") };
+            diags.push(parse_error(
+                file,
+                at,
+                codes::MARKDOWN_STRUCTURE,
+                format!("`## {}` is not a body section of {} (body: {declared})", s.key, e.name),
+            ));
+            continue;
+        }
+        if seen.contains(&s.key) {
+            diags.push(parse_error(file, at, codes::MARKDOWN_STRUCTURE, format!("`## {}` appears twice", s.key)));
+            continue;
+        }
+        seen.push(s.key.clone());
+        let text_at = At { line: s.line + 1, col: 1 };
+        entries.push((s.key, at, Raw::Str { text: s.text, plain: false, at: text_at }));
+    }
+    Some(Raw::Map { entries, at: At { line: 1, col: 1 } })
+}
+
+/// Read a whole `jsonl` file: one instance per line (`spec/02` 3.3).
+pub fn read_jsonl(m: &Model, e: &ir::Entity, rel: &str) -> Read {
+    let file = format!("{}{rel}", m.prefix);
+    let mut out = Read::default();
+    let Ok(src) = std::fs::read_to_string(m.root.join(rel)) else {
+        return out; // no file: no instances
+    };
+    let mut seen: BTreeMap<String, u32> = BTreeMap::new();
+    let mut offset = 0u64;
+    for (i, raw_line) in src.split_inclusive('\n').enumerate() {
+        let line_no = i as u32 + 1;
+        let len = raw_line.len() as u64;
+        let start = offset;
+        offset += len;
+        let line = raw_line.trim_end_matches(['\n', '\r']);
+        if line.trim().is_empty() {
+            continue;
+        }
+        if let Some(inst) = jsonl_line(e, line, line_no, &file, &mut out.diags, &mut seen) {
+            out.instances.push(Instance { rel: rel.to_string(), offset: Some((start, len)), ..inst });
+        }
+    }
+    out
+}
+
+/// Read one `jsonl` line into an instance (used for whole files and for O(1) reads).
+pub fn jsonl_line(
+    e: &ir::Entity,
+    line: &str,
+    line_no: u32,
+    file: &str,
+    diags: &mut Vec<Diagnostic>,
+    seen: &mut BTreeMap<String, u32>,
+) -> Option<Instance> {
+    let start = diags.len();
+    let raw = match json::parse(line, line_no) {
+        Ok(r) => r,
+        Err(err) => {
+            let code = if err.duplicate_key { codes::DUPLICATE_KEY } else { codes::PARSE_ERROR };
+            diags.push(parse_error(file, err.at, code, format!("JSON: {}", err.message)));
+            return None;
+        }
+    };
+    let Raw::Map { mut entries, at } = raw else {
+        diags.push(parse_error(file, At { line: line_no, col: 1 }, codes::PARSE_ERROR, "a jsonl line holds one JSON object"));
+        return None;
+    };
+    let id = match entries.iter().position(|(k, _, _)| k == "id") {
+        None => {
+            diags.push(parse_error(file, at, codes::ID_INVALID, "the line has no \"id\""));
+            return None;
+        }
+        Some(pos) => {
+            let (_, iat, v) = entries.remove(pos);
+            match v {
+                Raw::Str { text, .. } if layout::is_instance_name(&text) => text,
+                Raw::Str { text, .. } => {
+                    diags.push(parse_error(
+                        file,
+                        iat,
+                        codes::ID_INVALID,
+                        format!("`{text}` is not a valid instance name: use lowercase letters, digits and `-` between them"),
+                    ));
+                    text
+                }
+                other => {
+                    diags.push(parse_error(file, other.at(), codes::ID_INVALID, "\"id\" is a JSON string"));
+                    return None;
+                }
+            }
+        }
+    };
+    if let Some(prev) = seen.get(&id) {
+        diags.push(parse_error(file, at, codes::ID_DUPLICATE, format!("id `{id}` is already used on line {prev}")));
+        return None;
+    }
+    seen.insert(id.clone(), line_no);
+    let mut it = Interp::new(file);
+    let data = it.entity(e, &Raw::Map { entries, at }, at);
+    diags.extend(it.diags);
+    Some(Instance {
+        entity: e.name.clone(),
+        id,
+        rel: String::new(),
+        file: file.to_string(),
+        line: Some(line_no),
+        offset: None,
+        mtime_ms: None,
+        data,
+        broken: diags.len() > start,
+    })
+}
+
+/// Instance file names in a `yaml`·`markdown` place, sorted.
+pub fn card_files(m: &Model, place: &str, ext: &str) -> Vec<String> {
+    let Ok(rd) = std::fs::read_dir(m.root.join(place)) else { return vec![] };
+    let mut out: Vec<String> = rd
+        .flatten()
+        .filter(|d| d.file_type().is_ok_and(|t| t.is_file()))
+        .filter_map(|d| d.file_name().to_str().map(str::to_string))
+        .filter(|n| n.strip_suffix(&format!(".{ext}")).is_some_and(|stem| !stem.is_empty() && !stem.starts_with('.')))
+        .map(|n| format!("{place}/{n}"))
+        .collect();
+    out.sort();
+    out
+}
+
+/// Read every instance of a root Entity with a file medium.
+pub fn read_entity(m: &Model, e: &ir::Entity) -> Read {
+    let Some(r) = &e.repository else { return Read::default() };
+    let Some(place) = &r.resolved_path else { return Read::default() };
+    match r.medium.as_str() {
+        "jsonl" => read_jsonl(m, e, place),
+        medium => {
+            let mut out = Read::default();
+            for rel in card_files(m, place, extension(medium)) {
+                let r = read_card(m, e, &rel);
+                out.instances.extend(r.instances);
+                out.diags.extend(r.diags);
+            }
+            out
+        }
+    }
+}
+
+/// All instances of a model's file-medium root Entities, held in memory.
+#[derive(Debug, Default)]
+pub struct Store {
+    pub instances: BTreeMap<(String, String), Instance>,
+    pub diags: Vec<Diagnostic>,
+}
+
+impl Store {
+    pub fn load(m: &Model) -> Store {
+        let mut s = Store::default();
+        for e in m.root_entities() {
+            s.add(m, e);
+        }
+        s
+    }
+
+    /// Load only one Entity (for upstream lookups).
+    pub fn load_entity(m: &Model, entity: &str) -> Store {
+        let mut s = Store::default();
+        if let Some(e) = m.entity(entity) {
+            s.add(m, e);
+        }
+        s
+    }
+
+    fn add(&mut self, m: &Model, e: &ir::Entity) {
+        let r = read_entity(m, e);
+        self.diags.extend(r.diags);
+        for i in r.instances {
+            self.instances.entry((i.entity.clone(), i.id.clone())).or_insert(i);
+        }
+    }
+
+    pub fn get(&self, entity: &str, id: &str) -> Option<&Instance> {
+        self.instances.get(&(entity.to_string(), id.to_string()))
+    }
+}
+
+/// Find one instance by id, with the format problems of its file or line.
+pub fn find(m: &Model, e: &ir::Entity, id: &str) -> Option<Read> {
+    let r = e.repository.as_ref()?;
+    let place = r.resolved_path.as_ref()?;
+    match r.medium.as_str() {
+        "jsonl" => {
+            let all = read_jsonl(m, e, place);
+            let inst = all.instances.into_iter().find(|i| i.id == id)?;
+            let line = inst.line;
+            let diags = all.diags.into_iter().filter(|d| Some(d.line) == line).collect();
+            Some(Read { instances: vec![inst], diags })
+        }
+        medium => {
+            let rel = format!("{place}/{id}.{}", extension(medium));
+            m.root.join(&rel).is_file().then(|| read_card(m, e, &rel))
+        }
+    }
+}
+
+pub mod resolve;

@@ -1,0 +1,48 @@
+model trips (여행) {
+  summary 여행과 예약을 다룬다.
+}
+
+entity Trip (여행) {
+  summary 사용자가 떠나는 여행 하나
+  identity 떠나는 일 하나가 여행 하나다.
+  repository yaml
+  name (이름) text required
+  code (코드) text
+  answer (대답) text
+  budget (예산) number
+  start (시작일) date
+  tags (꼬리표) text many
+  status (상태) choice required {
+    planning (계획 중)
+    done (끝남)
+  }
+  travelers (동행) group many {
+    name (이름) text required
+    relation (관계) text
+  }
+  entity Day (일차) {
+    summary 여행의 하루
+    identity 날짜 하나가 일차 하나다.
+    date (날짜) date
+    plan (계획) text
+  }
+}
+
+entity Booking (예약) {
+  summary 숙소와 맺은 약속 하나
+  identity 예약 하나
+  repository yaml
+  trip (여행) ref Trip required
+  payment (결제) choice {
+    card (카드) {
+      last4 (끝 네 자리) text required
+    }
+    onsite (현장)
+  }
+  status (상태) choice {
+    confirmed (확정)
+    cancelled (취소) {
+      reason (까닭) text
+    }
+  }
+}

@@ -14,12 +14,7 @@ struct Ck<'a> {
 }
 
 pub(super) fn check(m: &Model, with_upstreams: bool) -> Vec<Diagnostic> {
-    let mut c = Ck {
-        m,
-        file: m.file_label(),
-        out: Vec::new(),
-        with_upstreams,
-    };
+    let mut c = Ck { m, file: m.file_label(), out: Vec::new(), with_upstreams };
     c.model_block();
     c.top_names();
     for item in &m.ast.items {
@@ -38,8 +33,7 @@ pub(super) fn check(m: &Model, with_upstreams: bool) -> Vec<Diagnostic> {
 
 impl<'a> Ck<'a> {
     fn err(&mut self, code: &str, pos: Pos, msg: impl Into<String>) {
-        self.out
-            .push(Diagnostic::error(code, self.file.clone(), pos.line, Some(pos.col), msg));
+        self.out.push(Diagnostic::error(code, self.file.clone(), pos.line, Some(pos.col), msg));
     }
 
     fn line_err(&mut self, code: &str, line: u32, msg: impl Into<String>) {
@@ -67,11 +61,7 @@ impl<'a> Ck<'a> {
         let mut aliases = BTreeSet::new();
         for (u, slot) in mb.upstreams.iter().zip(&self.m.upstreams) {
             if !aliases.insert(u.alias.value.clone()) {
-                self.err(
-                    codes::NAME_DUPLICATE,
-                    u.alias.pos,
-                    format!("upstream alias `{}` is declared twice", u.alias.value),
-                );
+                self.err(codes::NAME_DUPLICATE, u.alias.pos, format!("upstream alias `{}` is declared twice", u.alias.value));
             }
             if !self.with_upstreams {
                 continue;
@@ -79,11 +69,7 @@ impl<'a> Ck<'a> {
             match &slot.model {
                 Ok(up) => {
                     if up.root == self.m.root {
-                        self.err(
-                            codes::UPSTREAM_INVALID,
-                            u.location.pos,
-                            "a model cannot register itself as an upstream",
-                        );
+                        self.err(codes::UPSTREAM_INVALID, u.location.pos, "a model cannot register itself as an upstream");
                     }
                 }
                 Err(super::LoadError::NoModel(p)) => self.err(
@@ -92,11 +78,7 @@ impl<'a> Ck<'a> {
                     format!("no model root at {}: .adm/model.adm is missing", p.display()),
                 ),
                 Err(super::LoadError::Syntax(_)) => {} // the upstream's own syntax error is reported
-                Err(e) => self.err(
-                    codes::UPSTREAM_INVALID,
-                    u.location.pos,
-                    format!("upstream `{}` cannot be read: {e}", u.alias.value),
-                ),
+                Err(e) => self.err(codes::UPSTREAM_INVALID, u.location.pos, format!("upstream `{}` cannot be read: {e}", u.alias.value)),
             }
         }
         for p in &mb.policies {
@@ -123,22 +105,14 @@ impl<'a> Ck<'a> {
                 ast::TopItem::Service(s) => names.push((&s.name, "Service", false)),
                 ast::TopItem::Use(u) => {
                     if !uses.insert(u.target.value.clone()) {
-                        self.err(
-                            codes::NAME_DUPLICATE,
-                            u.target.pos,
-                            format!("`use {}` is declared twice", u.target.value),
-                        );
+                        self.err(codes::NAME_DUPLICATE, u.target.pos, format!("`use {}` is declared twice", u.target.value));
                     }
                 }
             }
         }
         for (w, kind, file) in names {
             if let Some(prev) = seen.get(&w.value) {
-                self.err(
-                    codes::NAME_DUPLICATE,
-                    w.pos,
-                    format!("`{}` is already declared as a {prev} in this model", w.value),
-                );
+                self.err(codes::NAME_DUPLICATE, w.pos, format!("`{}` is already declared as a {prev} in this model", w.value));
                 if kind != "Entity" || *prev == "Entity" {
                     continue;
                 }
@@ -185,10 +159,7 @@ impl<'a> Ck<'a> {
                 self.err(
                     codes::ROOT_ONLY_ITEM,
                     p,
-                    format!(
-                        "`{item}` belongs to the Aggregate root: entity `{}` is inside a boundary",
-                        e.name.value
-                    ),
+                    format!("`{item}` belongs to the Aggregate root: entity `{}` is inside a boundary", e.name.value),
                 );
             }
         }
@@ -203,11 +174,7 @@ impl<'a> Ck<'a> {
         names.sort_by_key(|(w, _)| (w.pos.line, w.pos.col));
         for (w, kind) in names {
             if let Some(prev) = seen.get(&w.value) {
-                self.err(
-                    codes::NAME_DUPLICATE,
-                    w.pos,
-                    format!("`{}` is already a {prev} in entity `{}`", w.value, e.name.value),
-                );
+                self.err(codes::NAME_DUPLICATE, w.pos, format!("`{}` is already a {prev} in entity `{}`", w.value, e.name.value));
             } else {
                 seen.insert(w.value.clone(), kind);
             }
@@ -236,11 +203,7 @@ impl<'a> Ck<'a> {
     fn field(&mut self, f: &ast::Field) {
         let what = format!("field `{}`", f.key.value);
         if f.key.value == "id" {
-            self.err(
-                codes::RESERVED_KEY,
-                f.key.pos,
-                "`id` is reserved for the instance name: choose another field key",
-            );
+            self.err(codes::RESERVED_KEY, f.key.pos, "`id` is reserved for the instance name: choose another field key");
         }
         if f.many > 1 {
             self.err(codes::SLOT_DUPLICATE, f.key.pos, format!("{what} has `many` more than once"));
@@ -252,38 +215,20 @@ impl<'a> Ck<'a> {
         match &f.ty {
             ast::TypeExpr::Group => {
                 if f.fields.is_empty() {
-                    self.err(
-                        codes::SLOT_MISSING,
-                        f.key.pos,
-                        format!("group {what} needs a block with one or more sub-fields"),
-                    );
+                    self.err(codes::SLOT_MISSING, f.key.pos, format!("group {what} needs a block with one or more sub-fields"));
                 }
                 self.sub_fields(&f.fields, &f.key.value);
             }
             ast::TypeExpr::Choice => {
                 if f.options.is_empty() {
-                    self.err(
-                        codes::SLOT_MISSING,
-                        f.key.pos,
-                        format!("choice {what} needs a block with one or more options"),
-                    );
+                    self.err(codes::SLOT_MISSING, f.key.pos, format!("choice {what} needs a block with one or more options"));
                 }
                 let mut seen = BTreeSet::new();
                 for o in &f.options {
                     if !seen.insert(o.key.value.clone()) {
-                        self.err(
-                            codes::NAME_DUPLICATE,
-                            o.key.pos,
-                            format!("option `{}` is declared twice in {what}", o.key.value),
-                        );
+                        self.err(codes::NAME_DUPLICATE, o.key.pos, format!("option `{}` is declared twice in {what}", o.key.value));
                     }
-                    self.texts(
-                        &o.descriptions,
-                        o.key.pos,
-                        "description",
-                        &format!("option `{}`", o.key.value),
-                        false,
-                    );
+                    self.texts(&o.descriptions, o.key.pos, "description", &format!("option `{}`", o.key.value), false);
                     self.sub_fields(&o.fields, &o.key.value);
                 }
             }
@@ -300,11 +245,7 @@ impl<'a> Ck<'a> {
         let mut seen = BTreeSet::new();
         for f in fields {
             if !seen.insert(f.key.value.clone()) {
-                self.err(
-                    codes::NAME_DUPLICATE,
-                    f.key.pos,
-                    format!("field `{}` is declared twice in `{owner}`", f.key.value),
-                );
+                self.err(codes::NAME_DUPLICATE, f.key.pos, format!("field `{}` is declared twice in `{owner}`", f.key.value));
             }
             self.field(f);
         }
@@ -325,11 +266,7 @@ impl<'a> Ck<'a> {
                         format!("`{}` is inside Aggregate {name}: ref points at root Entities only", t.value),
                     );
                 } else {
-                    self.err(
-                        codes::REF_TARGET_UNKNOWN,
-                        t.pos,
-                        format!("no root Entity `{}` in this model", t.value),
-                    );
+                    self.err(codes::REF_TARGET_UNKNOWN, t.pos, format!("no root Entity `{}` in this model", t.value));
                 }
             }
             Some((alias, name)) => {
@@ -355,11 +292,7 @@ impl<'a> Ck<'a> {
                 if let Ok(up) = &slot.model
                     && up.entity(name).is_none()
                 {
-                    self.err(
-                        codes::REF_TARGET_UNKNOWN,
-                        t.pos,
-                        format!("upstream `{alias}` has no root Entity `{name}`"),
-                    );
+                    self.err(codes::REF_TARGET_UNKNOWN, t.pos, format!("upstream `{alias}` has no root Entity `{name}`"));
                 }
             }
         }
@@ -411,11 +344,7 @@ impl<'a> Ck<'a> {
         let mut seen = BTreeSet::new();
         for op in &r.ops {
             if !seen.insert(op.name.value.clone()) {
-                self.err(
-                    codes::NAME_DUPLICATE,
-                    op.name.pos,
-                    format!("op `{}` is declared twice", op.name.value),
-                );
+                self.err(codes::NAME_DUPLICATE, op.name.pos, format!("op `{}` is declared twice", op.name.value));
             }
             let what = format!("op `{}`", op.name.value);
             match &op.run {
@@ -490,11 +419,7 @@ impl<'a> Ck<'a> {
                 let folder = layout::normalize_rel(p).unwrap_or_default();
                 let folder = folder.rsplit('/').next().unwrap_or_default();
                 if info.name != folder {
-                    self.err(
-                        codes::SKILL_INVALID,
-                        path.pos,
-                        format!("SKILL.md name `{}` differs from its folder `{folder}`", info.name),
-                    );
+                    self.err(codes::SKILL_INVALID, path.pos, format!("SKILL.md name `{}` differs from its folder `{folder}`", info.name));
                 }
             }
             Err(msg) => self.err(codes::SKILL_INVALID, path.pos, msg),
@@ -511,24 +436,10 @@ impl<'a> Ck<'a> {
     fn spec(&mut self, s: &ast::SpecBlock, entity: Option<&super::ir::Entity>) {
         let what = format!("spec `{}`", s.name.value);
         self.texts(&s.criteria, s.name.pos, "criteria", &what, true);
-        self.count(
-            &s.wheres,
-            |w| Pos {
-                line: w.lines.start,
-                col: 1,
-            },
-            s.name.pos,
-            "where",
-            &what,
-            false,
-        );
+        self.count(&s.wheres, |w| Pos { line: w.lines.start, col: 1 }, s.name.pos, "where", &what, false);
         for w in &s.wheres {
             if w.conditions.is_empty() {
-                self.line_err(
-                    codes::SLOT_MISSING,
-                    w.lines.start,
-                    format!("the where block of {what} needs one or more conditions"),
-                );
+                self.line_err(codes::SLOT_MISSING, w.lines.start, format!("the where block of {what} needs one or more conditions"));
             }
             let Some(entity) = entity else { continue };
             for c in &w.conditions {
@@ -591,17 +502,10 @@ impl<'a> Ck<'a> {
                     self.err(
                         codes::USE_BLOCK_INVALID,
                         w.pos,
-                        format!(
-                            "`{}` is already declared in upstream {}: a use block only adds",
-                            w.value, u.target.value
-                        ),
+                        format!("`{}` is already declared in upstream {}: a use block only adds", w.value, u.target.value),
                     );
                 } else if !seen.insert(w.value.clone()) {
-                    self.err(
-                        codes::NAME_DUPLICATE,
-                        w.pos,
-                        format!("`{}` is declared twice in this use block", w.value),
-                    );
+                    self.err(codes::NAME_DUPLICATE, w.pos, format!("`{}` is declared twice in this use block", w.value));
                 }
             }
             for s in &b.specs {
@@ -625,17 +529,10 @@ impl<'a> Ck<'a> {
             self.err(
                 codes::USE_TARGET_UNKNOWN,
                 u.target.pos,
-                format!(
-                    "`{}` is a Policy: apply it with `use {}` inside an Entity",
-                    u.target.value, u.target.value
-                ),
+                format!("`{}` is a Policy: apply it with `use {}` inside an Entity", u.target.value, u.target.value),
             );
         } else {
-            self.err(
-                codes::USE_TARGET_UNKNOWN,
-                u.target.pos,
-                format!("upstream `{alias}` has no Entity or Service `{name}`"),
-            );
+            self.err(codes::USE_TARGET_UNKNOWN, u.target.pos, format!("upstream `{alias}` has no Entity or Service `{name}`"));
         }
     }
 
@@ -671,11 +568,7 @@ impl<'a> Ck<'a> {
                             ),
                         );
                     } else {
-                        self.err(
-                            codes::POLICY_UNKNOWN,
-                            w.pos,
-                            format!("no top-level policy `{}` in this model", w.value),
-                        );
+                        self.err(codes::POLICY_UNKNOWN, w.pos, format!("no top-level policy `{}` in this model", w.value));
                     }
                 }
                 Some((alias, name)) => {
@@ -696,11 +589,7 @@ impl<'a> Ck<'a> {
                                 format!("`{}` is a model-wide Policy of upstream `{alias}` and already applies here: only top-level policies are used", w.value),
                             );
                         } else {
-                            self.err(
-                                codes::POLICY_UNKNOWN,
-                                w.pos,
-                                format!("upstream `{alias}` has no top-level policy `{name}`"),
-                            );
+                            self.err(codes::POLICY_UNKNOWN, w.pos, format!("upstream `{alias}` has no top-level policy `{name}`"));
                         }
                     }
                 }

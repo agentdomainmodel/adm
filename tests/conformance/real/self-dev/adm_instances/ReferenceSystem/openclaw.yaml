@@ -1,0 +1,5 @@
+name: OpenClaw
+genre: native
+path: /home/agent/Developer/reference/openclaw
+upstream: https://github.com/openclaw/openclaw.git
+summary: 한 사용자의 기기에 상주하며 사용자가 쓰는 메신저 채널로 만나는 개인 비서. 모델·도구·채널·동반 앱을 하나의 Gateway 데몬으로 잇는다.

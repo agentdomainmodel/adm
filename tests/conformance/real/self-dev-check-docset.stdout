@@ -1,0 +1,20 @@
+→ model root [CWD] (found from cwd)
+# DocSet/spec · DocSet (문서 세트)
+→ adm_instances/DocSet/spec.yaml
+→ 0 errors, 0 warnings
+
+## Invariants
+.adm/model.adm:138
+```adm
+invariant 가장 최근 판에는 archive가 없고, 그 밖의 모든 판에는 archive가 있다.
+```
+.adm/model.adm:139
+```adm
+invariant status가 active인 세트에는 판이 하나 이상 있다.
+```
+
+## References
+outgoing
+→ none
+incoming
+→ none

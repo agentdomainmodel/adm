@@ -1,0 +1,4 @@
+# Real fixture (M2): adm read FrictionCase/home-secret-management-gap
+args = ["read", "FrictionCase/home-secret-management-gap"]
+fs.base = "."
+fs.cwd = "self-dev"

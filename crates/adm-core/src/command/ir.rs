@@ -17,10 +17,5 @@ pub struct IrReport {
 
 pub fn run(ctx: &Context) -> Result<IrReport, CmdError> {
     let m = ctx.open()?;
-    Ok(IrReport {
-        root: ctx.root_str(),
-        anchor: ctx.anchor,
-        declaration_errors: m.error_count(),
-        ir: m.ir,
-    })
+    Ok(IrReport { root: ctx.root_str(), anchor: ctx.anchor, declaration_errors: m.error_count(), ir: m.ir })
 }

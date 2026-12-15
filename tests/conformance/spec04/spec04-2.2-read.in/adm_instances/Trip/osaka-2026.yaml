@@ -1,0 +1,27 @@
+name: 오사카 가족 여행
+status: planning
+guide: home.Contact/kim
+travelers:
+  - name: 김하나
+    relation: 배우자
+Day:
+  day-1:
+    date: 2026-05-03
+    plan: |
+      간사이 공항 도착 후 난바로 이동.
+    Stop:
+      namba:
+        place: 난바
+        note: 숙소 근처
+  day-2:
+    date: 2026-05-04
+    Stop:
+      umeda:
+        place: 우메다
+        note: 전망대
+      dotonbori:
+        place: 도톤보리
+        note: 저녁
+Photo:
+  p-1:
+    caption: 공항

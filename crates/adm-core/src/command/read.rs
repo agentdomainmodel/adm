@@ -1,0 +1,289 @@
+//! `adm read`: one instance in the Aggregate's view unit (`spec/04` 2.2, `spec/02` 0.1).
+
+use super::{Anchor, CmdError, Context, locate, not_found};
+use crate::instance;
+use crate::value::canon::{CEnt, CVal};
+use schemars::JsonSchema;
+use serde::Serialize;
+use serde_json::{Map, Value};
+use std::collections::BTreeMap;
+
+/// Child instances shown per kind and layer before the guard cuts (`spec/04` 2.2).
+pub const CHILD_GUARD: usize = 50;
+/// Text output limit before the guard cuts.
+pub const OUTPUT_GUARD: usize = 32 * 1024;
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Depth {
+    N(u32),
+    All,
+}
+
+impl std::str::FromStr for Depth {
+    type Err = String;
+    fn from_str(s: &str) -> Result<Self, String> {
+        if s == "all" {
+            return Ok(Depth::All);
+        }
+        s.parse::<u32>().map(Depth::N).map_err(|_| format!("--depth takes a number or `all`, not `{s}`"))
+    }
+}
+
+#[derive(Debug, Clone)]
+pub struct ReadArgs {
+    pub address: String,
+    pub inside: Option<String>,
+    pub depth: Depth,
+    pub offset: usize,
+    pub limit: Option<usize>,
+    pub all: bool,
+}
+
+/// A view of an instance: open layers in full, deeper layers by name only.
+#[derive(Debug, Clone)]
+pub struct View {
+    pub fields: Vec<(String, CVal)>,
+    pub kinds: Vec<ViewKind>,
+}
+
+#[derive(Debug, Clone)]
+pub struct ViewKind {
+    pub name: String,
+    pub items: Vec<(String, ViewChild)>,
+}
+
+#[derive(Debug, Clone)]
+pub enum ViewChild {
+    Open(View),
+    Collapsed(Collapsed),
+}
+
+#[derive(Debug, Clone, Serialize, JsonSchema)]
+pub struct Collapsed {
+    /// Fields with a value in the folded instance.
+    pub fields: usize,
+    /// Child instances by kind.
+    pub children: BTreeMap<String, usize>,
+    /// The command that opens it.
+    #[serde(skip)]
+    pub open: String,
+}
+
+#[derive(Debug, Clone, Serialize, JsonSchema)]
+pub struct Source {
+    /// Instance file (`yaml`·`markdown`) or `jsonl` file.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub file: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub line: Option<u32>,
+    /// The `op get` command run for an external store.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub command: Option<String>,
+}
+
+#[derive(Debug, Clone, Serialize, JsonSchema)]
+pub struct DepthInfo {
+    pub shown: u32,
+    pub max: u32,
+}
+
+#[derive(Debug, Clone, Serialize, JsonSchema)]
+pub struct ReadReport {
+    pub root: String,
+    pub anchor: Anchor,
+    pub address: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub inside: Option<String>,
+    pub entity: String,
+    pub title: String,
+    pub medium: String,
+    pub source: Source,
+    /// File modification time (`yaml`·`markdown` only, `spec/02` 4.2), RFC 3339.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub modified: Option<String>,
+    pub depth: DepthInfo,
+    /// Canonical form of the shown part, typed by the declaration.
+    pub data: Value,
+    /// Folded child instances by place (`Day/day-2`).
+    pub collapsed: BTreeMap<String, Collapsed>,
+    /// Truncation notes (`→ truncated …`).
+    pub truncated: Vec<String>,
+    #[serde(skip)]
+    pub view: Option<View>,
+    /// Body fields of a markdown instance, in declared order.
+    #[serde(skip)]
+    pub body: Vec<String>,
+    #[serde(skip)]
+    pub modified_local: Option<String>,
+    #[serde(skip)]
+    pub guard: bool,
+}
+
+struct Builder<'a> {
+    address: &'a str,
+    depth: Depth,
+    guard: bool,
+    page: Option<(usize, Option<usize>)>,
+    collapsed: BTreeMap<String, Collapsed>,
+    truncated: Vec<String>,
+}
+
+fn plural(n: usize, one: &str, many: &str) -> String {
+    format!("{n} {}", if n == 1 { one } else { many })
+}
+
+impl Builder<'_> {
+    fn view(&mut self, e: &CEnt, loc: &str, level: u32, outermost: bool) -> View {
+        let mut kinds = Vec::new();
+        for k in &e.kinds {
+            let total = k.items.len();
+            let (start, take) = match (outermost, self.page) {
+                (true, Some((off, lim))) => (off.min(total), lim.unwrap_or(if self.guard { CHILD_GUARD } else { total })),
+                _ => (0, if self.guard { CHILD_GUARD } else { total }),
+            };
+            let end = (start + take).min(total);
+            if start > 0 || end < total {
+                let at = if loc.is_empty() { String::new() } else { format!(" in {loc}") };
+                let next = if end < total {
+                    if outermost {
+                        format!(" · next: --offset {end}")
+                    } else {
+                        format!(" · next: adm read {} {} --offset {end}", self.address, join(loc, &k.name))
+                    }
+                } else {
+                    String::new()
+                };
+                self.truncated.push(format!("truncated: showing {} {}-{} of {total}{at}{next}", k.name, start + 1, end));
+            }
+            let mut items = Vec::new();
+            for c in &k.items[start..end] {
+                let place = join(loc, &format!("{}/{}", k.name, c.id));
+                let open = match self.depth {
+                    Depth::All => true,
+                    Depth::N(d) => level < d,
+                };
+                if open {
+                    items.push((c.id.clone(), ViewChild::Open(self.view(&c.ent, &place, level + 1, false))));
+                } else {
+                    let info = Collapsed {
+                        fields: c.ent.fields.len(),
+                        children: c.ent.kinds.iter().map(|k| (k.name.clone(), k.items.len())).collect(),
+                        open: format!("adm read {} {place}", self.address),
+                    };
+                    self.collapsed.insert(place, info.clone());
+                    items.push((c.id.clone(), ViewChild::Collapsed(info)));
+                }
+            }
+            kinds.push(ViewKind { name: k.name.clone(), items });
+        }
+        View { fields: e.fields.iter().map(|f| (f.key.clone(), f.val.clone())).collect(), kinds }
+    }
+}
+
+fn join(a: &str, b: &str) -> String {
+    if a.is_empty() { b.to_string() } else { format!("{a}/{b}") }
+}
+
+impl Collapsed {
+    /// `2 fields, Stop ×3 · adm read Trip/osaka-2026 Day/day-2`
+    pub fn summary(&self) -> String {
+        let mut parts = vec![plural(self.fields, "field", "fields")];
+        parts.extend(self.children.iter().map(|(k, n)| format!("{k} ×{n}")));
+        format!("{} · {}", parts.join(", "), self.open)
+    }
+}
+
+impl View {
+    /// Canonical JSON of the shown part (folded children are left out, `spec/04` 4).
+    pub fn to_json(&self) -> Value {
+        let mut m = Map::new();
+        for (k, v) in &self.fields {
+            m.insert(k.clone(), v.to_json());
+        }
+        for k in &self.kinds {
+            let mut items = Map::new();
+            for (id, c) in &k.items {
+                if let ViewChild::Open(v) = c {
+                    items.insert(id.clone(), v.to_json());
+                }
+            }
+            m.insert(k.name.clone(), Value::Object(items));
+        }
+        Value::Object(m)
+    }
+}
+
+/// Local wall-clock time of a modification time: `2026-12-14T10:22`.
+fn local_minute(ms: i64) -> Option<(String, String)> {
+    let ts = jiff::Timestamp::from_millisecond(ms).ok()?;
+    let z = jiff::ZonedDateTime::new(ts, jiff::tz::TimeZone::system());
+    Some((z.strftime("%Y-%m-%dT%H:%M").to_string(), z.strftime("%Y-%m-%dT%H:%M:%S%:z").to_string()))
+}
+
+pub fn run(ctx: &Context, args: &ReadArgs) -> Result<ReadReport, CmdError> {
+    let model = ctx.open_strict()?;
+    let loc = locate(&model, &args.address)?;
+    let decl = loc.entity;
+    let repo = decl.repository.as_ref().map(|r| r.medium.clone()).unwrap_or_default();
+    if repo == "external" {
+        return Err(CmdError::cannot_run("external-not-supported", "reading an external instance runs its op get (not yet available)"));
+    }
+    let read = instance::find(loc.owner, decl, &loc.addr.id).ok_or_else(|| not_found(&loc.addr))?;
+    let Some(inst) = read.instances.into_iter().next() else { return Err(not_found(&loc.addr)) };
+    let address = loc.addr.to_string();
+    // Where to start: the root, a child instance, or one kind of the root's children.
+    let (start, kind_only): (CEnt, Option<String>) =
+        match &args.inside {
+            None => (inst.data.clone(), None),
+            Some(place) if !place.contains('/') => {
+                let k = inst.data.kind(place).cloned().ok_or_else(|| {
+                    CmdError::failed("not-found", format!("not found: {address} › {place} · adm read {address} --depth 0"))
+                })?;
+                (CEnt { fields: vec![], kinds: vec![k] }, Some(place.clone()))
+            }
+            Some(place) => {
+                let child = inst.data.child(place).ok_or_else(|| {
+                    CmdError::failed("not-found", format!("not found: {address} › {place} · adm read {address} --depth 0"))
+                })?;
+                (child.clone(), None)
+            }
+        };
+    let base_loc = match (&args.inside, &kind_only) {
+        (Some(p), None) => p.clone(),
+        _ => String::new(),
+    };
+    let page = (args.offset > 0 || args.limit.is_some()).then_some((args.offset, args.limit));
+    let addr_for_view = address.clone();
+    let mut b =
+        Builder { address: &addr_for_view, depth: args.depth, guard: !args.all, page, collapsed: BTreeMap::new(), truncated: vec![] };
+    let mut view = b.view(&start, &base_loc, 0, true);
+    if kind_only.is_some() {
+        view.fields.clear();
+    }
+    let max = start.depth();
+    let shown = match args.depth {
+        Depth::All => max,
+        Depth::N(d) => d.min(max),
+    };
+    let times = inst.mtime_ms.and_then(local_minute);
+    let body = decl.repository.as_ref().map(|r| r.body.clone()).unwrap_or_default();
+    Ok(ReadReport {
+        root: ctx.root_str(),
+        anchor: ctx.anchor,
+        address,
+        inside: args.inside.clone(),
+        entity: loc.addr.qualified_entity(),
+        title: decl.title.clone(),
+        medium: repo,
+        source: Source { file: Some(inst.file.clone()), line: inst.line, command: None },
+        modified: times.as_ref().map(|t| t.1.clone()),
+        depth: DepthInfo { shown, max },
+        data: view.to_json(),
+        collapsed: b.collapsed,
+        truncated: b.truncated,
+        view: Some(view),
+        body,
+        modified_local: times.map(|t| t.0),
+        guard: !args.all,
+    })
+}

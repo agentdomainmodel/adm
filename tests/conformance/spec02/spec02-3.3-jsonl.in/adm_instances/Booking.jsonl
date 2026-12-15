@@ -1,0 +1,9 @@
+{"id":"namba-hotel","trip":"Trip/osaka-2026","nights":2,"checkin":"2026-05-03","payment":{"card":{"last4":"0482"}},"tags":["가족"]}
+
+{"id":"kyoto-ryokan","trip":"Trip/osaka-2026","checkin":"2026-05-05","payment":"onsite","nights":null,"tags":[]}
+{"id":"strings","trip":"t","nights":"2","checkin":20260505,"tags":"가족"}
+["not","an","object"]
+{"id":"broken","trip":
+{"id":"dup-key","trip":"a","trip":"b"}
+{"id":"empty-choice","trip":"t","payment":{}}
+{"id":"true-text","trip":true}

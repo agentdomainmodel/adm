@@ -6,12 +6,7 @@
 use saphyr_parser::{Event, Parser, ScalarStyle};
 use std::collections::HashMap;
 
-/// A position in a file (1-based line and column).
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
-pub struct At {
-    pub line: u32,
-    pub col: u32,
-}
+pub use crate::value::raw::At;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Style {
@@ -48,51 +43,24 @@ pub struct YamlError {
 }
 
 fn at_of(m: &saphyr_parser::Marker, line_offset: u32) -> At {
-    At {
-        line: m.line() as u32 + line_offset,
-        col: m.col() as u32 + 1,
-    }
+    At { line: m.line() as u32 + line_offset, col: m.col() as u32 + 1 }
 }
 
 /// Parse one YAML document. An empty document is an empty map.
 /// `line_offset` shifts reported lines (frontmatter starts after `---`).
 pub fn parse(src: &str, line_offset: u32) -> Result<Node, YamlError> {
-    let mut b = Builder {
-        stack: Vec::new(),
-        anchors: HashMap::new(),
-        root: None,
-        docs: 0,
-        line_offset,
-    };
+    let mut b = Builder { stack: Vec::new(), anchors: HashMap::new(), root: None, docs: 0, line_offset };
     for ev in Parser::new_from_str(src) {
-        let (ev, span) = ev.map_err(|e| YamlError {
-            at: at_of(e.marker(), line_offset),
-            message: e.info().to_string(),
-            duplicate_key: false,
-        })?;
+        let (ev, span) =
+            ev.map_err(|e| YamlError { at: at_of(e.marker(), line_offset), message: e.info().to_string(), duplicate_key: false })?;
         b.event(ev, at_of(&span.start, line_offset))?;
     }
-    Ok(b.root.unwrap_or(Node::Map {
-        entries: vec![],
-        at: At {
-            line: 1 + line_offset,
-            col: 1,
-        },
-    }))
+    Ok(b.root.unwrap_or(Node::Map { entries: vec![], at: At { line: 1 + line_offset, col: 1 } }))
 }
 
 enum Frame {
-    Seq {
-        items: Vec<Node>,
-        at: At,
-        anchor: usize,
-    },
-    Map {
-        entries: Vec<(String, At, Node)>,
-        pending: Option<(String, At)>,
-        at: At,
-        anchor: usize,
-    },
+    Seq { items: Vec<Node>, at: At, anchor: usize },
+    Map { entries: Vec<(String, At, Node)>, pending: Option<(String, At)>, at: At, anchor: usize },
 }
 
 struct Builder {
@@ -109,11 +77,7 @@ impl Builder {
             Event::DocumentStart(_) => {
                 self.docs += 1;
                 if self.docs > 1 {
-                    return Err(YamlError {
-                        at,
-                        message: "only one YAML document is allowed".into(),
-                        duplicate_key: false,
-                    });
+                    return Err(YamlError { at, message: "only one YAML document is allowed".into(), duplicate_key: false });
                 }
             }
             Event::Scalar(text, style, anchor, _) => {
@@ -122,31 +86,18 @@ impl Builder {
                     ScalarStyle::SingleQuoted | ScalarStyle::DoubleQuoted => Style::Quoted,
                     ScalarStyle::Literal | ScalarStyle::Folded => Style::Block,
                 };
-                let node = Node::Scalar {
-                    text: text.into_owned(),
-                    style,
-                    at,
-                };
+                let node = Node::Scalar { text: text.into_owned(), style, at };
                 if anchor > 0 {
                     self.anchors.insert(anchor, node.clone());
                 }
                 self.push(node)?;
             }
             Event::Alias(id) => {
-                let node = self.anchors.get(&id).cloned().ok_or(YamlError {
-                    at,
-                    message: "unknown alias".into(),
-                    duplicate_key: false,
-                })?;
+                let node = self.anchors.get(&id).cloned().ok_or(YamlError { at, message: "unknown alias".into(), duplicate_key: false })?;
                 self.push(node)?;
             }
             Event::SequenceStart(anchor, _) => self.stack.push(Frame::Seq { items: vec![], at, anchor }),
-            Event::MappingStart(anchor, _) => self.stack.push(Frame::Map {
-                entries: vec![],
-                pending: None,
-                at,
-                anchor,
-            }),
+            Event::MappingStart(anchor, _) => self.stack.push(Frame::Map { entries: vec![], pending: None, at, anchor }),
             Event::SequenceEnd | Event::MappingEnd => {
                 let node = match self.stack.pop() {
                     Some(Frame::Seq { items, at, anchor }) => {
@@ -184,11 +135,7 @@ impl Builder {
                     let (key, at) = match node {
                         Node::Scalar { text, at, .. } => (text, at),
                         other => {
-                            return Err(YamlError {
-                                at: other.at(),
-                                message: "a map key must be plain text".into(),
-                                duplicate_key: false,
-                            });
+                            return Err(YamlError { at: other.at(), message: "a map key must be plain text".into(), duplicate_key: false });
                         }
                     };
                     if let Some((_, prev, _)) = entries.iter().find(|(k, _, _)| *k == key) {
@@ -241,9 +188,7 @@ mod tests {
     fn positions_with_offset() {
         let m = parse("a:\n  b: x\n", 1).expect("ok");
         let Node::Map { entries, .. } = m else { panic!() };
-        let Node::Map { entries: inner, .. } = &entries[0].2 else {
-            panic!()
-        };
+        let Node::Map { entries: inner, .. } = &entries[0].2 else { panic!() };
         assert_eq!(inner[0].1, At { line: 3, col: 3 });
     }
 

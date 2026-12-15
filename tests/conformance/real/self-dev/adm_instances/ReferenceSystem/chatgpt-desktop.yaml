@@ -1,0 +1,4 @@
+name: ChatGPT Desktop
+genre: host
+docs: https://learn.chatgpt.com/docs
+summary: OpenAI의 데스크톱 앱. 채팅과 함께 Codex 세션을 띄워 다루고, 내장 브라우저·플러그인 확장(MCP Apps 진입점)·Sites로 에이전트가 만든 웹 앱을 연다. 코드는 공개되지 않아 문서와 실측으로 조사한다.

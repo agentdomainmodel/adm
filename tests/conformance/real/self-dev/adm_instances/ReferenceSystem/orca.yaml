@@ -1,0 +1,5 @@
+name: Orca
+genre: host
+path: /home/agent/Developer/reference/orca
+upstream: https://github.com/stablyai/orca.git
+summary: Claude Code·Codex 같은 코딩 에이전트 CLI를 터미널 pane과 네이티브 채팅으로 띄워 관리하는 Electron 앱.

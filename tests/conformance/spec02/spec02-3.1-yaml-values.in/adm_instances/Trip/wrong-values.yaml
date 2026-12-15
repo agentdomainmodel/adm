@@ -1,0 +1,14 @@
+name: "null"
+code: []
+budget: "2000000"
+start: 2026-05
+tags: 가족
+status: paused
+travelers:
+  - relation: 친구
+  - ""
+Day:
+  Day-One:
+    date: 5월 3일
+    weather: 맑음
+color: 빨강

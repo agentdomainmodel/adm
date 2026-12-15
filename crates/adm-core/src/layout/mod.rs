@@ -100,11 +100,7 @@ impl Address {
         if !crate::syntax::is_name(&entity) || alias.as_deref().is_some_and(|a| !crate::syntax::is_name(a)) {
             return None;
         }
-        Some(Address {
-            alias,
-            entity,
-            id: id.to_string(),
-        })
+        Some(Address { alias, entity, id: id.to_string() })
     }
 
     /// The Entity part as written: `Trip` or `home.Email`.

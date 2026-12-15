@@ -56,10 +56,7 @@ mod tests {
 
     #[test]
     fn tokens() {
-        assert_eq!(
-            tokenize("python3 .adm/x.py thread").expect("ok"),
-            ["python3", ".adm/x.py", "thread"]
-        );
+        assert_eq!(tokenize("python3 .adm/x.py thread").expect("ok"), ["python3", ".adm/x.py", "thread"]);
         assert_eq!(tokenize("sh -c 'a b' \"c d\" ''").expect("ok"), ["sh", "-c", "a b", "c d", ""]);
         assert!(tokenize("a 'b").is_err());
     }

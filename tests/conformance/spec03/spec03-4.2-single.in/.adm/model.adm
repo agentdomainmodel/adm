@@ -1,0 +1,50 @@
+model trips (여행) {
+  summary 여행과 예약을 다룬다.
+  upstream home home
+}
+
+use home.Contact
+
+entity Trip (여행) {
+  summary 여행 하나
+  identity 떠나는 일 하나가 여행 하나다.
+  repository yaml
+  name (이름) text required
+  guide (안내인) ref home.Contact
+  invariant 끝난 여행에는 일차가 하나 이상 있다.
+  invariant """
+    일차의 날짜는 서로 겹치지 않는다.
+    일차는 날짜 순으로 적는다.
+    """
+  entity Day (일차) {
+    summary 하루
+    identity 하루
+    stay (숙소) ref Hotel
+  }
+}
+
+entity Hotel (숙소) {
+  summary 숙소 하나
+  identity 숙소 하나
+  repository yaml
+  name (이름) text
+}
+
+entity Booking (예약) {
+  summary 예약 하나
+  identity 예약 하나
+  repository yaml
+  trip (여행) ref Trip required
+}
+
+entity Mail (메일) {
+  summary 메일 한 통
+  identity 메일 한 통
+  repository external {
+    id 메시지 id
+    op get (읽기) {
+      description 메일 도구로 읽는다.
+    }
+  }
+  about (관련 여행) ref Trip
+}

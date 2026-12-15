@@ -1,0 +1,5 @@
+name: Hermes Agent
+genre: native
+path: /home/agent/Developer/reference/hermes-agent
+upstream: https://github.com/NousResearch/hermes-agent.git
+summary: Nous Research의 개인 에이전트. 여러 모델 공급자를 골라 쓰고 TUI·데스크톱 앱·메신저 게이트웨이로 만나며, 스스로 만들고 고치는 스킬, 기억, 예약 실행, 하위 에이전트, 여러 실행 백엔드를 갖춘다.

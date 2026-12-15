@@ -1,0 +1,17 @@
+model names (이름) {
+  summary 인스턴스 이름을 시험한다.
+}
+
+entity Trip (여행) {
+  summary 여행 하나
+  identity 여행 하나
+  repository yaml
+  name (이름) text
+}
+
+entity Obs (관측) {
+  summary 관측 하나
+  identity 관측 하나
+  repository jsonl
+  note (내용) text
+}

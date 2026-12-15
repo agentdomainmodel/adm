@@ -1,0 +1,7 @@
+name: 오사카 가족 여행
+guide: home.Contact/kim
+Day:
+  day-1:
+    stay: Hotel/namba
+  day-2:
+    stay: Hotel/gone

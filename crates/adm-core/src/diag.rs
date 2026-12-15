@@ -36,25 +36,11 @@ pub struct Diagnostic {
 
 impl Diagnostic {
     pub fn error(code: &str, file: impl Into<String>, line: u32, col: Option<u32>, message: impl Into<String>) -> Self {
-        Diagnostic {
-            severity: Severity::Error,
-            code: code.to_string(),
-            file: file.into(),
-            line,
-            col,
-            message: message.into(),
-        }
+        Diagnostic { severity: Severity::Error, code: code.to_string(), file: file.into(), line, col, message: message.into() }
     }
 
     pub fn warning(code: &str, file: impl Into<String>, line: u32, col: Option<u32>, message: impl Into<String>) -> Self {
-        Diagnostic {
-            severity: Severity::Warning,
-            code: code.to_string(),
-            file: file.into(),
-            line,
-            col,
-            message: message.into(),
-        }
+        Diagnostic { severity: Severity::Warning, code: code.to_string(), file: file.into(), line, col, message: message.into() }
     }
 
     pub fn is_error(&self) -> bool {

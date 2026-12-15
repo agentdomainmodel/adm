@@ -1,0 +1,5 @@
+name: Agent Home 볼트
+purpose: Agent Home 공용 — 에이전트와 함께 쓰는 개인 API 키, 집 인프라, 범용 작업 비밀
+source: 1Password 볼트 `Agent Home`. Service Account `home-agent`로 읽기 전용 접근하며, 부트스트랩 토큰은 `<home>/.env`의 `OP_SERVICE_ACCOUNT_TOKEN`에 둔다(원본 보관본은 내장 `Personal` 볼트).
+default_aws_profile: default
+notes: 공용 볼트이므로 `agent-home/env` 변수에 접두사를 붙이지 않는다. 사람 전용 개인 비밀은 내장 `Personal` 볼트에 두며 에이전트가 읽지 못한다.

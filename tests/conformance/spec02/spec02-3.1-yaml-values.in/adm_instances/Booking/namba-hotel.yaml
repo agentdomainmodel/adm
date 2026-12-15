@@ -1,0 +1,5 @@
+trip: Trip/osaka-2026
+payment:                       # choice, 하위 필드 있는 보기
+  card:
+    last4: "0482"
+status: { cancelled: {} }

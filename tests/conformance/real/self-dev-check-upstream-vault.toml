@@ -1,0 +1,4 @@
+# Real fixture (M2): adm check home.SecretVault/market-desk
+args = ["check", "home.SecretVault/market-desk"]
+fs.base = "."
+fs.cwd = "self-dev"

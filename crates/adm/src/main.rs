@@ -30,6 +30,25 @@ enum Cmd {
         #[arg(long)]
         json: bool,
     },
+    /// Show one instance in its Aggregate view unit
+    Read {
+        /// `<Entity>/<id>` or `<alias>.<Entity>/<id>`
+        address: String,
+        /// A place inside the Aggregate (`Day/day-1`) or one child kind (`Day`)
+        inside: Option<String>,
+        /// Layers of child instances to open: a number or `all`
+        #[arg(long, default_value = "1")]
+        depth: command::read::Depth,
+        #[arg(long, default_value_t = 0)]
+        offset: usize,
+        #[arg(long)]
+        limit: Option<usize>,
+        /// Lift the size guards
+        #[arg(long)]
+        all: bool,
+        #[arg(long)]
+        json: bool,
+    },
     /// Print the standard model data (IR) as JSON
     Ir {
         #[arg(long)]
@@ -46,11 +65,7 @@ struct Outcome {
 
 fn outcome<T: Serialize>(report: &T, text: String, failed: bool) -> Outcome {
     let json = serde_json::to_value(report).unwrap_or(serde_json::Value::Null);
-    Outcome {
-        text,
-        json,
-        exit: u8::from(failed),
-    }
+    Outcome { text, json, exit: u8::from(failed) }
 }
 
 fn find_root() -> Result<(PathBuf, Anchor), CmdError> {
@@ -61,10 +76,7 @@ fn find_root() -> Result<(PathBuf, Anchor), CmdError> {
         let p = adm_core::layout::expand_home(&v, home.as_deref());
         let p = adm_core::layout::clean(&cwd.join(p));
         if !p.join(".adm").is_dir() {
-            return Err(CmdError::cannot_run(
-                "no-model-root",
-                format!("ADM_ROOT points at {}, which has no .adm/", p.display()),
-            ));
+            return Err(CmdError::cannot_run("no-model-root", format!("ADM_ROOT points at {}, which has no .adm/", p.display())));
         }
         return Ok((p, Anchor::AdmRoot));
     }
@@ -75,28 +87,28 @@ fn find_root() -> Result<(PathBuf, Anchor), CmdError> {
     }
     Err(CmdError::cannot_run(
         "no-model-root",
-        format!(
-            "no model root found from {}: set ADM_ROOT or run inside a model root",
-            cwd.display()
-        ),
+        format!("no model root found from {}: set ADM_ROOT or run inside a model root", cwd.display()),
     ))
 }
 
 fn run(cmd: &Cmd, ctx: &Context) -> Result<Outcome, CmdError> {
     match cmd {
-        Cmd::Check {
-            address,
-            check_external,
-            all,
-            ..
-        } => {
-            let args = command::check::CheckArgs {
-                target: address.clone(),
-                check_external: *check_external,
-                all: *all,
-            };
+        Cmd::Check { address, check_external, all, .. } => {
+            let args = command::check::CheckArgs { target: address.clone(), check_external: *check_external, all: *all };
             let r = command::check::run(ctx, &args)?;
             Ok(outcome(&r, render::check(&r), r.failed()))
+        }
+        Cmd::Read { address, inside, depth, offset, limit, all, .. } => {
+            let args = command::read::ReadArgs {
+                address: address.clone(),
+                inside: inside.clone(),
+                depth: *depth,
+                offset: *offset,
+                limit: *limit,
+                all: *all,
+            };
+            let r = command::read::run(ctx, &args)?;
+            Ok(outcome(&r, render::read(&r), false))
         }
         Cmd::Ir { .. } => {
             let r = command::ir::run(ctx)?;
@@ -108,7 +120,7 @@ fn run(cmd: &Cmd, ctx: &Context) -> Result<Outcome, CmdError> {
 
 fn json_flag(cmd: &Cmd) -> bool {
     match cmd {
-        Cmd::Check { json, .. } | Cmd::Ir { json } => *json,
+        Cmd::Check { json, .. } | Cmd::Read { json, .. } | Cmd::Ir { json } => *json,
     }
 }
 
@@ -118,9 +130,7 @@ fn main() -> ExitCode {
     let mut stdout = std::io::stdout().lock();
     let home = std::env::var_os("HOME").map(PathBuf::from);
     let found = find_root();
-    let result = found
-        .clone()
-        .and_then(|(root, anchor)| run(&cli.command, &Context::new(root, anchor, home)));
+    let result = found.clone().and_then(|(root, anchor)| run(&cli.command, &Context::new(root, anchor, home)));
     let code = match result {
         Ok(out) => {
             if json {
@@ -145,6 +155,11 @@ fn main() -> ExitCode {
                 };
                 let report = ErrorReport { root, anchor, error: e };
                 let _ = writeln!(stdout, "{}", serde_json::to_string_pretty(&report).unwrap_or_default());
+            } else if e.code == "not-found" {
+                if let Ok((root, Anchor::Cwd)) = &found {
+                    let _ = writeln!(stdout, "→ model root {} (found from cwd)", root.display());
+                }
+                let _ = writeln!(stdout, "→ {}", e.message);
             } else {
                 eprintln!("error {} {}", e.code, e.message);
             }

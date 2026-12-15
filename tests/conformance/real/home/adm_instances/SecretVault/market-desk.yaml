@@ -1,0 +1,6 @@
+name: Market Desk 볼트
+purpose: market-desk 서비스 전용 — 판매 서비스 운영·개발에 쓰는 클라우드, 결제, API, 서버 SSH 비밀
+source: 1Password 볼트 `Market Desk`. Service Account `home-agent`로 읽기 전용 접근하며, 부트스트랩 토큰은 `<home>/.env`의 `OP_SERVICE_ACCOUNT_TOKEN`에 둔다(원본 보관본은 내장 `Personal` 볼트).
+env_prefix: MARKET_DESK_
+default_aws_profile: market-desk
+notes: 향후 회사 1Password 계정이나 별도 Service Account로 이관할 때 이 인스턴스의 `source`만 교체하면 된다.

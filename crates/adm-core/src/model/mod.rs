@@ -55,6 +55,8 @@ pub struct Model {
     pub upstreams: Vec<UpstreamSlot>,
     /// SHA of the declaration file, for index invalidation.
     pub fingerprint: String,
+    /// Whether this model's upstreams were opened (only the own model's are, `spec/01` 6).
+    pub upstreams_opened: bool,
 }
 
 /// Options for opening a model.
@@ -75,10 +77,7 @@ impl Model {
         if !file.is_file() {
             return Err(LoadError::NoModel(root.to_path_buf()));
         }
-        let source = std::fs::read_to_string(&file).map_err(|e| LoadError::Io {
-            path: file.clone(),
-            message: e.to_string(),
-        })?;
+        let source = std::fs::read_to_string(&file).map_err(|e| LoadError::Io { path: file.clone(), message: e.to_string() })?;
         let label = format!("{prefix}{MODEL_FILE}");
         let parsed = syntax::parse(&source, &label).map_err(LoadError::Syntax)?;
         let fingerprint = blake3::hash(source.as_bytes()).to_hex().to_string();
@@ -93,13 +92,7 @@ impl Model {
             } else {
                 Err(LoadError::NoModel(path.clone()))
             };
-            upstreams.push(UpstreamSlot {
-                alias: u.alias.value.clone(),
-                location: loc.clone(),
-                path,
-                line: u.lines.start,
-                model,
-            });
+            upstreams.push(UpstreamSlot { alias: u.alias.value.clone(), location: loc.clone(), path, line: u.lines.start, model });
         }
         let mut m = Model {
             root: root.to_path_buf(),
@@ -111,11 +104,7 @@ impl Model {
                     name: String::new(),
                     title: String::new(),
                     summary: String::new(),
-                    span: ir::Span {
-                        file: label.clone(),
-                        start_line: 0,
-                        end_line: 0,
-                    },
+                    span: ir::Span { file: label.clone(), start_line: 0, end_line: 0 },
                     upstreams: vec![],
                     policies: vec![],
                 },
@@ -125,6 +114,7 @@ impl Model {
             diagnostics: parsed.warnings,
             upstreams,
             fingerprint,
+            upstreams_opened: open_upstreams,
         };
         m.ir = m.build_ir(open_upstreams);
         let mut diags = check::check(&m, open_upstreams);
@@ -147,11 +137,7 @@ impl Model {
     }
 
     pub fn span(&self, lines: ast::Lines) -> ir::Span {
-        ir::Span {
-            file: self.file_label(),
-            start_line: lines.start,
-            end_line: lines.end,
-        }
+        ir::Span { file: self.file_label(), start_line: lines.start, end_line: lines.end }
     }
 
     /// Source text of lines `start..=end`, exactly as written.
@@ -301,18 +287,10 @@ impl Model {
         }
         for e in &mut elements {
             if let ir::Element::Policy(p) = e {
-                p.applied_to = applied
-                    .iter()
-                    .filter(|(pol, _)| *pol == p.name)
-                    .map(|(_, ent)| ent.clone())
-                    .collect();
+                p.applied_to = applied.iter().filter(|(pol, _)| *pol == p.name).map(|(_, ent)| ent.clone()).collect();
             }
         }
-        ir::Ir {
-            ir_version: ir::IR_VERSION.into(),
-            model,
-            elements,
-        }
+        ir::Ir { ir_version: ir::IR_VERSION.into(), model, elements }
     }
 
     fn policy(&self, p: &ast::PolicyBlock, scope: ir::PolicyScope) -> ir::Policy {
@@ -329,10 +307,7 @@ impl Model {
     }
 
     fn skill(&self, path: &str) -> ir::Skill {
-        ir::Skill {
-            path: path.to_string(),
-            description: self.skill_description(path),
-        }
+        ir::Skill { path: path.to_string(), description: self.skill_description(path) }
     }
 
     fn entity_ir(&self, e: &ast::EntityBlock, root: bool) -> ir::Entity {
@@ -343,11 +318,7 @@ impl Model {
             identity: first(&e.identity),
             role: if root { "root" } else { "child" }.into(),
             span: self.span(e.lines),
-            repository: if root {
-                e.repositories.first().map(|r| self.repository_ir(&e.name.value, r))
-            } else {
-                None
-            },
+            repository: if root { e.repositories.first().map(|r| self.repository_ir(&e.name.value, r)) } else { None },
             fields: e.fields.iter().map(|f| self.field_ir(f)).collect(),
             invariants: e.invariants.iter().map(|t| t.value.clone()).collect(),
             uses: e.uses.iter().map(|w| w.value.clone()).collect(),
@@ -372,11 +343,7 @@ impl Model {
             medium: r.medium.as_str().into(),
             path: declared,
             resolved_path: resolved,
-            body: r
-                .bodies
-                .first()
-                .map(|b| b.iter().map(|w| w.value.clone()).collect())
-                .unwrap_or_default(),
+            body: r.bodies.first().map(|b| b.iter().map(|w| w.value.clone()).collect()).unwrap_or_default(),
             id: r.ids.first().map(|t| t.value.clone()),
             ops: r
                 .ops
@@ -429,11 +396,7 @@ impl Model {
             where_: s.wheres.first().map(|w| {
                 w.conditions
                     .iter()
-                    .map(|c| ir::Condition {
-                        path: c.path.value.clone(),
-                        op: c.op.as_str().into(),
-                        value: c.value.clone(),
-                    })
+                    .map(|c| ir::Condition { path: c.path.value.clone(), op: c.op.as_str().into(), value: c.value.clone() })
                     .collect()
             }),
             span: self.span(s.lines),
@@ -445,21 +408,11 @@ impl Model {
             ast::MethodBody::Skill(p) => (None, Some(self.skill(&p.value))),
             ast::MethodBody::Block(d) => (d.first().map(|t| t.value.clone()), None),
         };
-        ir::Method {
-            name: m.name.value.clone(),
-            title: m.title.value.clone(),
-            description,
-            skill,
-            span: self.span(m.lines),
-        }
+        ir::Method { name: m.name.value.clone(), title: m.title.value.clone(), description, skill, span: self.span(m.lines) }
     }
 
     fn use_ir(&self, u: &ast::UseTop) -> ir::UseElement {
-        let (alias, name) = u
-            .target
-            .value
-            .split_once('.')
-            .map_or((String::new(), u.target.value.clone()), |(a, n)| (a.into(), n.into()));
+        let (alias, name) = u.target.value.split_once('.').map_or((String::new(), u.target.value.clone()), |(a, n)| (a.into(), n.into()));
         let up = self.upstream(&alias).and_then(|s| s.model.as_deref().ok());
         let (element, title, summary) = match up {
             Some(m) => {

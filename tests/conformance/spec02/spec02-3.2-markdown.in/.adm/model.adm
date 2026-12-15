@@ -1,0 +1,18 @@
+model decisions (결정) {
+  summary 결정 기록을 다룬다.
+}
+
+entity Decision (결정) {
+  summary 결정 하나
+  identity 결정 하나
+  repository markdown {
+    body background decision
+  }
+  title (제목) text required
+  status (상태) choice required {
+    proposed (제안)
+    accepted (수락)
+  }
+  background (배경) text
+  decision (결정) text required
+}

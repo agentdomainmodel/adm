@@ -1,0 +1,19 @@
+model log (기록) {
+  summary JSONL 기록을 다룬다.
+}
+
+entity Booking (예약) {
+  summary 예약 하나
+  identity 예약 하나
+  repository jsonl
+  trip (여행) text required
+  nights (박) number
+  checkin (체크인) date
+  payment (결제) choice {
+    card (카드) {
+      last4 (끝 네 자리) text
+    }
+    onsite (현장)
+  }
+  tags (꼬리표) text many
+}

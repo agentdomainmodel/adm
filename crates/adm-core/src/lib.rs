@@ -5,6 +5,7 @@
 
 pub mod command;
 pub mod diag;
+pub mod instance;
 pub mod layout;
 pub mod media;
 pub mod model;

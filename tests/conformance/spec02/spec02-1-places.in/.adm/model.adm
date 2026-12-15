@@ -1,0 +1,27 @@
+model places (자리) {
+  summary 닫힌 자리를 시험한다.
+}
+
+entity Trip (여행) {
+  summary 여행 하나
+  identity 여행 하나
+  repository yaml
+  name (이름) text
+}
+
+entity Obs (관측) {
+  summary 관측 하나
+  identity 관측 하나
+  repository jsonl
+  note (내용) text
+}
+
+entity Decision (결정) {
+  summary 결정 하나
+  identity 결정 하나
+  repository markdown {
+    path docs/decisions
+    body why
+  }
+  why (까닭) text
+}

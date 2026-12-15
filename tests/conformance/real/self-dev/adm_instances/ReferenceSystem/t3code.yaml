@@ -1,0 +1,5 @@
+name: T3 Code
+genre: host
+path: /home/agent/Developer/reference/t3code
+upstream: https://github.com/pingdotgg/t3code.git
+summary: Claude Code(Agent SDK)와 Codex(app-server) 세션을 서버가 띄워 웹·데스크톱·모바일 UI로 다루는 모노레포.

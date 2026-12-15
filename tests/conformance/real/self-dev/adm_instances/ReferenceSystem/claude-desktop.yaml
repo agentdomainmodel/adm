@@ -1,0 +1,4 @@
+name: Claude Desktop
+genre: host
+docs: https://code.claude.com/docs/en/desktop
+summary: Anthropic의 데스크톱 앱. 채팅과 함께 Code 탭에서 Claude Code 세션을 띄워 다루고, 계정에 저장되는 artifact를 열거나 OS 앱으로 설치해 띄운다. 코드는 공개되지 않아 문서와 실측으로 조사한다.

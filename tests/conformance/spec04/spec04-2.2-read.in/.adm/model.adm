@@ -1,0 +1,38 @@
+model trips (여행) {
+  summary 여행 일정을 다룬다.
+  upstream home home
+}
+
+use home.Contact
+
+entity Trip (여행) {
+  summary 여행 하나
+  identity 여행 하나
+  repository yaml
+  name (이름) text
+  status (상태) choice {
+    planning (계획 중)
+  }
+  guide (안내인) ref home.Contact
+  travelers (동행) group many {
+    name (이름) text
+    relation (관계) text
+  }
+  entity Day (일차) {
+    summary 하루
+    identity 하루
+    date (날짜) date
+    plan (계획) text
+    entity Stop (들를 곳) {
+      summary 들를 곳 하나
+      identity 장소 하나
+      place (장소) text
+      note (메모) text
+    }
+  }
+  entity Photo (사진) {
+    summary 사진 한 장
+    identity 사진 한 장
+    caption (설명) text
+  }
+}

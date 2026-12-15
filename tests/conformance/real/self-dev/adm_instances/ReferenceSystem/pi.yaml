@@ -1,0 +1,5 @@
+name: Pi
+genre: native
+path: /home/agent/Developer/reference/pi-mono
+upstream: https://github.com/badlogic/pi-mono.git
+summary: 기본 기능을 작게 두고 확장·스킬·프롬프트 템플릿·패키지로 키우는 코딩 에이전트 하네스. 대화형·print/JSON·RPC·TypeScript SDK로 쓸 수 있다.

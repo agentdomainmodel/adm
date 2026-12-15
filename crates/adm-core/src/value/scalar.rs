@@ -51,9 +51,7 @@ pub fn number_json(v: f64) -> serde_json::Value {
     if v.fract() == 0.0 && v.abs() < 9.007_199_254_740_992e15 {
         serde_json::Value::from(v as i64)
     } else {
-        serde_json::Number::from_f64(v)
-            .map(serde_json::Value::Number)
-            .unwrap_or(serde_json::Value::Null)
+        serde_json::Number::from_f64(v).map(serde_json::Value::Number).unwrap_or(serde_json::Value::Null)
     }
 }
 
@@ -164,23 +162,10 @@ mod tests {
 
     #[test]
     fn dates() {
-        for ok in [
-            "2026-12-15",
-            "2026-12-15T10:00",
-            "2026-12-15T10:00:05",
-            "2026-12-15T10:00:05.123Z",
-            "2026-12-15T10:00+09:00",
-        ] {
+        for ok in ["2026-12-15", "2026-12-15T10:00", "2026-12-15T10:00:05", "2026-12-15T10:00:05.123Z", "2026-12-15T10:00+09:00"] {
             assert!(parse_date(ok).is_some(), "{ok}");
         }
-        for bad in [
-            "2026-12",
-            "2026-12-15 10:00",
-            "2026-13-01",
-            "2026-02-30",
-            "20261215",
-            "2026-12-15T10",
-        ] {
+        for bad in ["2026-12", "2026-12-15 10:00", "2026-13-01", "2026-02-30", "20261215", "2026-12-15T10"] {
             assert!(parse_date(bad).is_none(), "{bad}");
         }
     }
@@ -189,10 +174,7 @@ mod tests {
     fn date_comparison_rules() {
         let d = |s| parse_date(s).expect("date");
         assert_eq!(compare_dates(&d("2026-05-03T10:00"), &d("2026-05-03")), Some(Ordering::Equal));
-        assert_eq!(
-            compare_dates(&d("2026-05-03T10:00+09:00"), &d("2026-05-03T01:00Z")),
-            Some(Ordering::Equal)
-        );
+        assert_eq!(compare_dates(&d("2026-05-03T10:00+09:00"), &d("2026-05-03T01:00Z")), Some(Ordering::Equal));
         assert_eq!(compare_dates(&d("2026-05-03T10:00+09:00"), &d("2026-05-03T10:00")), None);
     }
 }

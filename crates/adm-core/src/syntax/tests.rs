@@ -98,10 +98,8 @@ fn where_conditions() {
 #[test]
 fn where_operator_needs_spaces() {
     assert!(
-        err(&format!(
-            "{HEAD}entity E (이) {{\n  spec S (스) {{\n    criteria c\n    where {{\n      a=b\n    }}\n  }}\n}}\n"
-        ))
-        .contains("syntax-error")
+        err(&format!("{HEAD}entity E (이) {{\n  spec S (스) {{\n    criteria c\n    where {{\n      a=b\n    }}\n  }}\n}}\n"))
+            .contains("syntax-error")
     );
 }
 
@@ -135,12 +133,7 @@ fn leading_quote_warns() {
 
 #[test]
 fn choice_block_rejects_a_field_line() {
-    assert!(
-        err(&format!(
-            "{HEAD}entity E (이) {{\n  s (상태) choice {{\n    a (가) text\n  }}\n}}\n"
-        ))
-        .contains("option block")
-    );
+    assert!(err(&format!("{HEAD}entity E (이) {{\n  s (상태) choice {{\n    a (가) text\n  }}\n}}\n")).contains("option block"));
 }
 
 #[test]

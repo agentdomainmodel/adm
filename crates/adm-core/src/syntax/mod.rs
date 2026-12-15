@@ -15,17 +15,9 @@ pub struct Parsed {
 /// Parse a declaration file. A syntax error stops the parse (`spec/01` 8.5).
 pub fn parse(src: &str, file_label: &str) -> Result<Parsed, Diagnostic> {
     let lines: Vec<&str> = src.split('\n').map(|l| l.strip_suffix('\r').unwrap_or(l)).collect();
-    let mut p = Parser {
-        lines,
-        i: 0,
-        file: file_label.to_string(),
-        warnings: Vec::new(),
-    };
+    let mut p = Parser { lines, i: 0, file: file_label.to_string(), warnings: Vec::new() };
     let file = p.file()?;
-    Ok(Parsed {
-        file,
-        warnings: p.warnings,
-    })
+    Ok(Parsed { file, warnings: p.warnings })
 }
 
 pub fn is_name(s: &str) -> bool {
@@ -68,10 +60,7 @@ impl<'a> Cur<'a> {
     }
 
     fn here(&self) -> Pos {
-        Pos {
-            line: self.line,
-            col: self.col(),
-        }
+        Pos { line: self.line, col: self.col() }
     }
 
     /// Skip spaces and tabs; return how many were skipped.
@@ -92,12 +81,7 @@ impl<'a> Cur<'a> {
     /// Read a word: up to whitespace, `(` or `|` or the end.
     fn word(&mut self) -> Word {
         let pos = self.here();
-        let len: usize = self
-            .rest()
-            .chars()
-            .take_while(|c| !is_ws(*c) && *c != '(' && *c != '|')
-            .map(char::len_utf8)
-            .sum();
+        let len: usize = self.rest().chars().take_while(|c| !is_ws(*c) && *c != '(' && *c != '|').map(char::len_utf8).sum();
         let value = self.rest()[..len].to_string();
         self.pos += len;
         Word { value, pos }
@@ -229,14 +213,7 @@ fn parse_field_head(line: &str, line_no: u32) -> Result<FieldHead, (Pos, String)
             other => return Err((m.pos, format!("unexpected `{other}` after the field type"))),
         }
     }
-    Ok(FieldHead {
-        key,
-        title,
-        ty,
-        many,
-        required,
-        open,
-    })
+    Ok(FieldHead { key, title, ty, many, required, open })
 }
 
 fn parse_option_head(line: &str, line_no: u32) -> Result<OptionHead, (Pos, String)> {
@@ -287,13 +264,7 @@ type R<T> = Result<T, Diagnostic>;
 
 impl<'a> Parser<'a> {
     fn err<T>(&self, pos: Pos, msg: impl Into<String>) -> R<T> {
-        Err(Diagnostic::error(
-            codes::SYNTAX_ERROR,
-            self.file.clone(),
-            pos.line,
-            Some(pos.col),
-            msg.into(),
-        ))
+        Err(Diagnostic::error(codes::SYNTAX_ERROR, self.file.clone(), pos.line, Some(pos.col), msg.into()))
     }
 
     /// Skip blank and comment lines; return the index of the next item line.
@@ -433,20 +404,12 @@ impl<'a> Parser<'a> {
                 format!("`{slot}` text starts with `{}`: text needs no quotes or colons", &w.value[..1]),
             ));
         }
-        Ok(Text {
-            value: w.value,
-            pos: w.pos,
-            multiline: false,
-            line_count: 1,
-        })
+        Ok(Text { value: w.value, pos: w.pos, multiline: false, line_count: 1 })
     }
 
     fn multiline(&mut self, open: Pos, slot: &str) -> R<Text> {
         let start = self.i;
-        let end = self.lines[start..]
-            .iter()
-            .position(|l| l.trim_matches(is_ws) == "\"\"\"")
-            .map(|k| start + k);
+        let end = self.lines[start..].iter().position(|l| l.trim_matches(is_ws) == "\"\"\"").map(|k| start + k);
         let Some(end) = end else {
             return self.err(open, "multi-line text is not closed: add a line with \"\"\"");
         };
@@ -462,13 +425,7 @@ impl<'a> Parser<'a> {
             match l.strip_prefix(indent) {
                 Some(s) => out.push(s),
                 None => {
-                    return self.err(
-                        Pos {
-                            line: j as u32 + 1,
-                            col: 1,
-                        },
-                        "multi-line text line is indented less than its closing \"\"\"",
-                    );
+                    return self.err(Pos { line: j as u32 + 1, col: 1 }, "multi-line text line is indented less than its closing \"\"\"");
                 }
             }
         }
@@ -477,15 +434,7 @@ impl<'a> Parser<'a> {
         if value.trim().is_empty() {
             return self.err(open, format!("`{slot}` needs text"));
         }
-        Ok(Text {
-            value,
-            pos: Pos {
-                line: start as u32 + 1,
-                col: 1,
-            },
-            multiline: true,
-            line_count: (end - start) as u32,
-        })
+        Ok(Text { value, pos: Pos { line: start as u32 + 1, col: 1 }, multiline: true, line_count: (end - start) as u32 })
     }
 
     // ---- file and model ----
@@ -516,10 +465,7 @@ impl<'a> Parser<'a> {
                 "use" => TopItem::Use(self.use_top(i, c)?),
                 "model" => return self.err(kw.pos, "only one `model` block is allowed"),
                 other => {
-                    return self.err(
-                        kw.pos,
-                        format!("unexpected `{other}` at the top level: expected entity, policy, service or use"),
-                    );
+                    return self.err(kw.pos, format!("unexpected `{other}` at the top level: expected entity, policy, service or use"));
                 }
             };
             items.push(item);
@@ -532,17 +478,8 @@ impl<'a> Parser<'a> {
         let title = self.title(&mut c)?;
         self.expect_open(&mut c)?;
         let open = name.pos;
-        let mut m = ModelBlock {
-            name,
-            title,
-            summary: vec![],
-            upstreams: vec![],
-            policies: vec![],
-            lines: Lines {
-                start: i as u32 + 1,
-                end: 0,
-            },
-        };
+        let mut m =
+            ModelBlock { name, title, summary: vec![], upstreams: vec![], policies: vec![], lines: Lines { start: i as u32 + 1, end: 0 } };
         let end = self.block(open, |p, j| {
             let mut c = p.cur(j);
             let kw = c.word();
@@ -555,21 +492,14 @@ impl<'a> Parser<'a> {
                     let alias = p.name(&mut c, "upstream alias")?;
                     let location = p.rest(&mut c, "model root location")?;
                     let l = j as u32 + 1;
-                    m.upstreams.push(Upstream {
-                        alias,
-                        location,
-                        lines: Lines { start: l, end: l },
-                    });
+                    m.upstreams.push(Upstream { alias, location, lines: Lines { start: l, end: l } });
                 }
                 "policy" => {
                     let pb = p.policy_block(j, c)?;
                     m.policies.push(pb);
                 }
                 other => {
-                    return p.err(
-                        kw.pos,
-                        format!("unexpected `{other}` in a model block: expected summary, upstream or policy"),
-                    );
+                    return p.err(kw.pos, format!("unexpected `{other}` in a model block: expected summary, upstream or policy"));
                 }
             }
             Ok(())
@@ -598,10 +528,7 @@ impl<'a> Parser<'a> {
             specs: vec![],
             methods: vec![],
             entities: vec![],
-            lines: Lines {
-                start: i as u32 + 1,
-                end: 0,
-            },
+            lines: Lines { start: i as u32 + 1, end: 0 },
         };
         let end = self.block(open, |p, j| {
             match p.classify(j, ItemCtx::Entity)? {
@@ -690,10 +617,9 @@ impl<'a> Parser<'a> {
             if ctx == ItemCtx::Choice {
                 return match parse_option_head(line, line_no) {
                     Ok(h) => Ok(Line::Option(h)),
-                    Err(_) if parse_field_head(line, line_no).is_ok() => self.err(
-                        kw.pos,
-                        "a choice block holds options `<key> (<title>)`: put sub-fields inside an option block",
-                    ),
+                    Err(_) if parse_field_head(line, line_no).is_ok() => {
+                        self.err(kw.pos, "a choice block holds options `<key> (<title>)`: put sub-fields inside an option block")
+                    }
                     Err((pos, msg)) => self.err(pos, msg),
                 };
             }
@@ -744,14 +670,7 @@ impl<'a> Parser<'a> {
                     f.descriptions.push(t);
                     return Ok(());
                 }
-                return p.err(
-                    kw.pos,
-                    format!(
-                        "unexpected `{}` here: a {} field block holds only description",
-                        kw.value,
-                        f.ty.kind()
-                    ),
-                );
+                return p.err(kw.pos, format!("unexpected `{}` here: a {} field block holds only description", kw.value, f.ty.kind()));
             };
             match p.classify(k, ctx)? {
                 Line::Field(h) => {
@@ -776,13 +695,7 @@ impl<'a> Parser<'a> {
 
     fn option(&mut self, j: usize, h: OptionHead) -> R<ChoiceOption> {
         let l = j as u32 + 1;
-        let mut o = ChoiceOption {
-            key: h.key,
-            title: h.title,
-            descriptions: vec![],
-            fields: vec![],
-            lines: Lines { start: l, end: l },
-        };
+        let mut o = ChoiceOption { key: h.key, title: h.title, descriptions: vec![], fields: vec![], lines: Lines { start: l, end: l } };
         if !h.open {
             return Ok(o);
         }
@@ -812,17 +725,8 @@ impl<'a> Parser<'a> {
         let title = self.title(&mut c)?;
         self.expect_open(&mut c)?;
         let open = name.pos;
-        let mut pb = PolicyBlock {
-            name,
-            title,
-            summary: vec![],
-            rule: vec![],
-            rationale: vec![],
-            lines: Lines {
-                start: i as u32 + 1,
-                end: 0,
-            },
-        };
+        let mut pb =
+            PolicyBlock { name, title, summary: vec![], rule: vec![], rationale: vec![], lines: Lines { start: i as u32 + 1, end: 0 } };
         let end = self.block(open, |p, j| {
             let mut c = p.cur(j);
             let kw = c.word();
@@ -840,10 +744,7 @@ impl<'a> Parser<'a> {
                     pb.rationale.push(t);
                 }
                 other => {
-                    return p.err(
-                        kw.pos,
-                        format!("unexpected `{other}` in a policy block: expected summary, rule or rationale"),
-                    );
+                    return p.err(kw.pos, format!("unexpected `{other}` in a policy block: expected summary, rule or rationale"));
                 }
             }
             Ok(())
@@ -857,16 +758,7 @@ impl<'a> Parser<'a> {
         let title = self.title(&mut c)?;
         self.expect_open(&mut c)?;
         let open = name.pos;
-        let mut s = SpecBlock {
-            name,
-            title,
-            criteria: vec![],
-            wheres: vec![],
-            lines: Lines {
-                start: i as u32 + 1,
-                end: 0,
-            },
-        };
+        let mut s = SpecBlock { name, title, criteria: vec![], wheres: vec![], lines: Lines { start: i as u32 + 1, end: 0 } };
         let end = self.block(open, |p, j| {
             let mut c = p.cur(j);
             let kw = c.word();
@@ -891,13 +783,7 @@ impl<'a> Parser<'a> {
     }
 
     fn where_block(&mut self, i: usize, open: Pos) -> R<WhereBlock> {
-        let mut w = WhereBlock {
-            conditions: vec![],
-            lines: Lines {
-                start: i as u32 + 1,
-                end: 0,
-            },
-        };
+        let mut w = WhereBlock { conditions: vec![], lines: Lines { start: i as u32 + 1, end: 0 } };
         let end = self.block(open, |p, j| {
             let cond = parse_condition(p.lines[j], j as u32 + 1).or_else(|(pos, msg)| p.err(pos, msg))?;
             w.conditions.push(cond);
@@ -917,17 +803,11 @@ impl<'a> Parser<'a> {
             let kw = c.word();
             if kw.value == "skill" {
                 let path = self.rest(&mut c, "Skill path")?;
-                return Ok(Method {
-                    name,
-                    title,
-                    body: MethodBody::Skill(path),
-                    lines: Lines { start: l, end: l },
-                });
+                return Ok(Method { name, title, body: MethodBody::Skill(path), lines: Lines { start: l, end: l } });
             }
         }
         c.pos = save;
-        self.expect_open(&mut c)
-            .or_else(|_| self.err(c.here(), "expected `skill <path>` or ` {` after the method (title)"))?;
+        self.expect_open(&mut c).or_else(|_| self.err(c.here(), "expected `skill <path>` or ` {` after the method (title)"))?;
         let open = name.pos;
         let mut descs = Vec::new();
         let end = self.block(open, |p, j| {
@@ -949,12 +829,7 @@ impl<'a> Parser<'a> {
             descs.push(t);
             Ok(())
         })?;
-        Ok(Method {
-            name,
-            title,
-            body: MethodBody::Block(descs),
-            lines: Lines { start: l, end },
-        })
+        Ok(Method { name, title, body: MethodBody::Block(descs), lines: Lines { start: l, end } })
     }
 
     fn service(&mut self, i: usize, mut c: Cur<'a>) -> R<Service> {
@@ -967,12 +842,7 @@ impl<'a> Parser<'a> {
         }
         let skill = self.rest(&mut c, "Skill path")?;
         let l = i as u32 + 1;
-        Ok(Service {
-            name,
-            title,
-            skill,
-            lines: Lines { start: l, end: l },
-        })
+        Ok(Service { name, title, skill, lines: Lines { start: l, end: l } })
     }
 
     fn use_top(&mut self, i: usize, mut c: Cur<'a>) -> R<UseTop> {
@@ -980,11 +850,7 @@ impl<'a> Parser<'a> {
         let open = self.optional_open(&mut c)?;
         let l = i as u32 + 1;
         if !open {
-            return Ok(UseTop {
-                target,
-                block: None,
-                lines: Lines { start: l, end: l },
-            });
+            return Ok(UseTop { target, block: None, lines: Lines { start: l, end: l } });
         }
         let mut b = UseBlock::default();
         let end = self.block(target.pos, |p, j| {
@@ -1009,19 +875,12 @@ impl<'a> Parser<'a> {
                     b.methods.push(m);
                 }
                 other => {
-                    return p.err(
-                        kw.pos,
-                        format!("unexpected `{other}` in a use block: expected policy, use, spec or method"),
-                    );
+                    return p.err(kw.pos, format!("unexpected `{other}` in a use block: expected policy, use, spec or method"));
                 }
             }
             Ok(())
         })?;
-        Ok(UseTop {
-            target,
-            block: Some(b),
-            lines: Lines { start: l, end },
-        })
+        Ok(UseTop { target, block: Some(b), lines: Lines { start: l, end } })
     }
 
     // ---- repository ----
@@ -1037,10 +896,7 @@ impl<'a> Parser<'a> {
             "jsonl" => Medium::Jsonl,
             "external" => Medium::External,
             other => {
-                return self.err(
-                    mw.pos,
-                    format!("unknown medium `{other}`: expected yaml, markdown, jsonl or external"),
-                );
+                return self.err(mw.pos, format!("unknown medium `{other}`: expected yaml, markdown, jsonl or external"));
             }
         };
         let open = self.optional_open(&mut c)?;
@@ -1068,12 +924,7 @@ impl<'a> Parser<'a> {
             if !allowed.contains(&kw.value.as_str()) {
                 return p.err(
                     kw.pos,
-                    format!(
-                        "unexpected `{}` in a `repository {}` block: expected {}",
-                        kw.value,
-                        medium.as_str(),
-                        allowed.join(" or ")
-                    ),
+                    format!("unexpected `{}` in a `repository {}` block: expected {}", kw.value, medium.as_str(), allowed.join(" or ")),
                 );
             }
             match kw.value.as_str() {
@@ -1114,13 +965,7 @@ impl<'a> Parser<'a> {
         let name = self.name(&mut c, "op name")?;
         let title = self.title(&mut c)?;
         let l = i as u32 + 1;
-        let mut op = OpItem {
-            name,
-            title,
-            run: None,
-            descriptions: vec![],
-            lines: Lines { start: l, end: l },
-        };
+        let mut op = OpItem { name, title, run: None, descriptions: vec![], lines: Lines { start: l, end: l } };
         let save = c.pos;
         c.ws();
         let open;
@@ -1146,8 +991,7 @@ impl<'a> Parser<'a> {
             op.run = Some(cmd);
         } else {
             c.pos = save;
-            self.expect_open(&mut c)
-                .or_else(|_| self.err(c.here(), "expected `run <command>` or ` {` after the op (title)"))?;
+            self.expect_open(&mut c).or_else(|_| self.err(c.here(), "expected `run <command>` or ` {` after the op (title)"))?;
             open = true;
         }
         if !open {
@@ -1202,22 +1046,14 @@ pub fn parse_condition(line: &str, line_no: u32) -> Result<Condition, (Pos, Stri
         "exists" => CmpOp::Exists,
         "absent" => CmpOp::Absent,
         other => {
-            return Err((
-                opw.pos,
-                format!("unknown operator `{other}`: use = != > >= < <= exists absent, with spaces around"),
-            ));
+            return Err((opw.pos, format!("unknown operator `{other}`: use = != > >= < <= exists absent, with spaces around")));
         }
     };
     if matches!(op, CmpOp::Exists | CmpOp::Absent) {
         if !c.at_end() {
             return Err((c.here(), format!("`{}` takes no value", op.as_str())));
         }
-        return Ok(Condition {
-            path,
-            op,
-            value: None,
-            pos,
-        });
+        return Ok(Condition { path, op, value: None, pos });
     }
     if c.ws() == 0 {
         return Err((c.here(), "expected a space after the operator".into()));
@@ -1226,12 +1062,7 @@ pub fn parse_condition(line: &str, line_no: u32) -> Result<Condition, (Pos, Stri
     if v.value.is_empty() {
         return Err((v.pos, "expected a value after the operator".into()));
     }
-    Ok(Condition {
-        path,
-        op,
-        value: Some(v.value),
-        pos,
-    })
+    Ok(Condition { path, op, value: Some(v.value), pos })
 }
 
 #[cfg(test)]

@@ -1,0 +1,4 @@
+# spec04 2.2: text output over 32 KiB is cut at a line with a truncation note; --all lifts it.
+args = ["read", "Trip/huge"]
+fs.base = "spec04-2.2-read.in"
+fs.cwd = "spec04-2.2-read.in"

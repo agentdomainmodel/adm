@@ -19,12 +19,7 @@ pub struct Split<'a> {
 pub fn split(src: &str) -> Result<Split<'_>, (u32, String)> {
     let first_end = src.find('\n').unwrap_or(src.len());
     if src[..first_end].trim_end() != "---" {
-        return Ok(Split {
-            frontmatter: None,
-            frontmatter_line: 0,
-            body: src,
-            body_line: 1,
-        });
+        return Ok(Split { frontmatter: None, frontmatter_line: 0, body: src, body_line: 1 });
     }
     let mut pos = (first_end + 1).min(src.len());
     let yaml_start = pos;
@@ -111,20 +106,13 @@ pub fn sections(body: &str, body_line: u32) -> (Vec<Section>, Vec<StructureError
     if let Some(off) = first_block
         && heads.first().is_none_or(|h| off < h.0)
     {
-        errors.push(StructureError {
-            line: line_of(off),
-            message: "text outside any ## section".into(),
-        });
+        errors.push(StructureError { line: line_of(off), message: "text outside any ## section".into() });
     }
     let mut out = Vec::new();
     for (i, (start, end, key)) in heads.iter().enumerate() {
         let next = heads.get(i + 1).map_or(body.len(), |h| h.0);
         let raw = &body[*end..next];
-        out.push(Section {
-            key: key.clone(),
-            line: line_of(*start),
-            text: trim_blank_lines(raw),
-        });
+        out.push(Section { key: key.clone(), line: line_of(*start), text: trim_blank_lines(raw) });
     }
     (out, errors)
 }

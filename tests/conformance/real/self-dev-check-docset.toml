@@ -1,0 +1,4 @@
+# Real fixture (M2): adm check DocSet/spec
+args = ["check", "DocSet/spec"]
+fs.base = "."
+fs.cwd = "self-dev"

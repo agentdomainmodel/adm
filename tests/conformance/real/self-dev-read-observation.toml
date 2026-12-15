@@ -1,0 +1,4 @@
+# Real fixture (M2): adm read Observation/agy-conversation-id --json
+args = ["read", "Observation/agy-conversation-id", "--json"]
+fs.base = "."
+fs.cwd = "self-dev"

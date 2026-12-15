@@ -1,0 +1,20 @@
+# 스펙 02 3.1절의 예
+name: 오사카 가족 여행
+code: 001234
+answer: yes
+budget: 2000000
+start: 2026-05-03T10:00+09:00
+tags: [가족]
+status: planning
+travelers:                     # group many: 값 목록
+  - name: 김하나
+    relation: 배우자
+Day:                           # 경계 안 Entity: 이름이 키
+  day-1:
+    date: 2026-05-03
+    plan: |
+      간사이 공항 도착 후 난바로 이동.
+      오후에는 숙소에서 쉰다.
+  day-2:
+    date: 2026-05-04
+  day-3:
