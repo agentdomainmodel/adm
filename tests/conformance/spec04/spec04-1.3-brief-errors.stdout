@@ -1,0 +1,15 @@
+# model trips (여행)
+여행을 다룬다.
+→ root [CWD] (found from cwd) · declared in .adm/model.adm
+→ 2 declaration errors · run adm check
+→ instance data skipped: declaration errors
+
+## Map
+- `entity Trip (여행)` 여행 하나
+  → yaml · adm_instances/Trip/
+
+## Upstream
+### `upstream up up`
+→ upstream cannot be read: error up/.adm/model.adm:3:3 syntax-error unexpected `colour` in a model block: expected summary, upstream or policy · its model policies are not shown here
+### `upstream gone nowhere`
+→ upstream cannot be read: no model root at [CWD]/nowhere: .adm/model.adm is missing · its model policies are not shown here

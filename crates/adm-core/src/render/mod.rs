@@ -189,3 +189,239 @@ fn notes(s: &mut String, r: &crate::command::search::SearchReport) {
         let _ = writeln!(s, "→ {n}");
     }
 }
+
+fn anchor_text(a: crate::command::Anchor) -> &'static str {
+    match a {
+        crate::command::Anchor::AdmRoot => "ADM_ROOT",
+        crate::command::Anchor::Cwd => "found from cwd",
+        crate::command::Anchor::Explicit => "explicit",
+    }
+}
+
+fn adm_block(s: &mut String, source: &str) {
+    let fence = fence_for(source);
+    let _ = writeln!(s, "{fence}adm\n{source}\n{fence}");
+}
+
+/// `adm brief` text: identity, map, model policies, upstreams (`spec/04` 1.2).
+pub fn brief(r: &crate::command::brief::BriefReport) -> String {
+    let mut s = String::new();
+    if let (Some(h), Some(sum)) = (&r.model_head, &r.summary) {
+        let _ = writeln!(s, "# {h}\n{sum}");
+    }
+    let _ = writeln!(s, "→ root {} ({}) · declared in {}", r.root_shown, anchor_text(r.anchor), r.declared_in);
+    if let Some(d) = &r.syntax_error {
+        let _ = writeln!(s, "→ syntax error {} {} · fix the declaration first", d.location(), d.message);
+        return s;
+    }
+    if r.declaration_errors > 0 {
+        let _ = writeln!(s, "→ {} · run adm check", plural(r.declaration_errors, "declaration error", "declaration errors"));
+    }
+    if r.instance_data_skipped {
+        let _ = writeln!(s, "→ instance data skipped: declaration errors");
+    }
+    let _ = writeln!(s, "\n## Map");
+    for m in &r.map {
+        let mut top = format!("- `{}`", m.head);
+        if m.kind.starts_with("use_") && !m.title.is_empty() {
+            top.push_str(&format!(" ({})", m.title));
+        }
+        if let Some(sum) = &m.summary {
+            top.push_str(&format!(" {sum}"));
+        }
+        let _ = writeln!(s, "{top}");
+        let mut parts: Vec<String> = Vec::new();
+        if let Some(skill) = &m.skill {
+            parts.push(format!("SKILL.md: {skill}"));
+        }
+        if let Some(md) = &m.medium {
+            parts.push(md.clone());
+        }
+        if let Some(p) = &m.place {
+            parts.push(p.clone());
+        }
+        if let Some(c) = m.count {
+            parts.push(plural(c, "instance", "instances"));
+        }
+        if let Some(u) = &m.upstream {
+            parts.push(format!("from upstream {u}"));
+        }
+        if let Some(n) = &m.note {
+            parts.push(n.clone());
+        }
+        if !parts.is_empty() {
+            let _ = writeln!(s, "  → {}", parts.join(" · "));
+        }
+    }
+    if !r.policies.is_empty() {
+        let _ = writeln!(s, "\n## Model Policies");
+        for p in &r.policies {
+            let _ = writeln!(s, "{}:{}", p.span.file, lines(p.span.start_line, p.span.end_line));
+            adm_block(&mut s, &p.source);
+        }
+    }
+    if !r.upstreams.is_empty() {
+        let _ = writeln!(s, "\n## Upstream");
+        for u in &r.upstreams {
+            let _ = writeln!(s, "### `{}`", u.head);
+            if let (Some(h), Some(sum)) = (&u.model_head, &u.summary) {
+                let _ = writeln!(s, "`{h}` {sum}");
+            }
+            if let Some(e) = &u.error {
+                let _ = writeln!(s, "→ upstream cannot be read: {e} · its model policies are not shown here");
+                continue;
+            }
+            let _ = writeln!(s, "→ explore: {}", u.explore);
+            if u.declaration_errors > 0 {
+                let _ = writeln!(
+                    s,
+                    "→ upstream has {} · run adm check",
+                    plural(u.declaration_errors, "declaration error", "declaration errors")
+                );
+            }
+            for p in &u.policies {
+                let _ = writeln!(s, "Model Policies (also applied here) · {}:{}", p.span.file, lines(p.span.start_line, p.span.end_line));
+                adm_block(&mut s, &p.source);
+            }
+        }
+    }
+    s
+}
+
+/// `adm model` text (`spec/04` 2.1).
+pub fn model(r: &crate::command::modelview::ModelReport) -> String {
+    let mut s = String::new();
+    if let Some(h) = &r.head {
+        let _ = writeln!(s, "# {h}");
+    }
+    if let Some(d) = &r.declared_at {
+        let word = if r.kind == "upstream" { "declared in" } else { "declared at" };
+        let _ = writeln!(s, "→ {word} {d}");
+    }
+    if let Some(sum) = &r.summary {
+        let _ = writeln!(s, "{sum}");
+    }
+    for n in &r.notes {
+        let _ = writeln!(s, "→ {n}");
+    }
+    if r.kind == "upstream" {
+        let _ = writeln!(s, "\n## Map (latent unless used here)");
+        for i in &r.map {
+            let sum = i.summary.as_ref().map(|x| format!(" {x}")).unwrap_or_default();
+            let _ = writeln!(s, "- `{}`{sum}", i.head);
+            let mut parts: Vec<String> = Vec::new();
+            if let Some(m) = &i.medium {
+                parts.push(m.clone());
+            }
+            if let Some(c) = i.count {
+                parts.push(plural(c, "instance", "instances"));
+            }
+            parts.push(i.status.clone());
+            let _ = writeln!(s, "  → {}", parts.join(" · "));
+        }
+        return s;
+    }
+    if r.kind == "policy" || r.kind == "service" {
+        for d in &r.declaration {
+            adm_block(&mut s, &d.source);
+        }
+        for a in &r.after {
+            match a.strip_prefix("  ") {
+                Some(rest) => {
+                    let _ = writeln!(s, "  {rest}");
+                }
+                None => {
+                    let _ = writeln!(s, "→ {a}");
+                }
+            }
+        }
+        return s;
+    }
+    if r.kind != "entity" {
+        return s;
+    }
+    for d in &r.declaration {
+        match &d.label {
+            None => {
+                let _ = writeln!(s, "\n## Declaration");
+            }
+            Some(l) => {
+                let _ = writeln!(s, "\n## Declaration ({l})\n{}", d.span.file.clone() + ":" + &lines(d.span.start_line, d.span.end_line));
+            }
+        }
+        adm_block(&mut s, &d.source);
+    }
+    if !r.applied_policies.is_empty() {
+        let _ = writeln!(s, "\n## Applied Policies");
+        for p in &r.applied_policies {
+            let _ = writeln!(s, "use {} → {}:{}", p.name, p.span.file, p.span.start_line);
+            adm_block(&mut s, &p.source);
+        }
+    }
+    let _ = writeln!(s, "\n## References (other Aggregates)");
+    let _ = writeln!(s, "outgoing");
+    let out = r.outgoing.as_deref().unwrap_or_default();
+    if out.is_empty() {
+        let _ = writeln!(s, "→ none");
+    }
+    for o in out {
+        match (&o.title, &o.summary) {
+            (Some(t), Some(sum)) => {
+                let _ = writeln!(s, "- {} → {} ({t}): {sum}", o.field, o.target);
+            }
+            _ => {
+                let _ = writeln!(s, "- {} → {}", o.field, o.target);
+            }
+        }
+    }
+    let _ = writeln!(s, "incoming");
+    let inc = r.incoming.as_deref().unwrap_or_default();
+    if inc.is_empty() {
+        let _ = writeln!(s, "→ none");
+    }
+    for i in inc {
+        let _ = writeln!(s, "- {}.{} ({})", i.entity, i.field, i.title);
+    }
+    if !r.methods.is_empty() {
+        let _ = writeln!(s, "\n## Methods");
+        for m in &r.methods {
+            let _ = writeln!(s, "- {} → {}", m.name, m.skill_md);
+            if let Some(d) = &m.description {
+                let _ = writeln!(s, "  {d}");
+            }
+        }
+    }
+    if let Some(repo) = &r.repository {
+        let _ = writeln!(s, "\n## Repository");
+        let mut line = vec![repo.medium.clone()];
+        if let Some(p) = &repo.place {
+            line.push(p.clone());
+        }
+        if let Some(c) = repo.count {
+            line.push(plural(c, "instance", "instances"));
+        }
+        let _ = writeln!(s, "{}", line.join(" · "));
+        for n in &repo.notes {
+            let _ = writeln!(s, "→ {n}");
+        }
+        for o in &repo.ops {
+            match &o.runs_in {
+                Some(w) => {
+                    let _ = writeln!(s, "- {} → {} · runs in {w}", o.name, o.call);
+                }
+                None => {
+                    let _ = writeln!(s, "- {} → {}", o.name, o.call);
+                }
+            }
+        }
+    }
+    if let Some(t) = &r.template {
+        let _ = writeln!(s, "\n## Instance Template");
+        if let Some(n) = &t.note {
+            let _ = writeln!(s, "→ {n}");
+        }
+        let fence = fence_for(&t.text);
+        let _ = write!(s, "{fence}{}\n{}{fence}\n", t.language, t.text);
+    }
+    s
+}

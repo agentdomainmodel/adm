@@ -1,0 +1,36 @@
+# model self-dev (self-dev)
+agent-home 시스템 안에 존재하며, 직접 agent-home의 기획·개발을 맡는다
+→ root [CWD] (ADM_ROOT) · declared in .adm/model.adm
+
+## Map
+- `entity Codebase (코드 저장소)` self-dev가 개발하는 제품의 코드와 공식 문서 사본을 담은 실행·검증 대상 저장소
+  → external
+- `entity DocSet (문서 세트)` 한 흐름으로 함께 읽히는 agent-home 공식 문서 묶음. 원본과 판을 self-dev가 보관하고 코드베이스 docs/에는 사본으로 반영한다
+  → yaml · adm_instances/DocSet/ · 2 instances
+- `entity FrictionCase (마찰 사례)` agent-home 안에서 일하다 드러난, agent-home을 고칠 근거가 되는 구조적 어긋남 기록
+  → markdown · adm_instances/FrictionCase/ · 10 instances
+- `entity Observation (관측)` 외부 시스템이 한 주제를 어떻게 다루는지 확인한 사실 하나
+  → jsonl · adm_instances/Observation.jsonl · 67 instances
+- `entity Provider (외부 프로바이더)` agent-home이 에이전트 세션을 올리는 외부 에이전트 런타임
+  → yaml · adm_instances/Provider/ · 3 instances
+- `entity ReferenceSystem (참고 시스템)` agent-home이 설계를 견주려고 조사 대상으로 등록한 외부 에이전트 시스템
+  → yaml · adm_instances/ReferenceSystem/ · 7 instances
+- `entity Survey (조사)` 질문 하나와 여러 관측을 견줘 얻은 종합적인 답
+  → yaml · adm_instances/Survey/ · 4 instances
+- `service observe (관측) skill .adm/skills/observe`
+  → SKILL.md: 외부 프로바이더의 동작을 실제로 돌려 확인하고 Observation으로 남긴다. 코드가 기댈 프로바이더 사실을 새로 확인해야 할 때, 프로바이더 버전이 올라 옛 버전 기준 관측을 다시 볼 때, 관측과 다른 동작을 봤을 때 쓴다.
+
+## Model Policies
+.adm/model.adm:6-10
+```adm
+policy RequirementLine (요구의 선 다시 긋기) {
+  summary agent-home 설계에서 요구를 그대로 관철하지 않고, 참고 시스템 조사에 비춰 요구 자체를 의심해 어디까지 둘지 정한다
+  rule agent-home을 설계할 때 우리 요구를 그대로 이룰 방법부터 찾지 않는다. 참고 시스템들이 어떻게 하는지와 함께 어디까지 하는지를 보고 요구 자체가 맞는지 의심한다. 참고 시스템들이 하지 않거나 못 한다고 밝힌 지점은 그 자체로 하나의 설계 판단으로 받아들여 우리 요구의 선을 그에 비춰 다시 긋는다. 그 선을 넘기로 할 때는 넘을 까닭을 먼저 밝힌다.
+  rationale 참고 시스템이 넘지 않은 선은 대개 비용이나 근본 제약을 따진 결과라서, 요구를 억지로 관철하면 레퍼런스들이 피한 꼬인 우회를 떠안게 되기 때문이다. 조사는 이 선을 판단하는 데에 큰 목적이 있다.
+}
+```
+
+## Upstream
+### `upstream home ../home`
+`model home (Home)` 여러 에이전트가 함께 기대는 사용자 정보·로컬 기기·외부 서비스 창구·공통 도구를 담는 공용 모델이다.
+→ explore: adm model home.

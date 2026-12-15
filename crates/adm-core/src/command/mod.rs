@@ -1,9 +1,12 @@
 //! Commands. Each returns one typed report; text and JSON are two renderings of it (`spec/04` 4).
 
+pub mod brief;
 pub mod check;
 pub mod ir;
+pub mod modelview;
 pub mod read;
 pub mod search;
+pub mod template;
 pub mod world;
 
 use crate::model::{LoadError, LoadOptions, Model};

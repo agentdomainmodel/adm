@@ -1,0 +1,6 @@
+# spec04 1.3: brief with declaration errors (map without counts, exit 0) or a syntax error (no map, exit 2)
+args = ["brief"]
+fs.base = "spec04-1.3-brief-errors.in"
+fs.cwd = "spec04-1.3-brief-errors.in"
+env.add.HOME = "/nonexistent-home"
+status.code = 0

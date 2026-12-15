@@ -1,0 +1,7 @@
+# upstream home (Home) · ../home
+→ declared in ../home/.adm/model.adm
+여러 에이전트가 함께 기대는 사용자 정보·로컬 기기·외부 서비스 창구·공통 도구를 담는 공용 모델이다.
+
+## Map (latent unless used here)
+- `entity SecretVault (비밀 보관소)` Home과 에이전트가 비밀을 보관·등록·전달하는 체계 하나
+  → yaml · 2 instances · not used here

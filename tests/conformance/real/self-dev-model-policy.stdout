@@ -1,0 +1,10 @@
+# ContractCodeSync (계약 문서와 코드의 동시 정합) · Policy
+→ declared at .adm/model.adm:14-18
+```adm
+policy ContractCodeSync (계약 문서와 코드의 동시 정합) {
+  summary 코드의 동작 계약을 바꾸는 원고 변경은 그 코드 변경과 같은 작업에서 하고 코드와 한 커밋으로 들인다
+  rule 코드의 동작 계약을 정하는 원고를 바꾸는 변경은 그 계약을 구현하는 코드 변경과 같은 작업에서 하고, 사본은 코드와 같은 커밋으로 들인다. 원본에는 구현된 계약만 둔다.
+  rationale 계약을 정하는 원고와 코드는 1:1로 맞물려, 원본이나 사본이 구현을 앞서면 읽는 사람과 다른 세션이 구현되지 않은 계약을 믿게 되기 때문이다.
+}
+```
+→ applied to: Codebase, DocSet

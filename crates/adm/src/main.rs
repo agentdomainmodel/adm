@@ -17,6 +17,11 @@ struct Cli {
 
 #[derive(Subcommand)]
 enum Cmd {
+    /// Print the session brief: the model's map, policies and upstreams
+    Brief {
+        #[arg(long)]
+        json: bool,
+    },
     /// Check declarations, closed places and instances
     Check {
         /// `<Entity>/<id>` to check one instance
@@ -27,6 +32,13 @@ enum Cmd {
         /// Lift the size guard
         #[arg(long)]
         all: bool,
+        #[arg(long)]
+        json: bool,
+    },
+    /// Show one element of the model: an Entity, a Policy, a Service, or an upstream (`<alias>.`)
+    Model {
+        /// `<Entity>`, `<Policy>`, `<Service>`, `<alias>.` or `<alias>.<element>`
+        target: Option<String>,
         #[arg(long)]
         json: bool,
     },
@@ -104,11 +116,13 @@ struct Outcome {
     text: String,
     json: serde_json::Value,
     exit: u8,
+    /// The text names the root itself (no `→ model root … (found from cwd)` line).
+    own_header: bool,
 }
 
 fn outcome<T: Serialize>(report: &T, text: String, failed: bool) -> Outcome {
     let json = serde_json::to_value(report).unwrap_or(serde_json::Value::Null);
-    Outcome { text, json, exit: u8::from(failed) }
+    Outcome { text, json, exit: u8::from(failed), own_header: false }
 }
 
 fn find_root() -> Result<(PathBuf, Anchor), CmdError> {
@@ -136,10 +150,24 @@ fn find_root() -> Result<(PathBuf, Anchor), CmdError> {
 
 fn run(cmd: &Cmd, ctx: &Context) -> Result<Outcome, CmdError> {
     match cmd {
+        Cmd::Brief { .. } => {
+            let r = command::brief::run(ctx)?;
+            let failed = r.syntax_error.is_some();
+            let mut o = outcome(&r, render::brief(&r), false);
+            if failed {
+                o.exit = 2;
+            }
+            o.own_header = true;
+            Ok(o)
+        }
         Cmd::Check { address, check_external, all, .. } => {
             let args = command::check::CheckArgs { target: address.clone(), check_external: *check_external, all: *all };
             let r = command::check::run(ctx, &args)?;
             Ok(outcome(&r, render::check(&r), r.failed()))
+        }
+        Cmd::Model { target, .. } => {
+            let r = command::modelview::run(ctx, target.as_deref())?;
+            Ok(outcome(&r, render::model(&r), false))
         }
         Cmd::Read { address, inside, depth, offset, limit, all, .. } => {
             let args = command::read::ReadArgs {
@@ -192,14 +220,21 @@ fn run(cmd: &Cmd, ctx: &Context) -> Result<Outcome, CmdError> {
         Cmd::Ir { .. } => {
             let r = command::ir::run(ctx)?;
             let text = serde_json::to_string_pretty(&r).unwrap_or_default() + "\n";
-            Ok(outcome(&r, text, false))
+            let mut o = outcome(&r, text, false);
+            o.own_header = true;
+            Ok(o)
         }
     }
 }
 
 fn json_flag(cmd: &Cmd) -> bool {
     match cmd {
-        Cmd::Check { json, .. } | Cmd::Read { json, .. } | Cmd::Search { json, .. } | Cmd::Ir { json } => *json,
+        Cmd::Brief { json }
+        | Cmd::Model { json, .. }
+        | Cmd::Check { json, .. }
+        | Cmd::Read { json, .. }
+        | Cmd::Search { json, .. }
+        | Cmd::Ir { json } => *json,
     }
 }
 
@@ -215,7 +250,7 @@ fn main() -> ExitCode {
             if json {
                 let _ = writeln!(stdout, "{}", serde_json::to_string_pretty(&out.json).unwrap_or_default());
             } else {
-                if let Ok((root, Anchor::Cwd)) = &found {
+                if let (Ok((root, Anchor::Cwd)), false) = (&found, out.own_header) {
                     let _ = writeln!(stdout, "→ model root {} (found from cwd)", root.display());
                 }
                 let _ = write!(stdout, "{}", out.text);

@@ -1,0 +1,2 @@
+→ root [CWD] (found from cwd) · declared in .adm/model.adm
+→ syntax error .adm/model.adm:6:3 unexpected `colour` in an entity block: expected a field `<key> (<title>) <type>` or summary, identity, repository, invariant, use, policy, spec, method, entity · fix the declaration first

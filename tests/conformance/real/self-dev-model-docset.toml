@@ -1,0 +1,6 @@
+# Real fixture (M4): adm model DocSet (ADM_ROOT, HOME set apart so the root shows whole)
+args = ["model", "DocSet"]
+fs.base = "."
+fs.cwd = "self-dev"
+env.add.ADM_ROOT = "."
+env.add.HOME = "/nonexistent-home"

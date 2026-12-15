@@ -121,6 +121,7 @@ fn budgets() {
     let (_, _) = time("search, end to end (open + stat + search)", 60, || {
         adm_core::command::search::run(&ctx, &SearchArgs { pattern: Some("obs123".into()), ..Default::default() }).expect("search")
     });
+    let (_, _) = time("brief (index up to date)", 50, || adm_core::command::brief::run(&ctx).expect("brief"));
     let (r, _) = time("check (everything)", 5000, || {
         adm_core::command::check::run(&ctx, &adm_core::command::check::CheckArgs::default()).expect("check")
     });

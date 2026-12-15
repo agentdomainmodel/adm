@@ -1,0 +1,4 @@
+model up (상류) {
+  summary 상류
+  colour red
+}

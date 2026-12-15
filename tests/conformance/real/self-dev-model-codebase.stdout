@@ -1,0 +1,89 @@
+# Codebase (코드 저장소) · Aggregate root
+→ declared at .adm/model.adm:26-87
+
+## Declaration
+```adm
+entity Codebase (코드 저장소) {
+  summary self-dev가 개발하는 제품의 코드와 공식 문서 사본을 담은 실행·검증 대상 저장소
+  identity """
+    self-dev가 개발하는 제품(agent-home, adm)을 이루는 코드 저장소 또는 그 안의 독립 패키지 하나다.
+    저장소나 패키지가 맡는 제품 역할이 이어지면 같은 대상이다. 경로 이동이나 리팩터링은 이어짐이며, 별도 제품이나 독립 패키지로 분리하면 새 대상이 된다.
+    저장소 경로나 패키지 이름으로 찾는다.
+    """
+  repository external {
+    id 저장소 이름(agent-home, adm) 또는 그 안의 패키지 이름(core)을 그대로 쓴다.
+    op get (저장소 되찾기) run sh .adm/scripts/codebase-get.sh {
+      description """
+        저장소 이름을 받아 그 저장소의 경로와 언어·빌드 도구를 정본 JSON으로 내고, 모르는 이름이면 null을 낸다.
+        저장소는 /home/agent/Developer/projects/ 아래 제품별 git 저장소이며(agent-home은 TypeScript·Bun, adm은 Rust·cargo), 실제 작업은 파일 도구·git과 그 저장소의 빌드 CLI로 그 자리에서 직접 한다.
+        agent-home의 docs/ 아래 문서는 DocSet 원본의 사본이다(DocSet의 publish).
+        """
+    }
+  }
+
+  path (저장소 경로) text required {
+    description 저장소(패키지면 그 패키지 폴더)의 로컬 절대 경로
+  }
+  stack (언어·빌드 도구) text required {
+    description 이 저장소의 주 언어와 빌드·검사 도구(예 TypeScript·Bun, Rust·cargo)
+  }
+
+  use ContractCodeSync
+
+  policy CoreRuntimeIndependence (코어 런타임 비의존) {
+    summary agent-home의 packages/core는 런타임 API와 전송 계층에 기대지 않는 순수 TypeScript로 둔다.
+    rule agent-home의 packages/core는 Bun·Node 같은 런타임 API와 MCP 전송 계층에 의존하지 않고 순수 TypeScript로만 유지한다.
+    rationale 추후 자체 런타임이나 다른 전송 계층으로 옮겨 갈 때 업무 코어를 그대로 가져가기 위해서다.
+  }
+  policy ProviderQuirksInAdapter (프로바이더 특이점은 프로바이더 모듈에) {
+    summary 프로바이더마다 다른 동작에 기대는 코드는 그 프로바이더의 Adapter 한 곳에 모은다.
+    rule agent-home에서 프로바이더 연동은 프로바이더마다 Adapter 하나를 둔 Anti-Corruption Layer로 짓는다. 프로바이더마다 다른 동작(Observation)에 기대는 코드는 그 프로바이더의 Adapter 한 곳에 모은다. 공통 코드는 프로바이더 이름으로 갈라 처리하지 않고 Adapter가 agent-home의 말로 내주는 값과 함수를 쓴다.
+    rationale 관측이 바뀌었을 때 기대던 코드를 따로 기록해 두지 않아도 고칠 곳이 그 모듈 하나로 드러나게 하기 위해서다.
+  }
+  policy ImplementationDetailInCode (구현 세부는 코드에 둔다) {
+    summary 코드와 git 이력으로 충분한 구현 세부는 모델 인스턴스에 옮겨 적지 않는다.
+    rule 코드와 git 이력으로 충분한 구현 세부나 파일 구조는 도메인 모델 인스턴스에 옮겨 적지 않는다.
+    rationale 코드가 바뀔 때마다 모델이 낡아 짐이 되는 것을 막기 위해서다.
+  }
+  policy FullSyncOnIntegrationChange (연동 파일 변경 시 전체 sync) {
+    summary sync 관리 대상을 고치면 agent-home sync --all과 doctor로 모든 에이전트 폴더를 맞춘다.
+    rule agent-home의 Base Context(AGENTS.md), 내장 스킬, 프로바이더 연동 파일 등 sync 관리 대상을 수정하고 검사를 마치면 agent-home sync --all로 Home의 모든 에이전트 폴더까지 함께 갱신하고 doctor로 확인한다.
+    rationale sync는 각 에이전트의 모델·인스턴스·Task를 건드리지 않고 시스템 관리 연동 파일만 갱신하며 다음 세션부터 반영되므로, 실행 중인 다른 에이전트 세션에 무리를 주지 않고 모든 에이전트를 최신 상태로 유지할 수 있기 때문이다.
+  }
+  policy InstructionBudget (실행 지침의 응축과 시야 예산) {
+    summary Base Context와 내장 스킬은 덧붙여 패치하지 않고 시야 예산을 가른 뒤 전체 흐름에 맞게 다시 엮는다.
+    rule agent-home의 Base Context(AGENTS.md)와 내장 스킬은 에이전트 시야를 직접 차지하는 실행 지침이므로, 변경 시 기존 문장 끝에 덧붙여 패치하지 않는다. 상시 주입(AGENTS.md), 스킬 진입(SKILL.md), 세부 레퍼런스(references/)의 역할과 시야 예산을 먼저 가른 뒤 해당 문서 전체 흐름에 맞게 다시 엮는다.
+    rationale 덧붙이기 패치가 쌓이면 상시 컨텍스트가 비대해지고 지침 간 중복·충돌이 생겨 모든 에이전트의 판단 품질이 떨어지기 때문이다.
+  }
+  policy LocalCommitOnly (커밋은 로컬까지, push는 요청 시) {
+    summary 에이전트는 기본 브랜치 로컬 커밋까지만 하고 push는 사용자가 요청할 때만 한다.
+    rule 에이전트는 작업을 기본 브랜치에 로컬 커밋으로 합치는 데까지만 하고, 원격 저장소로의 push는 사용자가 요청할 때만 한다.
+    rationale push는 바깥에 공개되어 되돌리기 어려우므로, 무엇을 언제 내보낼지는 사용자가 정하게 하기 위해서다.
+  }
+
+  method check (타입검사와 테스트 실행) {
+    description 코드 저장소 전체의 타입검사와 단위·통합 테스트가 통과하는지 확인한다. 그 저장소(또는 작업 중인 worktree) 루트에서 실행한다. agent-home은 bun run check, adm은 cargo fmt --check && cargo clippy --all-targets -- -D warnings && cargo test.
+  }
+}
+```
+
+## Applied Policies
+use ContractCodeSync → .adm/model.adm:14
+```adm
+policy ContractCodeSync (계약 문서와 코드의 동시 정합) {
+  summary 코드의 동작 계약을 바꾸는 원고 변경은 그 코드 변경과 같은 작업에서 하고 코드와 한 커밋으로 들인다
+  rule 코드의 동작 계약을 정하는 원고를 바꾸는 변경은 그 계약을 구현하는 코드 변경과 같은 작업에서 하고, 사본은 코드와 같은 커밋으로 들인다. 원본에는 구현된 계약만 둔다.
+  rationale 계약을 정하는 원고와 코드는 1:1로 맞물려, 원본이나 사본이 구현을 앞서면 읽는 사람과 다른 세션이 구현되지 않은 계약을 믿게 되기 때문이다.
+}
+```
+
+## References (other Aggregates)
+outgoing
+→ none
+incoming
+→ none
+
+## Repository
+external
+→ not read by adm: write through the store's own tools
+- get → adm read Codebase/<id> · runs in the model root

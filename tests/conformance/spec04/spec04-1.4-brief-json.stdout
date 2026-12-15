@@ -1,0 +1,135 @@
+{
+  "root": "[CWD]",
+  "anchor": "adm_root",
+  "root_shown": "[CWD]",
+  "declared_in": ".adm/model.adm",
+  "model_head": "model travel-planner (여행 플래너)",
+  "summary": "사용자의 여행 일정, 숙소·항공 예약, 예산과 동선을 관리한다.",
+  "declaration_errors": 0,
+  "instance_data_skipped": false,
+  "map": [
+    {
+      "kind": "entity",
+      "head": "entity Trip (여행)",
+      "name": "Trip",
+      "title": "여행",
+      "summary": "사용자가 떠나는 여행 하나",
+      "medium": "yaml",
+      "place": "adm_instances/Trip/",
+      "path": "[CWD]/adm_instances/Trip",
+      "count": 2
+    },
+    {
+      "kind": "entity",
+      "head": "entity LodgingBooking (숙소 예약)",
+      "name": "LodgingBooking",
+      "title": "숙소 예약",
+      "summary": "숙소와 실제로 맺은 약속 하나",
+      "medium": "yaml",
+      "place": "adm_instances/LodgingBooking/",
+      "path": "[CWD]/adm_instances/LodgingBooking",
+      "count": 1
+    },
+    {
+      "kind": "entity",
+      "head": "entity MailLog (메일 기록)",
+      "name": "MailLog",
+      "title": "메일 기록",
+      "summary": "보낸 메일 한 통의 기록",
+      "medium": "jsonl",
+      "place": "adm_instances/MailLog.jsonl",
+      "path": "[CWD]/adm_instances/MailLog.jsonl",
+      "count": 2
+    },
+    {
+      "kind": "entity",
+      "head": "entity Decision (결정)",
+      "name": "Decision",
+      "title": "결정",
+      "summary": "여행 계획에서 내린 결정 하나",
+      "medium": "markdown",
+      "place": "docs/decisions/",
+      "path": "[CWD]/docs/decisions",
+      "count": 0
+    },
+    {
+      "kind": "entity",
+      "head": "entity ReplyTask (회신 할 일)",
+      "name": "ReplyTask",
+      "title": "회신 할 일",
+      "summary": "회신해야 할 메일 하나",
+      "medium": "yaml",
+      "place": "adm_instances/ReplyTask/",
+      "path": "[CWD]/adm_instances/ReplyTask",
+      "count": 0
+    },
+    {
+      "kind": "use_entity",
+      "head": "use home.Email",
+      "name": "home.Email",
+      "title": "메일",
+      "summary": "사용자의 Gmail 메일 한 통",
+      "medium": "external",
+      "upstream": "home"
+    },
+    {
+      "kind": "use_entity",
+      "head": "use home.Contact",
+      "name": "home.Contact",
+      "title": "연락처",
+      "summary": "사용자가 연락하는 사람 하나",
+      "medium": "yaml",
+      "place": "home/adm_instances/Contact/",
+      "path": "[CWD]/home/adm_instances/Contact",
+      "count": 3,
+      "upstream": "home"
+    },
+    {
+      "kind": "service",
+      "head": "service plan-route (동선 짜기) skill .adm/skills/plan-route",
+      "name": "plan-route",
+      "title": "동선 짜기",
+      "skill": "여행의 일차별 동선을 짠다."
+    },
+    {
+      "kind": "use_service",
+      "head": "use home.backup",
+      "name": "home.backup",
+      "title": "백업",
+      "upstream": "home",
+      "skill": "공유 자산을 백업한다."
+    }
+  ],
+  "policies": [
+    {
+      "source": "policy ConfirmBeforePay (결제 전 확인) {/n  summary 결제는 사용자 확인을 받은 뒤에 한다./n  rule 5만 원 이상 결제는 금액과 항목을 보여 주고 승인을 받은 뒤 진행한다./n  rationale 되돌리기 어려운 지출을 에이전트 혼자 확정하지 않기 위해서다./n}",
+      "span": {
+        "file": ".adm/model.adm",
+        "start_line": 5,
+        "end_line": 9
+      }
+    }
+  ],
+  "upstreams": [
+    {
+      "alias": "home",
+      "head": "upstream home home",
+      "location": "home",
+      "path": "[CWD]/home",
+      "model_head": "model home (Home)",
+      "summary": "사용자 공통 정보와 공유 자산을 담는다.",
+      "explore": "adm model home.",
+      "policies": [
+        {
+          "source": "policy NoPlainSecret (비밀값 평문 금지) {/n  summary 비밀값을 평문으로 두지 않는다./n  rule 비밀값은 금고에만 두고 파일·인스턴스에는 이름만 적는다./n  rationale 평문 비밀값은 한 번 새면 되돌릴 수 없다./n}",
+          "span": {
+            "file": "home/.adm/model.adm",
+            "start_line": 4,
+            "end_line": 8
+          }
+        }
+      ],
+      "declaration_errors": 0
+    }
+  ]
+}
