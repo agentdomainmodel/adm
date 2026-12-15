@@ -465,6 +465,25 @@ impl Index {
         Ok(rows.collect::<Result<_, _>>()?)
     }
 
+    /// Errors in the files of one Entity (with the model's display prefix).
+    pub fn errors_of(&self, entity: &str) -> Result<Vec<Diagnostic>, IndexError> {
+        let mut st = self.conn.prepare(
+            "SELECT p.path, p.line, p.col, p.code, p.message FROM problems p JOIN files f ON f.path=p.path
+             WHERE f.entity=? AND p.severity='error' ORDER BY p.path, p.line",
+        )?;
+        let rows = st.query_map([entity], |r| {
+            Ok(Diagnostic {
+                severity: Severity::Error,
+                code: r.get(3)?,
+                file: format!("{}{}", self.prefix, r.get::<_, String>(0)?),
+                line: r.get(1)?,
+                col: r.get(2)?,
+                message: r.get(4)?,
+            })
+        })?;
+        Ok(rows.collect::<Result<_, _>>()?)
+    }
+
     /// How many instance files could not be read whole (parse errors, `spec/03` 2.3).
     pub fn files_with_parse_errors(&self, entities: &[String]) -> Result<usize, IndexError> {
         let mut n = 0;

@@ -1,0 +1,60 @@
+model transfer (옮기기) {
+  summary 정본 JSONL로 옮기고 들인다.
+}
+
+entity Trip (여행) {
+  summary 여행 하나
+  identity 여행 하나
+  repository yaml
+  name (이름) text required
+  plan (계획) text
+  budget (예산) number
+  entity Day (일차) {
+    summary 하루
+    identity 하루
+    date (날짜) date required
+  }
+}
+
+entity Booking (예약) {
+  summary 예약 하나
+  identity 예약 하나
+  repository jsonl
+  trip (여행) ref Trip required
+  nights (박) number
+}
+
+entity Note (메모) {
+  summary 메모 하나
+  identity 메모 하나
+  repository markdown {
+    body text
+  }
+  about (대상) ref Trip
+  text (글) text
+}
+
+entity Mail (메일) {
+  summary 메일 한 통
+  identity 메일 한 통
+  repository external {
+    id 메시지 id
+    op get (읽기) {
+      description 메일 도구로 읽는다.
+    }
+  }
+}
+
+entity Broken (깨진 것) {
+  summary 형식 오류가 있는 Entity
+  identity 하나
+  repository yaml
+  name (이름) text
+}
+
+entity Moved (옮긴 것) {
+  summary yaml에서 jsonl로 옮기는 중인 Entity
+  identity 하나
+  repository jsonl
+  name (이름) text
+}

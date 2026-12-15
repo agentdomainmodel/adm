@@ -309,7 +309,8 @@ impl<'a> Interp<'a> {
         }
         match f.kind.as_str() {
             "text" => match raw {
-                Raw::Str { text, .. } => (!text.trim().is_empty()).then(|| CVal::Text(text.clone())),
+                // Trailing line breaks are not part of a text value: every medium can hold the rest (`D111`).
+                Raw::Str { text, .. } => (!text.trim().is_empty()).then(|| CVal::Text(text.trim_end_matches(['\n', '\r']).to_string())),
                 _ => self.mismatch(f, raw),
             },
             "number" => match raw {

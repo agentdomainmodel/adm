@@ -20,8 +20,7 @@ travelers:
 Day:
   day-1:
     date: 2026-05-03
-    plan: |
-      간사이 공항 도착 후 난바로 이동.
+    plan: 간사이 공항 도착 후 난바로 이동.
     Stop:
       namba: …   # → 2 fields · adm read Trip/osaka-2026 Day/day-1/Stop/namba
   day-2:
@@ -81,7 +80,7 @@ $ adm read Trip/osaka-2026 --depth all --json
     "Day": {
       "day-1": {
         "date": "2026-05-03",
-        "plan": "간사이 공항 도착 후 난바로 이동./n",
+        "plan": "간사이 공항 도착 후 난바로 이동.",
         "Stop": {
           "namba": {
             "place": "난바",

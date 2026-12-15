@@ -114,6 +114,34 @@ enum Cmd {
         #[arg(long)]
         json: bool,
     },
+    /// Show what follows a change to an element before making it
+    Impact {
+        /// `<Entity>`, `<Entity>.<field path>`, `<Entity>.<choice>.<option>`, `<Entity>.<Policy|Spec|method>`, `<Policy>`, `<Service>`, `<alias>.`, `<alias>.<element>`
+        target: String,
+        /// Lift the size guard
+        #[arg(long)]
+        all: bool,
+        #[arg(long)]
+        json: bool,
+    },
+    /// Write every instance of an Entity as canonical JSONL
+    Export {
+        entity: String,
+        /// Write to this file instead of standard output
+        #[arg(long)]
+        out: Option<PathBuf>,
+    },
+    /// Check canonical JSONL against the declaration and write it into the Entity's medium
+    Import {
+        entity: String,
+        /// Input file, or `-` (default) for standard input
+        file: Option<String>,
+        /// Only check
+        #[arg(long)]
+        dry_run: bool,
+        #[arg(long)]
+        json: bool,
+    },
     /// Print the standard model data (IR) as JSON
     Ir {
         #[arg(long)]
@@ -235,6 +263,34 @@ fn run(cmd: &Cmd, ctx: &Context) -> Result<Outcome, CmdError> {
             let r = command::search::run(ctx, &args)?;
             Ok(outcome(&r, render::search(&r), false))
         }
+        Cmd::Impact { target, all, .. } => {
+            let r = command::impact::run(ctx, target, *all)?;
+            Ok(outcome(&r, render::impact(&r), false))
+        }
+        Cmd::Export { entity, out } => {
+            let (text, n) = command::transfer::export(ctx, entity)?;
+            match out {
+                Some(path) => {
+                    std::fs::write(path, &text).map_err(|e| CmdError::failed("io-error", format!("{}: {e}", path.display())))?;
+                    let msg = format!("→ exported {n} instances of {entity} to {}\n", path.display());
+                    Ok(Outcome { text: msg, json: serde_json::Value::Null, exit: 0, own_header: false })
+                }
+                None => Ok(Outcome { text, json: serde_json::Value::Null, exit: 0, own_header: true }),
+            }
+        }
+        Cmd::Import { entity, file, dry_run, .. } => {
+            let (input, label) = match file.as_deref() {
+                None | Some("-") => {
+                    let mut s = String::new();
+                    std::io::Read::read_to_string(&mut std::io::stdin(), &mut s)
+                        .map_err(|e| CmdError::cannot_run("io-error", format!("standard input: {e}")))?;
+                    (s, "-".to_string())
+                }
+                Some(f) => (std::fs::read_to_string(f).map_err(|e| CmdError::cannot_run("io-error", format!("{f}: {e}")))?, f.to_string()),
+            };
+            let r = command::transfer::import(ctx, entity, &input, &label, *dry_run)?;
+            Ok(outcome(&r, render::import(&r), r.failed()))
+        }
         Cmd::Ir { .. } => {
             let r = command::ir::run(ctx)?;
             let text = serde_json::to_string_pretty(&r).unwrap_or_default() + "\n";
@@ -247,12 +303,15 @@ fn run(cmd: &Cmd, ctx: &Context) -> Result<Outcome, CmdError> {
 
 fn json_flag(cmd: &Cmd) -> bool {
     match cmd {
+        Cmd::Export { .. } => false,
         Cmd::Brief { json }
         | Cmd::Model { json, .. }
         | Cmd::Op { json, .. }
         | Cmd::Check { json, .. }
         | Cmd::Read { json, .. }
         | Cmd::Search { json, .. }
+        | Cmd::Impact { json, .. }
+        | Cmd::Import { json, .. }
         | Cmd::Ir { json } => *json,
     }
 }

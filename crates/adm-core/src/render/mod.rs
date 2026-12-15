@@ -432,3 +432,75 @@ pub fn model(r: &crate::command::modelview::ModelReport) -> String {
     }
     s
 }
+
+/// `adm impact` text (`spec/04` 3.1).
+pub fn impact(r: &crate::command::impact::ImpactReport) -> String {
+    let mut s = String::new();
+    let title = if r.title.is_empty() { String::new() } else { format!(" ({})", r.title) };
+    let _ = writeln!(s, "# impact of {}{title} · {}", r.target, r.kind.replace('_', " "));
+    for n in &r.notes {
+        let _ = writeln!(s, "→ {n}");
+    }
+    let _ = writeln!(s, "\n## Declarations");
+    if r.declarations.is_empty() {
+        let _ = writeln!(s, "→ none");
+    }
+    for m in &r.declarations {
+        let _ = writeln!(s, "- {}:{} `{}`", m.file, m.line, m.text);
+    }
+    if let Some(lists) = &r.instances {
+        let _ = writeln!(s, "\n## Instances");
+        for l in lists {
+            let shown = if r.guard { l.addresses.len().min(crate::command::impact::GUARD) } else { l.addresses.len() };
+            let label = if l.total == 1 {
+                l.label.replacen("instances ", "instance ", 1).replacen("references ", "reference ", 1).replacen(
+                    "ref values ",
+                    "ref value ",
+                    1,
+                )
+            } else {
+                l.label.clone()
+            };
+            let _ = writeln!(s, "→ {} {label}", l.total);
+            for a in &l.addresses[..shown] {
+                let detail = if a.detail.is_empty() { String::new() } else { format!(" › {}", a.detail) };
+                let _ = writeln!(s, "- {}{detail} · {}", a.address, a.location);
+            }
+            if shown < l.addresses.len() {
+                let _ = writeln!(s, "→ truncated: showing 1-{shown} of {} · next: --all", l.addresses.len());
+            }
+        }
+    }
+    let _ = writeln!(s, "\n## Text mentions (candidates)");
+    if r.candidates.is_empty() {
+        let _ = writeln!(s, "→ none");
+    }
+    for m in &r.candidates {
+        let _ = writeln!(s, "- {}:{} {}", m.file, m.line, m.text);
+    }
+    s
+}
+
+/// `adm import` text: problems as `<input>:<line> <code> <message>`, then the outcome (`spec/04` 3.2).
+pub fn import(r: &crate::command::transfer::ImportReport) -> String {
+    let mut s = String::new();
+    for d in &r.diagnostics {
+        let _ = writeln!(s, "{}:{} {} {}", d.file, d.line, d.code, d.message);
+    }
+    let errors = r.diagnostics.iter().filter(|d| d.is_error()).count();
+    if errors > 0 {
+        let _ = writeln!(s, "→ {}: nothing imported", plural(errors, "error", "errors"));
+    } else if r.dry_run {
+        let _ = writeln!(s, "→ {} checked: ready to import (dry run)", plural(r.checked, "instance", "instances"));
+    } else {
+        let place = r
+            .files
+            .first()
+            .map(|f| if r.files.len() == 1 { f.clone() } else { f.rsplit_once('/').map_or(f.clone(), |(d, _)| format!("{d}/")) });
+        let _ = writeln!(s, "→ imported {} into {}", plural(r.imported, "instance", "instances"), place.unwrap_or_default());
+    }
+    for n in &r.notes {
+        let _ = writeln!(s, "→ {n}");
+    }
+    s
+}

@@ -1,0 +1,5 @@
+# Real fixture (M6): adm export FrictionCase
+args = ["export", "FrictionCase"]
+fs.base = "."
+fs.cwd = "self-dev"
+status.code = 0

@@ -1,0 +1,7 @@
+{"id":"kyoto","trip":"Trip/kyoto","nights":1}
+{"id":"namba","trip":"Trip/osaka"}
+{"id":"kyoto","trip":"Trip/osaka"}
+{"id":"Bad Id","trip":"Trip/osaka"}
+{"trip":"Trip/osaka"}
+{"id":"extra","trip":"Trip/osaka","color":"red"}
+not json

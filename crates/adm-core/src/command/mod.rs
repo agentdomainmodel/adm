@@ -2,12 +2,14 @@
 
 pub mod brief;
 pub mod check;
+pub mod impact;
 pub mod ir;
 pub mod modelview;
 pub mod op;
 pub mod read;
 pub mod search;
 pub mod template;
+pub mod transfer;
 pub mod world;
 
 use crate::model::{LoadError, LoadOptions, Model};

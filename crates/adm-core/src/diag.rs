@@ -96,6 +96,10 @@ pub mod codes {
     pub const MARKDOWN_STRUCTURE: &str = "markdown-structure";
     pub const ID_INVALID: &str = "id-invalid";
     pub const ID_DUPLICATE: &str = "id-duplicate";
+    /// `adm import`: the id is already used (no overwriting, `spec/04` 3.2).
+    pub const ID_EXISTS: &str = "id-exists";
+    /// `adm import`: the value cannot be written in the Entity's medium without changing.
+    pub const MEDIUM_UNFIT: &str = "medium-unfit";
     pub const UNDECLARED_KEY: &str = "undeclared-key";
     pub const REQUIRED_MISSING: &str = "required-missing";
     pub const TYPE_MISMATCH: &str = "type-mismatch";
@@ -140,6 +144,8 @@ pub mod codes {
         MARKDOWN_STRUCTURE,
         ID_INVALID,
         ID_DUPLICATE,
+        ID_EXISTS,
+        MEDIUM_UNFIT,
         UNDECLARED_KEY,
         REQUIRED_MISSING,
         TYPE_MISMATCH,

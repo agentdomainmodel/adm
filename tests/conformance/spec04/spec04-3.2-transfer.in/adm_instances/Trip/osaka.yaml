@@ -1,0 +1,8 @@
+name: 오사카
+plan: |
+  첫 줄
+  둘째 줄
+budget: 2000000
+Day:
+  day-1:
+    date: 2026-05-03

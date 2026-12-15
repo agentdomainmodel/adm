@@ -354,3 +354,9 @@ fn external(ctx: &Context, loc: &super::Located, address: &str, args: &ReadArgs)
     }
     Ok(report)
 }
+
+/// Every layer of an instance opened: the shape a file is written in (`adm import`).
+pub fn full_view(e: &CEnt) -> View {
+    let mut b = Builder { address: "", depth: Depth::All, guard: false, page: None, collapsed: BTreeMap::new(), truncated: vec![] };
+    b.view(e, "", 0, true)
+}

@@ -1,0 +1,40 @@
+→ model root [CWD] (found from cwd)
+# impact of Observation.topic (주제) · field
+→ models that use this one as upstream are not known to adm
+
+## Declarations
+→ none
+
+## Instances
+→ 67 instances with Observation.topic
+- Observation/agy-conversation-id › session-identity · adm_instances/Observation.jsonl:1
+- Observation/agy-first-turn-mcp › session-lifecycle · adm_instances/Observation.jsonl:2
+- Observation/agy-folder-config › folder-setup · adm_instances/Observation.jsonl:3
+- Observation/agy-hook-io › session-identity · adm_instances/Observation.jsonl:4
+- Observation/agy-lazy-plugin-tools › folder-setup · adm_instances/Observation.jsonl:5
+- Observation/agy-mcp-delete-on-exit › session-lifecycle · adm_instances/Observation.jsonl:6
+- Observation/agy-print-mode › wake · adm_instances/Observation.jsonl:7
+- Observation/agy-print-mode-hook-order › session-lifecycle · adm_instances/Observation.jsonl:8
+- Observation/agy-result-size-cutoff › result-limit · adm_instances/Observation.jsonl:9
+- Observation/agy-resume › resume · adm_instances/Observation.jsonl:10
+- Observation/agy-session-hooks › session-lifecycle · adm_instances/Observation.jsonl:11
+- Observation/agy-trust-store › folder-setup · adm_instances/Observation.jsonl:12
+- Observation/chatgpt-desktop-agent-app-channel › agent-made-app-channel · adm_instances/Observation.jsonl:13
+- Observation/chatgpt-desktop-agent-app-distribution › agent-made-app-distribution · adm_instances/Observation.jsonl:14
+- Observation/chatgpt-desktop-agent-app-isolation › agent-made-app-isolation · adm_instances/Observation.jsonl:15
+- Observation/chatgpt-desktop-browser-run-not-app › agent-made-app-form · adm_instances/Observation.jsonl:16
+- Observation/chatgpt-desktop-plugin-extension-form › agent-made-app-form · adm_instances/Observation.jsonl:17
+- Observation/chatgpt-desktop-sites-form › agent-made-app-form · adm_instances/Observation.jsonl:18
+- Observation/claude-code-child-env › spawn-env · adm_instances/Observation.jsonl:19
+- Observation/claude-code-folder-config › folder-setup · adm_instances/Observation.jsonl:20
+→ truncated: showing 1-20 of 67 · next: --all
+
+## Text mentions (candidates)
+- .adm/model.adm:21 summary 관측에 주제를 달 때 기존 주제어를 먼저 찾아 같은 주제면 그 값을 쓴다
+- .adm/model.adm:22 rule 새 주제어를 쓰기 전에 Observation의 topic 값을 검색해, 같은 주제를 가리키는 값이 있으면 그 값을 그대로 쓴다. 겹치는 주제어를 발견하면 하나로 합쳐 고친…
+- .adm/model.adm:23 rationale 주제는 닫힌 선택지가 아니라서 표기가 흩어지면 같은 주제의 관측을 여러 시스템에 걸쳐 한 번에 묶어 찾는 쓰임이 깨지기 때문이다.
+- .adm/model.adm:280 summary 외부 시스템이 한 주제를 어떻게 다루는지 확인한 사실 하나
+- .adm/model.adm:282 외부 시스템 하나가 한 주제를 어떻게 다루는지 코드·문서를 읽거나 실제로 돌려 확인한 사실 하나다. 찾아본 기능이 없다는 확인도 관측이다.
+- .adm/model.adm:283 다시 확인해 같으면 verified만 고치고, 달라졌으면 claim과 verified를 고쳐 쓴다. 다른 주제나 다른 동작을 다루게 되면 새 관측이다.
+- .adm/model.adm:284 대상 시스템과 주제로 찾는다.
+- .adm/model.adm:302 description 이 관측이 속한 주제어. kebab-case 짧은 주제어로 적는다.

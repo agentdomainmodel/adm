@@ -87,23 +87,9 @@ pub fn read_card(m: &Model, e: &ir::Entity, rel: &str) -> Read {
             format!("`{id}` is not a valid instance name: use lowercase letters, digits and `-` between them"),
         ));
     }
-    let medium = e.repository.as_ref().map(|r| r.medium.as_str()).unwrap_or("yaml");
-    let raw = if medium == "markdown" { markdown_raw(e, &src, &file, &mut out.diags) } else { yaml_raw(&src, 0, &file, &mut out.diags) };
-    let mut broken = !out.diags.is_empty();
-    let unparsed = raw.is_none();
-    let data = match raw {
-        Some(raw) => {
-            let mut it = Interp::new(&file);
-            let data = it.entity(e, &raw, At { line: 1, col: 1 });
-            broken |= !it.diags.is_empty();
-            out.diags.extend(it.diags);
-            data
-        }
-        None => {
-            broken = true;
-            CEnt::default()
-        }
-    };
+    let before = out.diags.len();
+    let (data, unparsed) = card_from_text(e, &src, &file, &mut out.diags);
+    let broken = out.diags.len() > before || !layout::is_instance_name(&id);
     out.instances.push(Instance {
         entity: e.name.clone(),
         id,
@@ -117,6 +103,22 @@ pub fn read_card(m: &Model, e: &ir::Entity, rel: &str) -> Read {
         unparsed,
     });
     out
+}
+
+/// Read the text of a `yaml` or `markdown` instance through its declaration. Returns the canonical form
+/// and whether the text could not be parsed at all.
+pub fn card_from_text(e: &ir::Entity, src: &str, file: &str, diags: &mut Vec<Diagnostic>) -> (CEnt, bool) {
+    let medium = e.repository.as_ref().map(|r| r.medium.as_str()).unwrap_or("yaml");
+    let raw = if medium == "markdown" { markdown_raw(e, src, file, diags) } else { yaml_raw(src, 0, file, diags) };
+    match raw {
+        Some(raw) => {
+            let mut it = Interp::new(file);
+            let data = it.entity(e, &raw, At { line: 1, col: 1 });
+            diags.extend(it.diags);
+            (data, false)
+        }
+        None => (CEnt::default(), true),
+    }
 }
 
 fn yaml_raw(src: &str, line_offset: u32, file: &str, diags: &mut Vec<Diagnostic>) -> Option<Raw> {
