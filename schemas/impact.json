@@ -1,0 +1,151 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "ImpactReport",
+  "type": "object",
+  "properties": {
+    "root": {
+      "type": "string"
+    },
+    "anchor": {
+      "$ref": "#/$defs/Anchor"
+    },
+    "target": {
+      "type": "string"
+    },
+    "kind": {
+      "description": "`entity`, `entity_inside`, `field`, `option`, `policy`, `spec`, `method`, `service`, `upstream`, `upstream_element`.",
+      "type": "string"
+    },
+    "title": {
+      "type": "string"
+    },
+    "notes": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "declarations": {
+      "description": "Structural mentions in declarations (`ref` types, `use` lines, `body` lists, `where` paths).",
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/Mention"
+      }
+    },
+    "instances": {
+      "description": "Instance data: `None` when declaration errors keep it out (`spec/03` 0).",
+      "type": [
+        "array",
+        "null"
+      ],
+      "items": {
+        "$ref": "#/$defs/AddressList"
+      }
+    },
+    "candidates": {
+      "description": "Where the key or the title appears in text: letter matches, so there can be false positives.",
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/Mention"
+      }
+    }
+  },
+  "required": [
+    "root",
+    "anchor",
+    "target",
+    "kind",
+    "title",
+    "notes",
+    "declarations",
+    "candidates"
+  ],
+  "$defs": {
+    "Anchor": {
+      "description": "How the model root was chosen (`spec/04` 1.5).",
+      "oneOf": [
+        {
+          "description": "`ADM_ROOT`.",
+          "type": "string",
+          "const": "adm_root"
+        },
+        {
+          "description": "Found upward from the working directory.",
+          "type": "string",
+          "const": "cwd"
+        },
+        {
+          "description": "Given by an embedding host.",
+          "type": "string",
+          "const": "explicit"
+        }
+      ]
+    },
+    "Mention": {
+      "type": "object",
+      "properties": {
+        "file": {
+          "type": "string"
+        },
+        "line": {
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 0
+        },
+        "text": {
+          "description": "The line as written (declarations) or a snippet around the match (text candidates).",
+          "type": "string"
+        }
+      },
+      "required": [
+        "file",
+        "line",
+        "text"
+      ]
+    },
+    "AddressList": {
+      "type": "object",
+      "properties": {
+        "label": {
+          "description": "What the addresses are (`instances of Trip`, `references to Trip`, `instances with a value at Trip.status`).",
+          "type": "string"
+        },
+        "total": {
+          "type": "integer",
+          "format": "uint",
+          "minimum": 0
+        },
+        "addresses": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/AddressLine"
+          }
+        }
+      },
+      "required": [
+        "label",
+        "total",
+        "addresses"
+      ]
+    },
+    "AddressLine": {
+      "type": "object",
+      "properties": {
+        "address": {
+          "type": "string"
+        },
+        "detail": {
+          "type": "string"
+        },
+        "location": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "address",
+        "detail",
+        "location"
+      ]
+    }
+  }
+}

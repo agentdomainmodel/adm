@@ -1,0 +1,169 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "SearchReport",
+  "type": "object",
+  "properties": {
+    "root": {
+      "type": "string"
+    },
+    "anchor": {
+      "$ref": "#/$defs/Anchor"
+    },
+    "total": {
+      "description": "Matching instances in all.",
+      "type": "integer",
+      "format": "uint",
+      "minimum": 0
+    },
+    "offset": {
+      "type": "integer",
+      "format": "uint",
+      "minimum": 0
+    },
+    "results": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/Hit"
+      }
+    },
+    "values": {
+      "description": "`--values`: values of the path among the matches, most first.",
+      "type": [
+        "array",
+        "null"
+      ],
+      "items": {
+        "$ref": "#/$defs/ValueCount"
+      }
+    },
+    "values_path": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "count": {
+      "description": "`--count`.",
+      "type": [
+        "integer",
+        "null"
+      ],
+      "format": "uint",
+      "minimum": 0
+    },
+    "not_indexed": {
+      "description": "Files that could not be indexed (parse errors).",
+      "type": "integer",
+      "format": "uint",
+      "minimum": 0
+    },
+    "skipped": {
+      "description": "Instances left unmatched because a date comparison mixed offsets.",
+      "type": "integer",
+      "format": "uint",
+      "minimum": 0
+    },
+    "notes": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    }
+  },
+  "required": [
+    "root",
+    "anchor",
+    "total",
+    "offset",
+    "results",
+    "not_indexed",
+    "skipped",
+    "notes"
+  ],
+  "$defs": {
+    "Anchor": {
+      "description": "How the model root was chosen (`spec/04` 1.5).",
+      "oneOf": [
+        {
+          "description": "`ADM_ROOT`.",
+          "type": "string",
+          "const": "adm_root"
+        },
+        {
+          "description": "Found upward from the working directory.",
+          "type": "string",
+          "const": "cwd"
+        },
+        {
+          "description": "Given by an embedding host.",
+          "type": "string",
+          "const": "explicit"
+        }
+      ]
+    },
+    "Hit": {
+      "type": "object",
+      "properties": {
+        "address": {
+          "type": "string"
+        },
+        "inside": {
+          "description": "The place inside the instance where it matched (`Day/day-1`), if any.",
+          "type": "string"
+        },
+        "location": {
+          "type": "string"
+        },
+        "evidence": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Evidence"
+          }
+        }
+      },
+      "required": [
+        "address",
+        "inside",
+        "location",
+        "evidence"
+      ]
+    },
+    "Evidence": {
+      "description": "Why a result was found: a value of a condition's field, a matched value, or a reference.",
+      "type": "object",
+      "properties": {
+        "field": {
+          "type": "string"
+        },
+        "inside": {
+          "type": "string"
+        },
+        "text": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "field",
+        "inside",
+        "text"
+      ]
+    },
+    "ValueCount": {
+      "type": "object",
+      "properties": {
+        "value": {
+          "type": "string"
+        },
+        "count": {
+          "type": "integer",
+          "format": "uint",
+          "minimum": 0
+        }
+      },
+      "required": [
+        "value",
+        "count"
+      ]
+    }
+  }
+}

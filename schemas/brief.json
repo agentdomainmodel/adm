@@ -1,0 +1,330 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "BriefReport",
+  "type": "object",
+  "properties": {
+    "root": {
+      "type": "string"
+    },
+    "anchor": {
+      "$ref": "#/$defs/Anchor"
+    },
+    "root_shown": {
+      "description": "The root as shown in text (`~` for the home folder).",
+      "type": "string"
+    },
+    "declared_in": {
+      "type": "string"
+    },
+    "model_head": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "summary": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "syntax_error": {
+      "description": "A syntax error: there is no map (`spec/04` 1.3).",
+      "anyOf": [
+        {
+          "$ref": "#/$defs/Diagnostic"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "declaration_errors": {
+      "type": "integer",
+      "format": "uint",
+      "minimum": 0
+    },
+    "instance_data_skipped": {
+      "description": "Instance counts are left out because the declarations do not hold (`spec/03` 0).",
+      "type": "boolean"
+    },
+    "map": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/MapItem"
+      }
+    },
+    "policies": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/Piece"
+      }
+    },
+    "upstreams": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/BriefUpstream"
+      }
+    }
+  },
+  "required": [
+    "root",
+    "anchor",
+    "root_shown",
+    "declared_in",
+    "declaration_errors",
+    "instance_data_skipped",
+    "map",
+    "policies",
+    "upstreams"
+  ],
+  "$defs": {
+    "Anchor": {
+      "description": "How the model root was chosen (`spec/04` 1.5).",
+      "oneOf": [
+        {
+          "description": "`ADM_ROOT`.",
+          "type": "string",
+          "const": "adm_root"
+        },
+        {
+          "description": "Found upward from the working directory.",
+          "type": "string",
+          "const": "cwd"
+        },
+        {
+          "description": "Given by an embedding host.",
+          "type": "string",
+          "const": "explicit"
+        }
+      ]
+    },
+    "Diagnostic": {
+      "description": "One problem found in a declaration, a closed place or an instance.",
+      "type": "object",
+      "properties": {
+        "severity": {
+          "$ref": "#/$defs/Severity"
+        },
+        "code": {
+          "description": "Stable kebab-case code (see [`codes`]).",
+          "type": "string"
+        },
+        "file": {
+          "description": "File as shown to the user: relative to the model root, or the upstream location joined with the file.",
+          "type": "string"
+        },
+        "line": {
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 0
+        },
+        "col": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "format": "uint32",
+          "minimum": 0
+        },
+        "message": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "severity",
+        "code",
+        "file",
+        "line",
+        "message"
+      ]
+    },
+    "Severity": {
+      "description": "How bad a diagnostic is.",
+      "type": "string",
+      "enum": [
+        "error",
+        "warning"
+      ]
+    },
+    "MapItem": {
+      "type": "object",
+      "properties": {
+        "kind": {
+          "description": "`entity`, `service`, `use_entity` or `use_service`.",
+          "type": "string"
+        },
+        "head": {
+          "description": "The declaration head line as written (`entity Trip (여행)`).",
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "title": {
+          "type": "string"
+        },
+        "summary": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "medium": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "place": {
+          "description": "Instance place as shown in text (relative to the model root, or the upstream location).",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "path": {
+          "description": "Instance place resolved to an absolute path.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "count": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "format": "uint",
+          "minimum": 0
+        },
+        "upstream": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "skill": {
+          "description": "`SKILL.md` description of a Service.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "note": {
+          "description": "Why something could not be shown.",
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "kind",
+        "head",
+        "name",
+        "title"
+      ]
+    },
+    "Piece": {
+      "description": "A declaration piece as written, with its place.",
+      "type": "object",
+      "properties": {
+        "source": {
+          "type": "string"
+        },
+        "span": {
+          "$ref": "#/$defs/Span"
+        }
+      },
+      "required": [
+        "source",
+        "span"
+      ]
+    },
+    "Span": {
+      "description": "Source lines of a declaration piece.",
+      "type": "object",
+      "properties": {
+        "file": {
+          "type": "string"
+        },
+        "start_line": {
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 0
+        },
+        "end_line": {
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 0
+        }
+      },
+      "required": [
+        "file",
+        "start_line",
+        "end_line"
+      ]
+    },
+    "BriefUpstream": {
+      "type": "object",
+      "properties": {
+        "alias": {
+          "type": "string"
+        },
+        "head": {
+          "description": "The `upstream` line as written.",
+          "type": "string"
+        },
+        "location": {
+          "type": "string"
+        },
+        "path": {
+          "type": "string"
+        },
+        "model_head": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "summary": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "explore": {
+          "type": "string"
+        },
+        "policies": {
+          "description": "The upstream's model-wide policies: they apply here too (`spec/01` 6).",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Piece"
+          }
+        },
+        "declaration_errors": {
+          "type": "integer",
+          "format": "uint",
+          "minimum": 0
+        },
+        "error": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "alias",
+        "head",
+        "location",
+        "path",
+        "explore",
+        "policies",
+        "declaration_errors"
+      ]
+    }
+  }
+}

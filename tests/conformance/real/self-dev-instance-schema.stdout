@@ -1,0 +1,165 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "문서 세트",
+  "description": "한 흐름으로 함께 읽히는 agent-home 공식 문서 묶음. 원본과 판을 self-dev가 보관하고 코드베이스 docs/에는 사본으로 반영한다",
+  "type": "object",
+  "properties": {
+    "name": {
+      "type": "string",
+      "title": "이름",
+      "description": "세트를 부르는 짧은 이름. 코드베이스 docs/index.md 목차에 그대로 실린다."
+    },
+    "summary": {
+      "type": "string",
+      "title": "소개",
+      "description": "이 세트가 누구에게 어떤 관점으로 무엇을 다루는지 알리는 한 문장. 코드베이스 docs/index.md 목차에 그대로 실리므로 독자에게 쓰는 말로 적는다. 판마다 바뀌는 장·편 구성이나 다른 세트와 나누는 경계(판의 집필 전략이 정한다)는 적지 않는다."
+    },
+    "genre": {
+      "oneOf": [
+        {
+          "const": "tutorial",
+          "title": "튜토리얼",
+          "description": "따라 하며 배우게 이끄는 학습 문서"
+        },
+        {
+          "const": "how-to",
+          "title": "방법 안내",
+          "description": "정한 목표를 이루는 단계를 안내하는 문서"
+        },
+        {
+          "const": "reference",
+          "title": "레퍼런스",
+          "description": "찾아보는 정확한 기술. 담담하고 빠짐없이 적는다"
+        },
+        {
+          "const": "explanation",
+          "title": "해설",
+          "description": "까닭과 원리를 이해시키는 논술. 관점과 논증을 편다"
+        }
+      ],
+      "title": "문서 유형",
+      "description": "Diátaxis 분류로 본 이 세트의 유형. 독자의 필요와 기본 어조가 유형에서 정해진다."
+    },
+    "house_style": {
+      "type": "string",
+      "title": "하우스 스타일",
+      "description": "판을 넘어 세트에 머무는 표기 규칙. 문체, 인칭, 강조, 영문·코드 표기, 편 사이 상호 참조 방식, 용어 쓰기"
+    },
+    "manuscript": {
+      "type": "string",
+      "title": "원본 원고",
+      "description": "원본 원고 폴더. 폴더 안 index.md가 진입점이다. 이 세트의 부속 폴더 안 모델 루트 기준 상대 경로 adm_instances/DocSet/<id>/manuscript/로 적는다."
+    },
+    "publish_path": {
+      "type": "string",
+      "title": "사본 경로",
+      "description": "원고 사본이 놓이는 Codebase/agent-home 안 폴더. 저장소 기준 상대 경로이며 docs/ 바로 아래 폴더다."
+    },
+    "status": {
+      "oneOf": [
+        {
+          "const": "active",
+          "title": "활성",
+          "description": "쓰이는 세트. 사본과 docs/index.md 목차에 실린다."
+        },
+        {
+          "const": "retired",
+          "title": "폐기",
+          "description": "폐기된 세트. 원본과 판은 보관하고 사본에서는 내린다."
+        }
+      ],
+      "title": "상태",
+      "description": "세트가 지금 공식 문서로 쓰이는지"
+    },
+    "Edition": {
+      "type": "object",
+      "propertyNames": {
+        "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
+      },
+      "additionalProperties": {
+        "type": "object",
+        "properties": {
+          "published_on": {
+            "type": "string",
+            "pattern": "^//d{4}-//d{2}-//d{2}(T//d{2}://d{2}(://d{2}(//.//d{1,9})?)?(Z|[+-]//d{2}://d{2})?)?$",
+            "title": "발행일",
+            "description": "이 판을 원본으로 올린 날"
+          },
+          "thesis": {
+            "type": "string",
+            "title": "중심 논지",
+            "description": "이 판이 독자를 어떤 물음에서 출발해 어떤 결론에 이르게 하는가"
+          },
+          "structure": {
+            "type": "string",
+            "title": "구성 원리",
+            "description": "장·편을 잇는 순서 원리와 장마다 다음 장에 넘기는 것"
+          },
+          "voice": {
+            "type": "string",
+            "title": "목소리와 톤",
+            "description": "판 전체에 한결같은 목소리와 자리에 따라 조절하는 톤. /"이렇다 / 이렇지 않다/" 쌍으로 적는다."
+          },
+          "principles": {
+            "type": "string",
+            "title": "집필 원칙",
+            "description": "이 판의 원고가 지키는 내용 구성 원칙(겹침과 빈틈, 순서, 응축, 층위 등)"
+          },
+          "exemplars": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "object",
+              "properties": {
+                "location": {
+                  "type": "string",
+                  "title": "위치",
+                  "description": "견본 대목. 원고 폴더 기준 경로#절 제목 꼴로 적는다."
+                },
+                "shows": {
+                  "type": "string",
+                  "title": "보여 주는 것",
+                  "description": "이 대목이 무엇의 견본인가"
+                }
+              },
+              "required": [
+                "location",
+                "shows"
+              ],
+              "additionalProperties": false
+            },
+            "title": "견본",
+            "description": "이 판의 목소리와 톤을 대표해 새로 쓸 글의 결을 맞추는 대목"
+          },
+          "archive": {
+            "type": "string",
+            "title": "보관 원고",
+            "description": "지난 판의 원고를 통째로 얼려 둔 폴더. 이 판의 부속 폴더 안 모델 루트 기준 상대 경로 adm_instances/DocSet/<id>/Edition/<판 번호>/로 적는다. 현행 판의 원고는 적지 않는다(현행 판은 manuscript 원본이 곧 원고다)."
+          }
+        },
+        "required": [
+          "published_on",
+          "thesis",
+          "structure",
+          "voice",
+          "principles"
+        ],
+        "additionalProperties": false,
+        "title": "판",
+        "description": "세트 전체를 한 집필 전략 아래 통째로 엮은 한 판"
+      },
+      "title": "판",
+      "description": "세트 전체를 한 집필 전략 아래 통째로 엮은 한 판"
+    }
+  },
+  "required": [
+    "name",
+    "summary",
+    "genre",
+    "house_style",
+    "manuscript",
+    "publish_path",
+    "status"
+  ],
+  "additionalProperties": false
+}

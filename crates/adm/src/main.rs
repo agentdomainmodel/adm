@@ -8,6 +8,8 @@ use std::io::Write;
 use std::path::PathBuf;
 use std::process::ExitCode;
 
+mod serve;
+
 #[derive(Parser)]
 #[command(name = "adm", version = adm_core::VERSION, about = "Agent domain model engine", disable_help_subcommand = true)]
 struct Cli {
@@ -142,8 +144,13 @@ enum Cmd {
         #[arg(long)]
         json: bool,
     },
+    /// Serve JSON-RPC 2.0 over standard input and output (Content-Length framing) for host programs
+    Serve,
     /// Print the standard model data (IR) as JSON
     Ir {
+        /// Print the JSON Schema of one Entity's canonical form instead
+        #[arg(long, value_name = "ENTITY")]
+        instance_schema: Option<String>,
         #[arg(long)]
         json: bool,
     },
@@ -291,6 +298,12 @@ fn run(cmd: &Cmd, ctx: &Context) -> Result<Outcome, CmdError> {
             let r = command::transfer::import(ctx, entity, &input, &label, *dry_run)?;
             Ok(outcome(&r, render::import(&r), r.failed()))
         }
+        Cmd::Serve => Err(CmdError::cannot_run("invalid-argument", "serve runs on its own")),
+        Cmd::Ir { instance_schema: Some(entity), .. } => {
+            let v = command::ir::instance_schema(ctx, entity)?;
+            let text = serde_json::to_string_pretty(&v).unwrap_or_default() + "\n";
+            Ok(Outcome { text, json: v, exit: 0, own_header: true })
+        }
         Cmd::Ir { .. } => {
             let r = command::ir::run(ctx)?;
             let text = serde_json::to_string_pretty(&r).unwrap_or_default() + "\n";
@@ -303,7 +316,7 @@ fn run(cmd: &Cmd, ctx: &Context) -> Result<Outcome, CmdError> {
 
 fn json_flag(cmd: &Cmd) -> bool {
     match cmd {
-        Cmd::Export { .. } => false,
+        Cmd::Export { .. } | Cmd::Serve => false,
         Cmd::Brief { json }
         | Cmd::Model { json, .. }
         | Cmd::Op { json, .. }
@@ -312,12 +325,15 @@ fn json_flag(cmd: &Cmd) -> bool {
         | Cmd::Search { json, .. }
         | Cmd::Impact { json, .. }
         | Cmd::Import { json, .. }
-        | Cmd::Ir { json } => *json,
+        | Cmd::Ir { json, .. } => *json,
     }
 }
 
 fn main() -> ExitCode {
     let cli = Cli::parse();
+    if let Cmd::Serve = cli.command {
+        return ExitCode::from(serve::serve(std::env::var_os("HOME").map(PathBuf::from)));
+    }
     let json = json_flag(&cli.command);
     let mut stdout = std::io::stdout().lock();
     let home = std::env::var_os("HOME").map(PathBuf::from);

@@ -13,6 +13,7 @@ pub mod model;
 pub mod query;
 pub mod render;
 pub mod run;
+pub mod schema;
 pub mod syntax;
 pub mod value;
 

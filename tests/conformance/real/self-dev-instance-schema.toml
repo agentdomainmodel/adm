@@ -1,0 +1,4 @@
+# Real fixture (M7): adm ir --instance-schema DocSet
+args = ["ir", "--instance-schema", "DocSet"]
+fs.base = "."
+fs.cwd = "self-dev"

@@ -1,0 +1,240 @@
+//! `adm serve`: stdio JSON-RPC 2.0 with LSP framing for hosts in other languages (`spec/05` 1).
+//!
+//! Each request opens its model root afresh: the one-level `stat` comparison keeps every answer
+//! current without a watcher (`spec/03` 1.3). `watch`·`unwatch` are not offered in this version (`D100`).
+
+use adm_core::command::{self, Anchor, CmdError, Context};
+use serde_json::{Value, json};
+use std::io::{BufRead, Write};
+use std::path::PathBuf;
+
+/// Version of the request/response protocol.
+pub const PROTOCOL_VERSION: &str = "1.0";
+
+const METHODS: &[&str] = &["brief", "model", "read", "search", "check", "impact", "export", "import", "op", "ir"];
+
+/// Read one `Content-Length` framed message. `None` at the end of input.
+fn read_message(r: &mut impl BufRead) -> Result<Option<String>, String> {
+    let mut length: Option<usize> = None;
+    let mut saw_header = false;
+    loop {
+        let mut line = String::new();
+        let n = r.read_line(&mut line).map_err(|e| e.to_string())?;
+        if n == 0 {
+            return if saw_header { Err("input ended inside a message header".into()) } else { Ok(None) };
+        }
+        let line = line.trim_end_matches(['\r', '\n']);
+        if line.is_empty() {
+            if !saw_header {
+                continue;
+            }
+            break;
+        }
+        saw_header = true;
+        if let Some((k, v)) = line.split_once(':')
+            && k.trim().eq_ignore_ascii_case("content-length")
+        {
+            length = Some(v.trim().parse().map_err(|_| format!("bad Content-Length `{}`", v.trim()))?);
+        }
+    }
+    let len = length.ok_or("a message needs a Content-Length header")?;
+    let mut buf = vec![0u8; len];
+    r.read_exact(&mut buf).map_err(|e| e.to_string())?;
+    String::from_utf8(buf).map(Some).map_err(|_| "the message body is not UTF-8".into())
+}
+
+fn send(w: &mut impl Write, v: &Value) {
+    let body = v.to_string();
+    let _ = write!(w, "Content-Length: {}\r\n\r\n{body}", body.len());
+    let _ = w.flush();
+}
+
+fn error(id: &Value, code: i64, message: &str, data: Option<Value>) -> Value {
+    let mut e = json!({ "code": code, "message": message });
+    if let Some(d) = data {
+        e["data"] = d;
+    }
+    json!({ "jsonrpc": "2.0", "id": id, "error": e })
+}
+
+/// Serve until standard input closes or `shutdown`.
+pub fn serve(home: Option<PathBuf>) -> u8 {
+    let stdin = std::io::stdin();
+    let mut reader = stdin.lock();
+    let stdout = std::io::stdout();
+    let mut out = stdout.lock();
+    loop {
+        let body = match read_message(&mut reader) {
+            Ok(Some(b)) => b,
+            Ok(None) => return 0,
+            Err(e) => {
+                send(&mut out, &error(&Value::Null, -32700, &e, None));
+                return 1;
+            }
+        };
+        let msg: Value = match serde_json::from_str(&body) {
+            Ok(v) => v,
+            Err(e) => {
+                send(&mut out, &error(&Value::Null, -32700, &format!("parse error: {e}"), None));
+                continue;
+            }
+        };
+        let id = msg.get("id").cloned();
+        let method = msg.get("method").and_then(Value::as_str).unwrap_or_default().to_string();
+        let params = msg.get("params").cloned().unwrap_or(Value::Null);
+        let reply = match method.as_str() {
+            "initialize" => Ok(json!({
+                "protocol_version": PROTOCOL_VERSION,
+                "ir_version": adm_core::model::ir::IR_VERSION,
+                "adm_version": adm_core::VERSION,
+                "methods": METHODS,
+                "watch": false,
+            })),
+            "shutdown" => {
+                if let Some(id) = &id {
+                    send(&mut out, &json!({ "jsonrpc": "2.0", "id": id, "result": Value::Null }));
+                }
+                return 0;
+            }
+            "exit" => return 0,
+            "watch" | "unwatch" => Err((-32601, format!("method not found: {method} is not available in this version"), None)),
+            m if METHODS.contains(&m) => call(m, &params, home.clone()).map_err(|e| {
+                let data = json!({ "code": e.code, "message": e.message });
+                let code = if e.code == "invalid-params" { -32602 } else { -32000 };
+                (code, e.message, Some(data))
+            }),
+            other => Err((-32601, format!("method not found: {other}"), None)),
+        };
+        let Some(id) = id else { continue }; // a notification gets no answer
+        match reply {
+            Ok(result) => send(&mut out, &json!({ "jsonrpc": "2.0", "id": id, "result": result })),
+            Err((code, message, data)) => send(&mut out, &error(&id, code, &message, data)),
+        }
+    }
+}
+
+fn bad(msg: impl Into<String>) -> CmdError {
+    CmdError::cannot_run("invalid-params", msg)
+}
+
+fn s(p: &Value, k: &str) -> Option<String> {
+    p.get(k).and_then(Value::as_str).map(str::to_string)
+}
+
+fn b(p: &Value, k: &str) -> bool {
+    p.get(k).and_then(Value::as_bool).unwrap_or(false)
+}
+
+fn n(p: &Value, k: &str) -> Option<usize> {
+    p.get(k).and_then(Value::as_u64).map(|v| v as usize)
+}
+
+fn strings(p: &Value, k: &str) -> Vec<String> {
+    match p.get(k) {
+        Some(Value::Array(a)) => a.iter().filter_map(|v| v.as_str().map(str::to_string)).collect(),
+        Some(Value::String(one)) => vec![one.clone()],
+        _ => vec![],
+    }
+}
+
+fn to_value<T: serde::Serialize>(r: &T) -> Result<Value, CmdError> {
+    serde_json::to_value(r).map_err(|e| CmdError::failed("internal", e.to_string()))
+}
+
+/// One command method: the same report as the CLI's `--json` (`spec/04` 4).
+fn call(method: &str, p: &Value, home: Option<PathBuf>) -> Result<Value, CmdError> {
+    let root = s(p, "root").ok_or_else(|| bad("every method takes `root`: the model root"))?;
+    let cwd = std::env::current_dir().map_err(|e| CmdError::cannot_run("io-error", e.to_string()))?;
+    let root = adm_core::layout::clean(&cwd.join(adm_core::layout::expand_home(&root, home.as_deref())));
+    if !root.join(".adm").is_dir() {
+        return Err(CmdError::cannot_run("no-model-root", format!("no model root at {}", root.display())));
+    }
+    let ctx = Context::new(root.clone(), Anchor::Explicit, home);
+    let rel = |f: &str| if std::path::Path::new(f).is_absolute() { PathBuf::from(f) } else { root.join(f) };
+    match method {
+        "brief" => to_value(&command::brief::run(&ctx)?),
+        "model" => to_value(&command::modelview::run(&ctx, s(p, "target").as_deref())?),
+        "read" => {
+            let depth = match p.get("depth") {
+                None | Some(Value::Null) => command::read::Depth::N(1),
+                Some(Value::String(x)) if x == "all" => command::read::Depth::All,
+                Some(v) => command::read::Depth::N(v.as_u64().ok_or_else(|| bad("`depth` is a number or \"all\""))? as u32),
+            };
+            let args = command::read::ReadArgs {
+                address: s(p, "address").ok_or_else(|| bad("read takes `address`"))?,
+                inside: s(p, "inside"),
+                depth,
+                offset: n(p, "offset").unwrap_or(0),
+                limit: n(p, "limit"),
+                all: b(p, "all"),
+            };
+            to_value(&command::read::run(&ctx, &args)?)
+        }
+        "search" => {
+            let sort = match s(p, "sort") {
+                Some(x) => Some(x.parse().map_err(bad)?),
+                None => None,
+            };
+            let args = command::search::SearchArgs {
+                entities: strings(p, "entities"),
+                wheres: strings(p, "where"),
+                spec: s(p, "spec"),
+                pattern: s(p, "pattern"),
+                case_sensitive: b(p, "case_sensitive"),
+                field: s(p, "field"),
+                ref_to: s(p, "ref_to"),
+                related_to: s(p, "related_to"),
+                values: s(p, "values"),
+                count: b(p, "count"),
+                sort,
+                offset: n(p, "offset").unwrap_or(0),
+                limit: n(p, "limit"),
+                all: b(p, "all"),
+            };
+            to_value(&command::search::run(&ctx, &args)?)
+        }
+        "check" => {
+            let args = command::check::CheckArgs { target: s(p, "address"), check_external: b(p, "check_external"), all: b(p, "all") };
+            to_value(&command::check::run(&ctx, &args)?)
+        }
+        "impact" => to_value(&command::impact::run(&ctx, &s(p, "target").ok_or_else(|| bad("impact takes `target`"))?, b(p, "all"))?),
+        "export" => {
+            let entity = s(p, "entity").ok_or_else(|| bad("export takes `entity`"))?;
+            let (text, count) = command::transfer::export(&ctx, &entity)?;
+            match s(p, "out") {
+                Some(out) => {
+                    let path = rel(&out);
+                    std::fs::write(&path, &text).map_err(|e| CmdError::failed("io-error", format!("{}: {e}", path.display())))?;
+                    Ok(json!({ "root": root, "anchor": "explicit", "out": path, "count": count }))
+                }
+                None => {
+                    let items: Vec<Value> = text.lines().filter_map(|l| serde_json::from_str(l).ok()).collect();
+                    Ok(Value::Array(items))
+                }
+            }
+        }
+        "import" => {
+            let entity = s(p, "entity").ok_or_else(|| bad("import takes `entity`"))?;
+            let (input, label) = match (p.get("instances"), s(p, "file")) {
+                (Some(Value::Array(items)), _) => {
+                    (items.iter().map(Value::to_string).collect::<Vec<_>>().join("\n"), "instances".to_string())
+                }
+                (_, Some(f)) => {
+                    let path = rel(&f);
+                    (std::fs::read_to_string(&path).map_err(|e| CmdError::cannot_run("io-error", format!("{}: {e}", path.display())))?, f)
+                }
+                _ => return Err(bad("import takes `instances` (an array of canonical objects with \"id\") or `file`")),
+            };
+            to_value(&command::transfer::import(&ctx, &entity, &input, &label, b(p, "dry_run"))?)
+        }
+        "op" => {
+            let target = s(p, "target").ok_or_else(|| bad("op takes `target`: <Entity>.<op>"))?;
+            to_value(&command::op::run(&ctx, &target, &strings(p, "args"), true)?)
+        }
+        "ir" => match s(p, "instance_schema") {
+            Some(e) => command::ir::instance_schema(&ctx, &e),
+            None => to_value(&command::ir::run(&ctx)?),
+        },
+        _ => Err(bad(format!("unknown method {method}"))),
+    }
+}

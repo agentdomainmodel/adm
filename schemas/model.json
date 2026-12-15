@@ -1,0 +1,423 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "ModelReport",
+  "type": "object",
+  "properties": {
+    "root": {
+      "type": "string"
+    },
+    "anchor": {
+      "$ref": "#/$defs/Anchor"
+    },
+    "target": {
+      "type": "string"
+    },
+    "kind": {
+      "description": "`entity`, `policy`, `service`, `upstream`, `redirect` or `none`.",
+      "type": "string"
+    },
+    "head": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "declared_at": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "summary": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "notes": {
+      "description": "Computed `→` lines shown under the head.",
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "declaration": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/DeclPart"
+      }
+    },
+    "applied_policies": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/AppliedPolicy"
+      }
+    },
+    "outgoing": {
+      "type": [
+        "array",
+        "null"
+      ],
+      "items": {
+        "$ref": "#/$defs/OutRef"
+      }
+    },
+    "incoming": {
+      "type": [
+        "array",
+        "null"
+      ],
+      "items": {
+        "$ref": "#/$defs/InRef"
+      }
+    },
+    "methods": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/MethodSkill"
+      }
+    },
+    "repository": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/RepoView"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "template": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/TemplateView"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "after": {
+      "description": "Lines after the declaration (a Policy's scope, a Service's `SKILL.md`).",
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "map": {
+      "description": "`adm model <alias>.`: the upstream's latent map.",
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/LatentItem"
+      }
+    }
+  },
+  "required": [
+    "root",
+    "anchor",
+    "target",
+    "kind",
+    "notes",
+    "declaration",
+    "applied_policies",
+    "methods",
+    "after",
+    "map"
+  ],
+  "$defs": {
+    "Anchor": {
+      "description": "How the model root was chosen (`spec/04` 1.5).",
+      "oneOf": [
+        {
+          "description": "`ADM_ROOT`.",
+          "type": "string",
+          "const": "adm_root"
+        },
+        {
+          "description": "Found upward from the working directory.",
+          "type": "string",
+          "const": "cwd"
+        },
+        {
+          "description": "Given by an embedding host.",
+          "type": "string",
+          "const": "explicit"
+        }
+      ]
+    },
+    "DeclPart": {
+      "type": "object",
+      "properties": {
+        "label": {
+          "description": "`None` for the own declaration, `upstream <alias>` or `added here` for a used upstream Entity.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "source": {
+          "type": "string"
+        },
+        "span": {
+          "$ref": "#/$defs/Span"
+        }
+      },
+      "required": [
+        "source",
+        "span"
+      ]
+    },
+    "Span": {
+      "description": "Source lines of a declaration piece.",
+      "type": "object",
+      "properties": {
+        "file": {
+          "type": "string"
+        },
+        "start_line": {
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 0
+        },
+        "end_line": {
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 0
+        }
+      },
+      "required": [
+        "file",
+        "start_line",
+        "end_line"
+      ]
+    },
+    "AppliedPolicy": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "description": "As written in `use`.",
+          "type": "string"
+        },
+        "source": {
+          "type": "string"
+        },
+        "span": {
+          "$ref": "#/$defs/Span"
+        }
+      },
+      "required": [
+        "name",
+        "source",
+        "span"
+      ]
+    },
+    "OutRef": {
+      "type": "object",
+      "properties": {
+        "field": {
+          "type": "string"
+        },
+        "target": {
+          "description": "The target as seen from this model (`Trip`, `home.Email`).",
+          "type": "string"
+        },
+        "title": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "summary": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "resolved": {
+          "description": "Not resolved: an upstream of an upstream (`spec/01` 6).",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "field",
+        "target",
+        "resolved"
+      ]
+    },
+    "InRef": {
+      "type": "object",
+      "properties": {
+        "entity": {
+          "type": "string"
+        },
+        "field": {
+          "type": "string"
+        },
+        "title": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "entity",
+        "field",
+        "title"
+      ]
+    },
+    "MethodSkill": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "skill_md": {
+          "type": "string"
+        },
+        "description": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "name",
+        "skill_md"
+      ]
+    },
+    "RepoView": {
+      "type": "object",
+      "properties": {
+        "medium": {
+          "type": "string"
+        },
+        "place": {
+          "description": "`path omitted → adm_instances/Trip/<id>.yaml` or `path docs/decisions → docs/decisions/<id>.md`.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "path": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "count": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "format": "uint",
+          "minimum": 0
+        },
+        "notes": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "ops": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/OpView"
+          }
+        }
+      },
+      "required": [
+        "medium",
+        "notes",
+        "ops"
+      ]
+    },
+    "OpView": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "call": {
+          "description": "How to call it: `adm read Mail/<id>`, `adm op Mail.search [args…]`, or `performed by the agent`.",
+          "type": "string"
+        },
+        "runs_in": {
+          "description": "Where its `run` runs: `the model root` or `upstream root <location>`.",
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "name",
+        "call"
+      ]
+    },
+    "TemplateView": {
+      "type": "object",
+      "properties": {
+        "language": {
+          "type": "string"
+        },
+        "text": {
+          "type": "string"
+        },
+        "note": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "language",
+        "text"
+      ]
+    },
+    "LatentItem": {
+      "type": "object",
+      "properties": {
+        "head": {
+          "description": "The head line in the upstream (`entity Email (메일)`).",
+          "type": "string"
+        },
+        "kind": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "summary": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "medium": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "count": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "format": "uint",
+          "minimum": 0
+        },
+        "status": {
+          "description": "`used here as home.Email`, `not used here`, or how to apply a shared Policy.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "head",
+        "kind",
+        "name",
+        "status"
+      ]
+    }
+  }
+}

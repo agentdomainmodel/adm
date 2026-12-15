@@ -1,0 +1,53 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "OpReport",
+  "type": "object",
+  "properties": {
+    "root": {
+      "type": "string"
+    },
+    "anchor": {
+      "$ref": "#/$defs/Anchor"
+    },
+    "exit_code": {
+      "type": "integer",
+      "format": "int32"
+    },
+    "stdout": {
+      "description": "Passed through as is: adm does not check its shape.",
+      "type": "string"
+    },
+    "stderr": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "root",
+    "anchor",
+    "exit_code",
+    "stdout",
+    "stderr"
+  ],
+  "$defs": {
+    "Anchor": {
+      "description": "How the model root was chosen (`spec/04` 1.5).",
+      "oneOf": [
+        {
+          "description": "`ADM_ROOT`.",
+          "type": "string",
+          "const": "adm_root"
+        },
+        {
+          "description": "Found upward from the working directory.",
+          "type": "string",
+          "const": "cwd"
+        },
+        {
+          "description": "Given by an embedding host.",
+          "type": "string",
+          "const": "explicit"
+        }
+      ]
+    }
+  }
+}

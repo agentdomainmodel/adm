@@ -1,0 +1,255 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "CheckReport",
+  "type": "object",
+  "properties": {
+    "root": {
+      "type": "string"
+    },
+    "anchor": {
+      "$ref": "#/$defs/Anchor"
+    },
+    "target": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "diagnostics": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/Diagnostic"
+      }
+    },
+    "errors": {
+      "type": "integer",
+      "format": "uint",
+      "minimum": 0
+    },
+    "warnings": {
+      "type": "integer",
+      "format": "uint",
+      "minimum": 0
+    },
+    "notes": {
+      "description": "Computed notes (`→ …` lines), such as skipped layers.",
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "instance": {
+      "description": "The single-instance part: Invariants and References (`spec/04` 2.5).",
+      "anyOf": [
+        {
+          "$ref": "#/$defs/InstanceCheck"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    }
+  },
+  "required": [
+    "root",
+    "anchor",
+    "diagnostics",
+    "errors",
+    "warnings",
+    "notes"
+  ],
+  "$defs": {
+    "Anchor": {
+      "description": "How the model root was chosen (`spec/04` 1.5).",
+      "oneOf": [
+        {
+          "description": "`ADM_ROOT`.",
+          "type": "string",
+          "const": "adm_root"
+        },
+        {
+          "description": "Found upward from the working directory.",
+          "type": "string",
+          "const": "cwd"
+        },
+        {
+          "description": "Given by an embedding host.",
+          "type": "string",
+          "const": "explicit"
+        }
+      ]
+    },
+    "Diagnostic": {
+      "description": "One problem found in a declaration, a closed place or an instance.",
+      "type": "object",
+      "properties": {
+        "severity": {
+          "$ref": "#/$defs/Severity"
+        },
+        "code": {
+          "description": "Stable kebab-case code (see [`codes`]).",
+          "type": "string"
+        },
+        "file": {
+          "description": "File as shown to the user: relative to the model root, or the upstream location joined with the file.",
+          "type": "string"
+        },
+        "line": {
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 0
+        },
+        "col": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "format": "uint32",
+          "minimum": 0
+        },
+        "message": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "severity",
+        "code",
+        "file",
+        "line",
+        "message"
+      ]
+    },
+    "Severity": {
+      "description": "How bad a diagnostic is.",
+      "type": "string",
+      "enum": [
+        "error",
+        "warning"
+      ]
+    },
+    "InstanceCheck": {
+      "type": "object",
+      "properties": {
+        "address": {
+          "type": "string"
+        },
+        "entity": {
+          "type": "string"
+        },
+        "title": {
+          "type": "string"
+        },
+        "location": {
+          "type": "string"
+        },
+        "invariants": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Source"
+          }
+        },
+        "outgoing": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/RefLine"
+          }
+        },
+        "incoming": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/RefLine"
+          }
+        },
+        "notes": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "address",
+        "entity",
+        "title",
+        "location",
+        "invariants",
+        "outgoing",
+        "incoming",
+        "notes"
+      ]
+    },
+    "Source": {
+      "description": "A declaration piece shown as written.",
+      "type": "object",
+      "properties": {
+        "source": {
+          "type": "string"
+        },
+        "span": {
+          "$ref": "#/$defs/Span"
+        }
+      },
+      "required": [
+        "source",
+        "span"
+      ]
+    },
+    "Span": {
+      "description": "Source lines of a declaration piece.",
+      "type": "object",
+      "properties": {
+        "file": {
+          "type": "string"
+        },
+        "start_line": {
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 0
+        },
+        "end_line": {
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 0
+        }
+      },
+      "required": [
+        "file",
+        "start_line",
+        "end_line"
+      ]
+    },
+    "RefLine": {
+      "description": "One reference into or out of the checked instance.",
+      "type": "object",
+      "properties": {
+        "address": {
+          "description": "The other instance's address.",
+          "type": "string"
+        },
+        "field": {
+          "description": "Field path of the `ref` (`trip`, `Day.stay`).",
+          "type": "string"
+        },
+        "inside": {
+          "description": "Place inside the instance holding the `ref` (`Day/day-1`), empty for root fields.",
+          "type": "string"
+        },
+        "location": {
+          "description": "Where to read it: a file (`file` or `file:line`), or what is known about it.",
+          "type": "string"
+        },
+        "status": {
+          "description": "`found`, `missing`, `external`, `unavailable` or `unchecked`.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "address",
+        "field",
+        "inside",
+        "location",
+        "status"
+      ]
+    }
+  }
+}

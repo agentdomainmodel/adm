@@ -1,0 +1,117 @@
+//! `adm serve` as a host drives it (`spec/05` 1): Content-Length framing, several model roots in one
+//! process, answers current without a watcher, results equal to the CLI's `--json`, JSON-RPC errors.
+
+use serde_json::{Value, json};
+use std::io::{BufRead, BufReader, Read, Write};
+use std::path::{Path, PathBuf};
+use std::process::{Child, ChildStdin, ChildStdout, Command, Stdio};
+
+struct Host {
+    child: Child,
+    input: ChildStdin,
+    output: BufReader<ChildStdout>,
+    next: u64,
+}
+
+impl Host {
+    fn start() -> Host {
+        let mut child =
+            Command::new(env!("CARGO_BIN_EXE_adm")).arg("serve").stdin(Stdio::piped()).stdout(Stdio::piped()).spawn().expect("spawn");
+        let input = child.stdin.take().expect("stdin");
+        let output = BufReader::new(child.stdout.take().expect("stdout"));
+        Host { child, input, output, next: 1 }
+    }
+
+    fn call(&mut self, method: &str, params: Value) -> Value {
+        let id = self.next;
+        self.next += 1;
+        let body = json!({ "jsonrpc": "2.0", "id": id, "method": method, "params": params }).to_string();
+        write!(self.input, "Content-Length: {}\r\n\r\n{body}", body.len()).expect("write");
+        self.input.flush().expect("flush");
+        let mut len = 0usize;
+        loop {
+            let mut line = String::new();
+            self.output.read_line(&mut line).expect("header");
+            let line = line.trim_end();
+            if line.is_empty() {
+                break;
+            }
+            if let Some(v) = line.strip_prefix("Content-Length: ") {
+                len = v.parse().expect("length");
+            }
+        }
+        let mut buf = vec![0u8; len];
+        self.output.read_exact(&mut buf).expect("body");
+        let v: Value = serde_json::from_slice(&buf).expect("json");
+        assert_eq!(v["id"], json!(id));
+        v
+    }
+}
+
+fn model(dir: &Path, name: &str, text: &str) -> PathBuf {
+    let root = dir.join(name);
+    std::fs::create_dir_all(root.join(".adm")).expect("dir");
+    std::fs::create_dir_all(root.join("adm_instances/Note")).expect("dir");
+    std::fs::write(root.join(".adm/model.adm"), format!("model {name} (모델) {{\n  summary s\n}}\n\nentity Note (메모) {{\n  summary s\n  identity i\n  repository yaml\n  text (글) text\n}}\n")).expect("model");
+    std::fs::write(root.join("adm_instances/Note/a.yaml"), format!("text: {text}\n")).expect("note");
+    root
+}
+
+fn cli_json(root: &Path, args: &[&str]) -> Value {
+    let out = Command::new(env!("CARGO_BIN_EXE_adm")).args(args).arg("--json").env("ADM_ROOT", root).output().expect("cli");
+    serde_json::from_slice(&out.stdout).expect("json")
+}
+
+fn without_anchor(mut v: Value) -> Value {
+    if let Some(o) = v.as_object_mut() {
+        o.remove("anchor");
+        o.remove("root_shown");
+    }
+    v
+}
+
+#[test]
+fn a_host_session() {
+    let dir = std::env::temp_dir().join(format!("adm-serve-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    let one = model(&dir, "one", "첫째 모델");
+    let two = model(&dir, "two", "둘째 모델");
+    let mut h = Host::start();
+    let init = h.call("initialize", json!({ "protocol_version": "1.0" }));
+    assert_eq!(init["result"]["protocol_version"], "1.0");
+    assert_eq!(init["result"]["watch"], false);
+    // Two model roots in one process.
+    let r1 = h.call("read", json!({ "root": one, "address": "Note/a" }));
+    let r2 = h.call("read", json!({ "root": two, "address": "Note/a" }));
+    assert_eq!(r1["result"]["data"]["text"], "첫째 모델");
+    assert_eq!(r2["result"]["data"]["text"], "둘째 모델");
+    assert_eq!(r1["result"]["anchor"], "explicit");
+    // Writes between requests show up without a watcher.
+    std::fs::write(one.join("adm_instances/Note/b.yaml"), "text: 새 메모\n").expect("write");
+    let found = h.call("search", json!({ "root": one, "pattern": "새 메모" }));
+    assert_eq!(found["result"]["total"], 1);
+    // The same data as the CLI's --json.
+    for (method, args) in [("brief", vec!["brief"]), ("check", vec!["check"]), ("ir", vec!["ir"])] {
+        let served = h.call(method, json!({ "root": two }));
+        assert_eq!(without_anchor(served["result"].clone()), without_anchor(cli_json(&two, &args)), "{method}");
+    }
+    // Errors: JSON-RPC error objects with the --json error in `data`; watch is not offered.
+    let missing = h.call("read", json!({ "root": one, "address": "Note/zzz" }));
+    assert_eq!(missing["error"]["data"]["code"], "not-found");
+    let no_root = h.call("brief", json!({ "root": dir.join("nowhere") }));
+    assert_eq!(no_root["error"]["data"]["code"], "no-model-root");
+    let params = h.call("read", json!({ "root": one }));
+    assert_eq!(params["error"]["code"], -32602);
+    let watch = h.call("watch", json!({ "root": one }));
+    assert_eq!(watch["error"]["code"], -32601);
+    // Export and import through the protocol.
+    let exported = h.call("export", json!({ "root": one, "entity": "Note" }));
+    assert_eq!(exported["result"].as_array().map(Vec::len), Some(2));
+    let imported = h.call("import", json!({ "root": two, "entity": "Note", "instances": [{ "id": "c", "text": "들인 메모" }] }));
+    assert_eq!(imported["result"]["imported"], 1);
+    // Closing standard input ends the process.
+    drop(h.input);
+    let status = h.child.wait().expect("wait");
+    assert!(status.success());
+    let _ = std::fs::remove_dir_all(dir);
+}

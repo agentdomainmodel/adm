@@ -1,0 +1,74 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "숙소 예약",
+  "description": "숙소와 실제로 맺은 약속 하나",
+  "type": "object",
+  "properties": {
+    "trip": {
+      "type": "string",
+      "pattern": "^(Trip)/.+$",
+      "title": "여행"
+    },
+    "amount": {
+      "type": "string",
+      "title": "금액",
+      "description": "예약 시 치르기로 한 총액(세금·봉사료 포함). 숙소 확인 메일 기준으로 /"120,000원/"처럼 통화와 금액을 함께 적는다. 지금 객실 시세는 적지 않는다."
+    },
+    "status": {
+      "oneOf": [
+        {
+          "const": "confirmed",
+          "title": "확정"
+        },
+        {
+          "const": "cancelled",
+          "title": "취소",
+          "description": "사용자나 숙소가 예약을 취소했다. 일정을 바꿔 다시 잡으면 새 예약이다."
+        }
+      ],
+      "title": "상태"
+    },
+    "payment": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "card": {
+              "type": "object",
+              "properties": {
+                "last4": {
+                  "type": "string",
+                  "title": "끝 네 자리"
+                }
+              },
+              "required": [
+                "last4"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "required": [
+            "card"
+          ],
+          "additionalProperties": false,
+          "title": "카드"
+        },
+        {
+          "const": "onsite",
+          "title": "현장"
+        }
+      ],
+      "title": "결제"
+    },
+    "confirmation": {
+      "type": "string",
+      "pattern": "^(home//.Email)/.+$",
+      "title": "확정 출처"
+    }
+  },
+  "required": [
+    "trip",
+    "status"
+  ],
+  "additionalProperties": false
+}

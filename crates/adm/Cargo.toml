@@ -17,6 +17,8 @@ serde = "1.0.230"
 serde_json = { version = "1.0.157", features = ["preserve_order"] }
 
 [dev-dependencies]
+jsonschema = "0.66.1"
+serde_json = "1.0.157"
 trycmd = "1.2.1"
 
 [lints]

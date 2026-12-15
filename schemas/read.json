@@ -1,0 +1,173 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "ReadReport",
+  "type": "object",
+  "properties": {
+    "root": {
+      "type": "string"
+    },
+    "anchor": {
+      "$ref": "#/$defs/Anchor"
+    },
+    "address": {
+      "type": "string"
+    },
+    "inside": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "entity": {
+      "type": "string"
+    },
+    "title": {
+      "type": "string"
+    },
+    "medium": {
+      "type": "string"
+    },
+    "source": {
+      "$ref": "#/$defs/Source"
+    },
+    "modified": {
+      "description": "File modification time (`yaml`·`markdown` only, `spec/02` 4.2), RFC 3339.",
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "depth": {
+      "$ref": "#/$defs/DepthInfo"
+    },
+    "data": {
+      "description": "Canonical form of the shown part, typed by the declaration."
+    },
+    "collapsed": {
+      "description": "Folded child instances by place (`Day/day-2`).",
+      "type": "object",
+      "additionalProperties": {
+        "$ref": "#/$defs/Collapsed"
+      }
+    },
+    "truncated": {
+      "description": "Truncation notes (`→ truncated …`).",
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "notes": {
+      "description": "Notes about the data (an external `get` output that does not fit the declaration).",
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    }
+  },
+  "required": [
+    "root",
+    "anchor",
+    "address",
+    "entity",
+    "title",
+    "medium",
+    "source",
+    "depth",
+    "data",
+    "collapsed",
+    "truncated"
+  ],
+  "$defs": {
+    "Anchor": {
+      "description": "How the model root was chosen (`spec/04` 1.5).",
+      "oneOf": [
+        {
+          "description": "`ADM_ROOT`.",
+          "type": "string",
+          "const": "adm_root"
+        },
+        {
+          "description": "Found upward from the working directory.",
+          "type": "string",
+          "const": "cwd"
+        },
+        {
+          "description": "Given by an embedding host.",
+          "type": "string",
+          "const": "explicit"
+        }
+      ]
+    },
+    "Source": {
+      "type": "object",
+      "properties": {
+        "file": {
+          "description": "Instance file (`yaml`·`markdown`) or `jsonl` file.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "line": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "format": "uint32",
+          "minimum": 0
+        },
+        "command": {
+          "description": "The `op get` command run for an external store.",
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      }
+    },
+    "DepthInfo": {
+      "type": "object",
+      "properties": {
+        "shown": {
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 0
+        },
+        "max": {
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 0
+        }
+      },
+      "required": [
+        "shown",
+        "max"
+      ]
+    },
+    "Collapsed": {
+      "type": "object",
+      "properties": {
+        "fields": {
+          "description": "Fields with a value in the folded instance.",
+          "type": "integer",
+          "format": "uint",
+          "minimum": 0
+        },
+        "children": {
+          "description": "Child instances by kind.",
+          "type": "object",
+          "additionalProperties": {
+            "type": "integer",
+            "format": "uint",
+            "minimum": 0
+          }
+        }
+      },
+      "required": [
+        "fields",
+        "children"
+      ]
+    }
+  }
+}

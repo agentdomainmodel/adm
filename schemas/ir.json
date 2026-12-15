@@ -1,0 +1,781 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "IrReport",
+  "type": "object",
+  "properties": {
+    "root": {
+      "type": "string"
+    },
+    "anchor": {
+      "$ref": "#/$defs/Anchor"
+    },
+    "declaration_errors": {
+      "description": "Layer-1 errors of the own model: the IR is best-effort when this is not zero (`spec/03` 0).",
+      "type": "integer",
+      "format": "uint",
+      "minimum": 0
+    },
+    "ir_version": {
+      "type": "string"
+    },
+    "model": {
+      "$ref": "#/$defs/IrModel"
+    },
+    "elements": {
+      "description": "Top-level elements in declared order.",
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/Element"
+      }
+    }
+  },
+  "required": [
+    "root",
+    "anchor",
+    "declaration_errors",
+    "ir_version",
+    "model",
+    "elements"
+  ],
+  "$defs": {
+    "Anchor": {
+      "description": "How the model root was chosen (`spec/04` 1.5).",
+      "oneOf": [
+        {
+          "description": "`ADM_ROOT`.",
+          "type": "string",
+          "const": "adm_root"
+        },
+        {
+          "description": "Found upward from the working directory.",
+          "type": "string",
+          "const": "cwd"
+        },
+        {
+          "description": "Given by an embedding host.",
+          "type": "string",
+          "const": "explicit"
+        }
+      ]
+    },
+    "IrModel": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "title": {
+          "type": "string"
+        },
+        "summary": {
+          "type": "string"
+        },
+        "span": {
+          "$ref": "#/$defs/Span"
+        },
+        "upstreams": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Upstream"
+          }
+        },
+        "policies": {
+          "description": "Model-wide policies (declared in the model block).",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Policy"
+          }
+        }
+      },
+      "required": [
+        "name",
+        "title",
+        "summary",
+        "span",
+        "upstreams",
+        "policies"
+      ]
+    },
+    "Span": {
+      "description": "Source lines of a declaration piece.",
+      "type": "object",
+      "properties": {
+        "file": {
+          "type": "string"
+        },
+        "start_line": {
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 0
+        },
+        "end_line": {
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 0
+        }
+      },
+      "required": [
+        "file",
+        "start_line",
+        "end_line"
+      ]
+    },
+    "Upstream": {
+      "type": "object",
+      "properties": {
+        "alias": {
+          "type": "string"
+        },
+        "location": {
+          "description": "Location as written.",
+          "type": "string"
+        },
+        "path": {
+          "description": "Resolved absolute model root.",
+          "type": "string"
+        },
+        "span": {
+          "$ref": "#/$defs/Span"
+        },
+        "model": {
+          "description": "The upstream model's identity and model-wide policies, when it could be read.",
+          "anyOf": [
+            {
+              "$ref": "#/$defs/UpstreamModel"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "error": {
+          "description": "Why the upstream could not be read.",
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "alias",
+        "location",
+        "path",
+        "span"
+      ]
+    },
+    "UpstreamModel": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "title": {
+          "type": "string"
+        },
+        "summary": {
+          "type": "string"
+        },
+        "span": {
+          "$ref": "#/$defs/Span"
+        },
+        "policies": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Policy"
+          }
+        },
+        "declaration_errors": {
+          "type": "integer",
+          "format": "uint",
+          "minimum": 0
+        }
+      },
+      "required": [
+        "name",
+        "title",
+        "summary",
+        "span",
+        "policies",
+        "declaration_errors"
+      ]
+    },
+    "Policy": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "title": {
+          "type": "string"
+        },
+        "summary": {
+          "type": "string"
+        },
+        "rule": {
+          "type": "string"
+        },
+        "rationale": {
+          "type": "string"
+        },
+        "scope": {
+          "$ref": "#/$defs/PolicyScope"
+        },
+        "span": {
+          "$ref": "#/$defs/Span"
+        },
+        "applied_to": {
+          "description": "For shared policies: the Entities that apply it (`use`), in declared order.",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "name",
+        "title",
+        "summary",
+        "rule",
+        "rationale",
+        "scope",
+        "span"
+      ]
+    },
+    "PolicyScope": {
+      "oneOf": [
+        {
+          "description": "In the model block: applies to the whole model.",
+          "type": "string",
+          "const": "model"
+        },
+        {
+          "description": "Inside an Entity (or a `use` block): applies to that Aggregate.",
+          "type": "string",
+          "const": "entity"
+        },
+        {
+          "description": "Top-level: applies to the Entities that `use` it.",
+          "type": "string",
+          "const": "shared"
+        }
+      ]
+    },
+    "Element": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "type": "string",
+              "const": "entity"
+            }
+          },
+          "$ref": "#/$defs/Entity",
+          "required": [
+            "kind"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "type": "string",
+              "const": "policy"
+            }
+          },
+          "$ref": "#/$defs/Policy",
+          "required": [
+            "kind"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "type": "string",
+              "const": "service"
+            }
+          },
+          "$ref": "#/$defs/Service",
+          "required": [
+            "kind"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "type": "string",
+              "const": "use"
+            }
+          },
+          "$ref": "#/$defs/UseElement",
+          "required": [
+            "kind"
+          ]
+        }
+      ]
+    },
+    "Repository": {
+      "type": "object",
+      "properties": {
+        "medium": {
+          "type": "string"
+        },
+        "path": {
+          "description": "`path` as written, if any.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "resolved_path": {
+          "description": "Resolved instance place relative to the model root (file media only).",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "body": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "id": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "ops": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Op"
+          }
+        },
+        "span": {
+          "$ref": "#/$defs/Span"
+        }
+      },
+      "required": [
+        "medium",
+        "ops",
+        "span"
+      ]
+    },
+    "Op": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "title": {
+          "type": "string"
+        },
+        "run": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "description": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "span": {
+          "$ref": "#/$defs/Span"
+        }
+      },
+      "required": [
+        "name",
+        "title",
+        "span"
+      ]
+    },
+    "Field": {
+      "type": "object",
+      "properties": {
+        "key": {
+          "type": "string"
+        },
+        "title": {
+          "type": "string"
+        },
+        "type": {
+          "description": "text, number, date, ref, choice or group.",
+          "type": "string"
+        },
+        "targets": {
+          "description": "`ref` targets as written.",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "many": {
+          "type": "boolean"
+        },
+        "required": {
+          "type": "boolean"
+        },
+        "description": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "fields": {
+          "description": "Sub-fields of a `group`.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Field"
+          }
+        },
+        "options": {
+          "description": "Options of a `choice`.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/ChoiceOption"
+          }
+        },
+        "span": {
+          "$ref": "#/$defs/Span"
+        }
+      },
+      "required": [
+        "key",
+        "title",
+        "type",
+        "many",
+        "required",
+        "span"
+      ]
+    },
+    "ChoiceOption": {
+      "type": "object",
+      "properties": {
+        "key": {
+          "type": "string"
+        },
+        "title": {
+          "type": "string"
+        },
+        "description": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "fields": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Field"
+          }
+        },
+        "span": {
+          "$ref": "#/$defs/Span"
+        }
+      },
+      "required": [
+        "key",
+        "title",
+        "span"
+      ]
+    },
+    "Spec": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "title": {
+          "type": "string"
+        },
+        "criteria": {
+          "type": "string"
+        },
+        "where": {
+          "type": [
+            "array",
+            "null"
+          ],
+          "items": {
+            "$ref": "#/$defs/Condition"
+          }
+        },
+        "span": {
+          "$ref": "#/$defs/Span"
+        }
+      },
+      "required": [
+        "name",
+        "title",
+        "criteria",
+        "span"
+      ]
+    },
+    "Condition": {
+      "type": "object",
+      "properties": {
+        "path": {
+          "type": "string"
+        },
+        "op": {
+          "type": "string"
+        },
+        "value": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "path",
+        "op"
+      ]
+    },
+    "Method": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "title": {
+          "type": "string"
+        },
+        "description": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "skill": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Skill"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "span": {
+          "$ref": "#/$defs/Span"
+        }
+      },
+      "required": [
+        "name",
+        "title",
+        "span"
+      ]
+    },
+    "Skill": {
+      "type": "object",
+      "properties": {
+        "path": {
+          "description": "Path as written (model-root relative).",
+          "type": "string"
+        },
+        "description": {
+          "description": "`SKILL.md` frontmatter description, if it could be read.",
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "path"
+      ]
+    },
+    "Entity": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "title": {
+          "type": "string"
+        },
+        "summary": {
+          "type": "string"
+        },
+        "identity": {
+          "type": "string"
+        },
+        "role": {
+          "description": "`root` for an Aggregate root, `child` for an Entity inside the boundary.",
+          "type": "string"
+        },
+        "span": {
+          "$ref": "#/$defs/Span"
+        },
+        "repository": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Repository"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "fields": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Field"
+          }
+        },
+        "invariants": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "uses": {
+          "description": "Shared policies applied with `use`, as written (`home.NoPlainSecret` for upstream).",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "policies": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Policy"
+          }
+        },
+        "specs": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Spec"
+          }
+        },
+        "methods": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Method"
+          }
+        },
+        "entities": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Entity"
+          }
+        }
+      },
+      "required": [
+        "name",
+        "title",
+        "summary",
+        "identity",
+        "role",
+        "span",
+        "fields",
+        "invariants",
+        "uses",
+        "policies",
+        "specs",
+        "methods",
+        "entities"
+      ]
+    },
+    "Service": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "title": {
+          "type": "string"
+        },
+        "skill": {
+          "$ref": "#/$defs/Skill"
+        },
+        "span": {
+          "$ref": "#/$defs/Span"
+        }
+      },
+      "required": [
+        "name",
+        "title",
+        "skill",
+        "span"
+      ]
+    },
+    "UseElement": {
+      "type": "object",
+      "properties": {
+        "target": {
+          "description": "As written: `<alias>.<element>`.",
+          "type": "string"
+        },
+        "alias": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "element": {
+          "description": "`entity`, `service`, or `unknown` when the upstream element could not be found.",
+          "type": "string"
+        },
+        "title": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "summary": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "span": {
+          "$ref": "#/$defs/Span"
+        },
+        "policies": {
+          "description": "What this model adds (only for Entities).",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Policy"
+          }
+        },
+        "uses": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "specs": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Spec"
+          }
+        },
+        "methods": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Method"
+          }
+        }
+      },
+      "required": [
+        "target",
+        "alias",
+        "name",
+        "element",
+        "span",
+        "policies",
+        "uses",
+        "specs",
+        "methods"
+      ]
+    }
+  }
+}

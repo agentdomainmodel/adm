@@ -1,0 +1,10 @@
+model m (모델) {
+  summary 작은 모델
+}
+
+entity Trip (여행) {
+  summary 여행 하나
+  identity 여행 하나
+  repository yaml
+  name (이름) text
+}
