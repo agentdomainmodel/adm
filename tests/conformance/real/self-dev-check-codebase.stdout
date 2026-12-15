@@ -1,0 +1,13 @@
+→ model root [CWD] (found from cwd)
+# Codebase/agent-home · Codebase (코드 저장소)
+→ op get: sh .adm/scripts/codebase-get.sh agent-home
+→ 0 errors, 0 warnings
+
+## Invariants
+→ no invariants declared
+
+## References
+outgoing
+→ none
+incoming
+→ none

@@ -1,0 +1,4 @@
+# Real fixture (M5): adm op Codebase.get adm
+args = ["op", "Codebase.get", "adm"]
+fs.base = "."
+fs.cwd = "self-dev"

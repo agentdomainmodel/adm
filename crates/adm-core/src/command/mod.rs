@@ -4,6 +4,7 @@ pub mod brief;
 pub mod check;
 pub mod ir;
 pub mod modelview;
+pub mod op;
 pub mod read;
 pub mod search;
 pub mod template;

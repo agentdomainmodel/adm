@@ -1,0 +1,4 @@
+# Real fixture (M5): adm check --check-external
+args = ["check", "--check-external"]
+fs.base = "."
+fs.cwd = "self-dev"

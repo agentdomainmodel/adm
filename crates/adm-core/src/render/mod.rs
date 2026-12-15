@@ -101,6 +101,7 @@ pub fn read(r: &crate::command::read::ReadReport) -> String {
     let mut meta = Vec::new();
     match (&r.source.file, r.source.line, &r.source.command) {
         (_, _, Some(cmd)) => meta.push(format!("op get: {cmd}")),
+        (None, _, None) if r.medium == "external" => meta.push("op get".into()),
         (Some(f), Some(l), _) => meta.push(format!("{f}:{l}")),
         (Some(f), None, _) => meta.push(f.clone()),
         _ => {}
@@ -110,10 +111,16 @@ pub fn read(r: &crate::command::read::ReadReport) -> String {
     }
     meta.push(format!("depth {} of {}", r.depth.shown, r.depth.max));
     let _ = writeln!(s, "→ {}", meta.join(" · "));
-    for t in &r.truncated {
+    for t in r.truncated.iter().chain(&r.notes) {
         let _ = writeln!(s, "→ {t}");
     }
-    let Some(view) = &r.view else { return s };
+    let Some(view) = &r.view else {
+        // External output with no fields declared: shown as is.
+        let text = serde_json::to_string_pretty(&r.data).unwrap_or_default();
+        let fence = fence_for(&text);
+        let _ = writeln!(s, "{fence}jsonc\n{text}\n{fence}");
+        return s;
+    };
     let (lang, text) = match r.medium.as_str() {
         "yaml" => ("yaml", body::yaml(view, 0, &[])),
         "markdown" if r.inside.is_none() => ("markdown", body::markdown(view, &r.body)),

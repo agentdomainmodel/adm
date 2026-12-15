@@ -335,6 +335,7 @@ pub fn find(m: &Model, e: &ir::Entity, id: &str) -> Option<Read> {
     }
 }
 
+pub mod external;
 pub mod resolve;
 
 /// Re-read one indexed instance from its file: a whole card, or one `jsonl` line by byte offset

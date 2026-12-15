@@ -1,0 +1,58 @@
+model desk (메일 데스크) {
+  summary 메일과 여행을 엮는다.
+  upstream home home
+}
+
+entity Trip (여행) {
+  summary 여행 하나
+  identity 여행 하나
+  repository yaml
+  mails (관련 메일) ref Mail many
+  raw (원자료) ref Raw
+  note (메모) ref Note
+}
+
+entity Mail (메일) {
+  summary 메일 한 통
+  identity 메일 한 통이 하나다.
+  repository external {
+    id Gmail 메시지 id. `/`가 들어갈 수 있다.
+    op get (메일 읽기) run sh .adm/scripts/get.sh {
+      description 메일 하나를 정본 JSON으로 낸다.
+    }
+    op args (인자 보기) run sh .adm/scripts/args.sh fixed "two words"
+    op fail (실패) run sh .adm/scripts/fail.sh
+    op big (큰 출력) run sh .adm/scripts/big.sh
+    op search (메일 찾기) {
+      description Gmail MCP 도구의 search로 찾는다.
+    }
+  }
+  subject (제목) text required
+  place (장소) ref Place
+}
+
+entity Place (장소) {
+  summary 장소 하나
+  identity 장소 하나
+  repository yaml
+}
+
+entity Raw (원자료) {
+  summary 칸을 선언하지 않은 외부 자료
+  identity 자료 하나
+  repository external {
+    id 자료 id
+    op get (자료 읽기) run sh .adm/scripts/raw.sh
+  }
+}
+
+entity Note (메모) {
+  summary 에이전트가 MCP로 읽는 메모
+  identity 메모 하나
+  repository external {
+    id 메모 id
+    op get (메모 읽기) {
+      description Notion MCP 도구의 fetch로 읽는다.
+    }
+  }
+}

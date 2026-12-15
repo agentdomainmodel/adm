@@ -1,0 +1,9 @@
+→ model root [CWD] (found from cwd)
+# Codebase/adm · Codebase (코드 저장소)
+→ op get: sh .adm/scripts/codebase-get.sh adm · depth 0 of 0
+```jsonc
+{
+  "path": "/home/agent/Developer/projects/adm",
+  "stack": "Rust·cargo"
+}
+```

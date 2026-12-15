@@ -110,6 +110,9 @@ pub struct ReadReport {
     pub truncated: Vec<String>,
     #[serde(skip)]
     pub view: Option<View>,
+    /// Notes about the data (an external `get` output that does not fit the declaration).
+    #[serde(skip_serializing_if = "Vec::is_empty", default)]
+    pub notes: Vec<String>,
     /// Body fields of a markdown instance, in declared order.
     #[serde(skip)]
     pub body: Vec<String>,
@@ -226,13 +229,13 @@ pub fn run(ctx: &Context, args: &ReadArgs) -> Result<ReadReport, CmdError> {
     let loc = locate(&model, &args.address)?;
     let decl = loc.entity;
     let repo = decl.repository.as_ref().map(|r| r.medium.clone()).unwrap_or_default();
+    let address = loc.addr.to_string();
     if repo == "external" {
-        return Err(CmdError::cannot_run("external-not-supported", "reading an external instance runs its op get (not yet available)"));
+        return external(ctx, &loc, &address, args);
     }
     let found = world.find(&loc.addr).map_err(|e| CmdError::cannot_run("upstream-unavailable", e))?.ok_or_else(|| not_found(&loc.addr))?;
     let read = instance::read_row(loc.owner, decl, &found.row);
     let Some(inst) = read.instances.into_iter().next() else { return Err(not_found(&loc.addr)) };
-    let address = loc.addr.to_string();
     // Where to start: the root, a child instance, or one kind of the root's children.
     let (start, kind_only): (CEnt, Option<String>) =
         match &args.inside {
@@ -284,8 +287,70 @@ pub fn run(ctx: &Context, args: &ReadArgs) -> Result<ReadReport, CmdError> {
         collapsed: b.collapsed,
         truncated: b.truncated,
         view: Some(view),
+        notes: vec![],
         body,
         modified_local: times.map(|t| t.0),
         guard: !args.all,
     })
+}
+
+/// `adm read` of an external instance: run its `op get` and show the result the same way (`spec/04` 2.2).
+fn external(ctx: &Context, loc: &super::Located, address: &str, args: &ReadArgs) -> Result<ReadReport, CmdError> {
+    use crate::instance::external::{Got, get, get_command};
+    let decl = loc.entity;
+    let command = get_command(decl, &loc.addr.id);
+    let (json, data, problems) = match get(loc.owner, decl, address, &loc.addr.id, false) {
+        Got::Found { json, data, problems } => (json, data, problems),
+        Got::Missing => return Err(CmdError::result("not-found", format!("not found: {address} · op get returned null"))),
+        Got::Agent(d) => return Err(CmdError::result("agent-op", format!("get is performed by the agent: {d}"))),
+        Got::Failed(why) => return Err(CmdError::failed("run-failed", why)),
+    };
+    let mut report = ReadReport {
+        root: ctx.root_str(),
+        anchor: ctx.anchor,
+        address: address.to_string(),
+        inside: args.inside.clone(),
+        entity: loc.addr.qualified_entity(),
+        title: decl.title.clone(),
+        medium: "external".into(),
+        source: Source { file: None, line: None, command },
+        modified: None,
+        depth: DepthInfo { shown: 0, max: 0 },
+        data: json,
+        collapsed: BTreeMap::new(),
+        truncated: vec![],
+        view: None,
+        notes: vec![],
+        body: vec![],
+        modified_local: None,
+        guard: !args.all,
+    };
+    if !problems.is_empty() {
+        report.notes.push(format!("op get output does not fit the declaration: {} problems · adm check {address}", problems.len()));
+    }
+    if let Some(data) = data {
+        let start = match &args.inside {
+            None => data,
+            Some(place) => data
+                .child(place)
+                .cloned()
+                .ok_or_else(|| CmdError::result("not-found", format!("not found: {address} › {place} · adm read {address} --depth 0")))?,
+        };
+        let page = (args.offset > 0 || args.limit.is_some()).then_some((args.offset, args.limit));
+        let mut b = Builder { address, depth: args.depth, guard: !args.all, page, collapsed: BTreeMap::new(), truncated: vec![] };
+        let view = b.view(&start, args.inside.as_deref().unwrap_or_default(), 0, true);
+        let max = start.depth();
+        report.depth = DepthInfo {
+            shown: match args.depth {
+                Depth::All => max,
+                Depth::N(d) => d.min(max),
+            },
+            max,
+        };
+        report.data = view.to_json();
+        report.collapsed = b.collapsed;
+        report.truncated = b.truncated;
+        report.view = Some(view);
+    }
+    Ok(report)
 }

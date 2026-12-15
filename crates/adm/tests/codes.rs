@@ -3,7 +3,7 @@
 use std::path::Path;
 
 /// Codes whose milestone has not been built yet. Shrinks to nothing by the first release.
-const PENDING: &[&str] = &["external-get-failed", "external-get-skipped"];
+const PENDING: &[&str] = &[];
 
 fn collect(dir: &Path, out: &mut String) {
     let Ok(entries) = std::fs::read_dir(dir) else { return };

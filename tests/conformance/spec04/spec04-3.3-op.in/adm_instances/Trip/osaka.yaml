@@ -1,0 +1,8 @@
+mails:
+  - Mail/abc
+  - Mail/extra
+  - Mail/gone
+  - Mail/boom
+  - Mail/abc
+raw: Raw/r-1
+note: Note/n-1

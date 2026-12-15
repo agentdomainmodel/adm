@@ -117,6 +117,9 @@ pub fn run(ctx: &Context, args: &CheckArgs) -> Result<CheckReport, CmdError> {
             report.diagnostics.extend(closed::check(&model, &|e| world.own.ids(e).unwrap_or_default()));
             let mut layer3 = world.own.problems().map_err(|e| CmdError::cannot_run("index-error", e.to_string()))?;
             layer3.extend(ref_problems(&world)?);
+            if args.check_external {
+                layer3.extend(external_problems(&world)?);
+            }
             diag::sort(&mut layer3);
             report.diagnostics.extend(layer3);
         }
@@ -161,6 +164,47 @@ fn ref_problems(world: &World) -> Result<Vec<Diagnostic>, CmdError> {
     Ok(out)
 }
 
+/// `--check-external`: run `op get` once per external address the instances point at (`spec/03` 4.3).
+fn external_problems(world: &World) -> Result<Vec<Diagnostic>, CmdError> {
+    use crate::instance::external::{Got, get};
+    use std::collections::BTreeMap;
+    let mut out = Vec::new();
+    let mut seen: BTreeMap<String, Got> = BTreeMap::new();
+    let mut agent_noted: std::collections::BTreeSet<String> = Default::default();
+    let refs = world.own.refs_all().map_err(|e| CmdError::cannot_run("index-error", e.to_string()))?;
+    for r in refs {
+        let Ok((owner, decl)) = world.entity_of(&r.to) else { continue };
+        if !decl.repository.as_ref().is_some_and(|x| x.medium == "external") {
+            continue;
+        }
+        let address = r.to.to_string();
+        let fresh = !seen.contains_key(&address);
+        let got = seen.entry(address.clone()).or_insert_with(|| get(owner, decl, &address, &r.to.id, false));
+        let at = |code: &str, msg: String| Diagnostic::error(code, r.path.clone(), r.line, Some(r.col), msg);
+        match got {
+            Got::Found { problems, .. } => {
+                if fresh {
+                    out.extend(problems.iter().cloned());
+                }
+            }
+            Got::Missing => out.push(at(codes::REF_MISSING, format!("`{}` points at {address}: op get returned null", r.field_path))),
+            Got::Failed(why) => out.push(at(codes::EXTERNAL_GET_FAILED, format!("`{}` → {address}: {why}", r.field_path))),
+            Got::Agent(_) => {
+                if agent_noted.insert(r.to.qualified_entity()) {
+                    out.push(Diagnostic::warning(
+                        codes::EXTERNAL_GET_SKIPPED,
+                        r.path.clone(),
+                        r.line,
+                        Some(r.col),
+                        format!("{}: op get is performed by the agent: references to it are not checked by adm", r.to.qualified_entity()),
+                    ));
+                }
+            }
+        }
+    }
+    Ok(out)
+}
+
 /// Where a `ref` written in `owner_alias`'s instance points, seen from the own model.
 fn target_from(world: &World, owner_alias: Option<&str>, a: &Address) -> Target {
     match owner_alias {
@@ -175,22 +219,44 @@ fn single(world: &World, target: &str) -> Result<(Vec<Diagnostic>, InstanceCheck
     let loc = locate(model, target)?;
     let owner = loc.owner;
     let decl = loc.entity;
-    if decl.repository.as_ref().is_some_and(|r| r.medium == "external") {
-        return Err(CmdError::cannot_run(
-            "external-not-supported",
-            format!("{} is an external Entity: checking it runs its op get (not yet available)", loc.addr.qualified_entity()),
-        ));
-    }
-    let found = world.find(&loc.addr).map_err(|e| CmdError::cannot_run("upstream-unavailable", e))?.ok_or_else(|| not_found(&loc.addr))?;
-    let read = instance::read_row(owner, decl, &found.row);
-    let Some(inst) = read.instances.into_iter().next() else { return Err(not_found(&loc.addr)) };
-    let mut diags = read.diags;
+    let address = loc.addr.to_string();
+    let (data, mut diags, location, file) = if decl.repository.as_ref().is_some_and(|r| r.medium == "external") {
+        use crate::instance::external::{Got, get, get_command};
+        let label = format!("op get {address}");
+        let shown = get_command(decl, &loc.addr.id).map_or("op get (performed by the agent)".to_string(), |c| format!("op get: {c}"));
+        match get(owner, decl, &address, &loc.addr.id, false) {
+            Got::Found { data, problems, .. } => (data.unwrap_or_default(), problems, shown, label),
+            Got::Missing => return Err(CmdError::result("not-found", format!("not found: {address} · op get returned null"))),
+            Got::Agent(_) => (
+                Default::default(),
+                vec![Diagnostic::warning(
+                    codes::EXTERNAL_GET_SKIPPED,
+                    label.clone(),
+                    1,
+                    None,
+                    "op get is performed by the agent: not checked by adm",
+                )],
+                shown,
+                label,
+            ),
+            Got::Failed(why) => {
+                (Default::default(), vec![Diagnostic::error(codes::EXTERNAL_GET_FAILED, label.clone(), 1, None, why)], shown, label)
+            }
+        }
+    } else {
+        let found =
+            world.find(&loc.addr).map_err(|e| CmdError::cannot_run("upstream-unavailable", e))?.ok_or_else(|| not_found(&loc.addr))?;
+        let read = instance::read_row(owner, decl, &found.row);
+        let Some(inst) = read.instances.into_iter().next() else { return Err(not_found(&loc.addr)) };
+        let location = inst.location();
+        (inst.data, read.diags, location, inst.file)
+    };
     let alias = loc.addr.alias.as_deref();
     let resolve = |a: &Address| target_from(world, alias, a);
-    for r in canon::refs(decl, &inst.data) {
+    for r in canon::refs(decl, &data) {
         let Some(a) = Address::parse(&r.target) else { continue };
         let at = r.at;
-        let d = |code: &str, msg: String| Diagnostic::error(code, inst.file.clone(), at.line, Some(at.col), msg);
+        let d = |code: &str, msg: String| Diagnostic::error(code, file.clone(), at.line, Some(at.col), msg);
         match resolve(&a) {
             Target::Found(_) | Target::External => {}
             Target::Missing => {
@@ -201,7 +267,7 @@ fn single(world: &World, target: &str) -> Result<(Vec<Diagnostic>, InstanceCheck
             }
             Target::Unchecked => diags.push(Diagnostic::warning(
                 codes::REF_UNCHECKED,
-                inst.file.clone(),
+                file.clone(),
                 at.line,
                 Some(at.col),
                 format!("`{}` → {} points into an upstream of an upstream: not checked", r.field_path, r.target),
@@ -210,7 +276,7 @@ fn single(world: &World, target: &str) -> Result<(Vec<Diagnostic>, InstanceCheck
     }
     diag::sort(&mut diags);
     let mut outgoing = Vec::new();
-    for r in canon::refs(decl, &inst.data) {
+    for r in canon::refs(decl, &data) {
         let (location, status) = match Address::parse(&r.target).map(|a| resolve(&a)) {
             Some(Target::Found(l)) => (l, "found"),
             Some(Target::Missing) | None => ("not found".to_string(), "missing"),
@@ -221,7 +287,7 @@ fn single(world: &World, target: &str) -> Result<(Vec<Diagnostic>, InstanceCheck
         outgoing.push(RefLine { address: r.target, field: r.field_path, inside: r.child_path, location, status: status.into() });
     }
     // Incoming: references written in this model's instances.
-    let wanted = loc.addr.to_string();
+    let wanted = address.clone();
     let mut incoming = Vec::new();
     for r in world.own.refs_to(&loc.addr).map_err(|e| CmdError::cannot_run("index-error", e.to_string()))? {
         let row = world.own.get(&r.from_entity, &r.from_id).ok().flatten();
@@ -257,16 +323,8 @@ fn single(world: &World, target: &str) -> Result<(Vec<Diagnostic>, InstanceCheck
                 .collect()
         })
         .unwrap_or_default();
-    let check = InstanceCheck {
-        address: wanted,
-        entity: qualified,
-        title: decl.title.clone(),
-        location: inst.location(),
-        invariants,
-        outgoing,
-        incoming,
-        notes,
-    };
+    let check =
+        InstanceCheck { address: wanted, entity: qualified, title: decl.title.clone(), location, invariants, outgoing, incoming, notes };
     Ok((diags, check))
 }
 

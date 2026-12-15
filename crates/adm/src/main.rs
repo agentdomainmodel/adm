@@ -42,6 +42,16 @@ enum Cmd {
         #[arg(long)]
         json: bool,
     },
+    /// Run a Repository op: `adm op [--json] <Entity>.<op> [--] [args…]`
+    Op {
+        #[arg(long)]
+        json: bool,
+        /// `<Entity>.<op>` or `<alias>.<Entity>.<op>`
+        target: String,
+        /// Passed to the command as they are
+        #[arg(trailing_var_arg = true, allow_hyphen_values = true)]
+        args: Vec<String>,
+    },
     /// Show one instance in its Aggregate view unit
     Read {
         /// `<Entity>/<id>` or `<alias>.<Entity>/<id>`
@@ -169,6 +179,14 @@ fn run(cmd: &Cmd, ctx: &Context) -> Result<Outcome, CmdError> {
             let r = command::modelview::run(ctx, target.as_deref())?;
             Ok(outcome(&r, render::model(&r), false))
         }
+        Cmd::Op { json, target, args } => {
+            let args: Vec<String> = args.iter().skip_while(|a| a.as_str() == "--").cloned().collect();
+            let r = command::op::run(ctx, target, &args, *json)?;
+            let mut o = outcome(&r, r.stdout.clone(), false);
+            o.exit = u8::try_from(r.exit_code).unwrap_or(1);
+            o.own_header = true;
+            Ok(o)
+        }
         Cmd::Read { address, inside, depth, offset, limit, all, .. } => {
             let args = command::read::ReadArgs {
                 address: address.clone(),
@@ -231,6 +249,7 @@ fn json_flag(cmd: &Cmd) -> bool {
     match cmd {
         Cmd::Brief { json }
         | Cmd::Model { json, .. }
+        | Cmd::Op { json, .. }
         | Cmd::Check { json, .. }
         | Cmd::Read { json, .. }
         | Cmd::Search { json, .. }

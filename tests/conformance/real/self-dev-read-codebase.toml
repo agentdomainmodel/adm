@@ -1,0 +1,4 @@
+# Real fixture (M5): adm read Codebase/adm
+args = ["read", "Codebase/adm"]
+fs.base = "."
+fs.cwd = "self-dev"

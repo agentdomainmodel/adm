@@ -1,0 +1,13 @@
+model home (Home) {
+  summary 공통 자산
+}
+
+entity Email (메일) {
+  summary 메일 한 통
+  identity 메일 한 통
+  repository external {
+    id 메시지 id
+    op get (메일 읽기) run sh .adm/scripts/where.sh
+    op where (실행 위치) run sh .adm/scripts/where.sh
+  }
+}
