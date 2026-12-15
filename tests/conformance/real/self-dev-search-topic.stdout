@@ -1,0 +1,14 @@
+→ model root [CWD] (found from cwd)
+→ 6 matches
+Observation/agy-conversation-id · adm_instances/Observation.jsonl:1
+  topic: session-identity
+Observation/agy-hook-io · adm_instances/Observation.jsonl:4
+  topic: session-identity
+Observation/claude-code-hook-input · adm_instances/Observation.jsonl:21
+  topic: session-identity
+Observation/claude-code-no-session-id-in-mcp · adm_instances/Observation.jsonl:28
+  topic: session-identity
+Observation/codex-exec-thread-meta · adm_instances/Observation.jsonl:38
+  topic: session-identity
+Observation/codex-thread-id · adm_instances/Observation.jsonl:44
+  topic: session-identity

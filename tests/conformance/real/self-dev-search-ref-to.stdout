@@ -1,0 +1,26 @@
+→ model root [CWD] (found from cwd)
+→ 12 matches
+Observation/agy-conversation-id · adm_instances/Observation.jsonl:1
+  subject.provider.provider: Provider/agy
+Observation/agy-first-turn-mcp · adm_instances/Observation.jsonl:2
+  subject.provider.provider: Provider/agy
+Observation/agy-folder-config · adm_instances/Observation.jsonl:3
+  subject.provider.provider: Provider/agy
+Observation/agy-hook-io · adm_instances/Observation.jsonl:4
+  subject.provider.provider: Provider/agy
+Observation/agy-lazy-plugin-tools · adm_instances/Observation.jsonl:5
+  subject.provider.provider: Provider/agy
+Observation/agy-mcp-delete-on-exit · adm_instances/Observation.jsonl:6
+  subject.provider.provider: Provider/agy
+Observation/agy-print-mode · adm_instances/Observation.jsonl:7
+  subject.provider.provider: Provider/agy
+Observation/agy-print-mode-hook-order · adm_instances/Observation.jsonl:8
+  subject.provider.provider: Provider/agy
+Observation/agy-result-size-cutoff · adm_instances/Observation.jsonl:9
+  subject.provider.provider: Provider/agy
+Observation/agy-resume · adm_instances/Observation.jsonl:10
+  subject.provider.provider: Provider/agy
+Observation/agy-session-hooks · adm_instances/Observation.jsonl:11
+  subject.provider.provider: Provider/agy
+Observation/agy-trust-store · adm_instances/Observation.jsonl:12
+  subject.provider.provider: Provider/agy

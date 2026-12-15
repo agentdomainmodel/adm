@@ -34,8 +34,11 @@ pub fn field_in(inside: &str, field: &str) -> String {
             }
         }
     }
-    let prefix = format!("{}.", kinds.join("."));
-    field.strip_prefix(&prefix).unwrap_or(field).to_string()
+    let whole = kinds.join(".");
+    if field == whole {
+        return String::new(); // the element itself (`payments[0]`)
+    }
+    field.strip_prefix(&format!("{whole}.")).unwrap_or(field).to_string()
 }
 
 /// `12` or `12-18`.
@@ -129,4 +132,60 @@ pub fn read(r: &crate::command::read::ReadReport) -> String {
         let _ = writeln!(s, "```\n→ truncated: output over 32 KiB · next: --depth 0, --limit or --all");
     }
     s
+}
+
+/// `adm search` text: a header with counts, notes, then one line per result with its evidence (`spec/04` 2.4).
+pub fn search(r: &crate::command::search::SearchReport) -> String {
+    let mut s = String::new();
+    let matches = plural(r.total, "match", "matches");
+    if let Some(n) = r.count {
+        let _ = writeln!(s, "→ {}", plural(n, "match", "matches"));
+    } else if let Some(values) = &r.values {
+        let _ = writeln!(s, "→ values of {} in {matches}", r.values_path.as_deref().unwrap_or_default());
+        notes(&mut s, r);
+        for v in values {
+            let _ = writeln!(s, "- {} · {}", v.value, v.count);
+        }
+        return s;
+    } else {
+        let shown = r.results.len();
+        if shown == 0 || (r.offset == 0 && shown == r.total) {
+            let _ = writeln!(s, "→ {matches}");
+        } else {
+            let from = r.offset + 1;
+            let to = r.offset + shown;
+            let next = if to < r.total { format!(" · next: --offset {to}") } else { String::new() };
+            let _ = writeln!(s, "→ {matches} · showing {from}-{to}{next}");
+        }
+    }
+    notes(&mut s, r);
+    for h in &r.results {
+        let inside = if h.inside.is_empty() { String::new() } else { format!(" › {}", h.inside) };
+        let _ = writeln!(s, "{}{inside} · {}", h.address, h.location);
+        for e in &h.evidence {
+            let field = match (e.inside.is_empty(), field_in(&e.inside, &e.field)) {
+                (true, _) => e.field.clone(),
+                (false, f) if f.is_empty() => e.inside.clone(),
+                (false, f) => format!("{} › {f}", e.inside),
+            };
+            if e.text.is_empty() {
+                let _ = writeln!(s, "  {field}");
+            } else {
+                let _ = writeln!(s, "  {field}: {}", e.text);
+            }
+        }
+    }
+    s
+}
+
+fn notes(s: &mut String, r: &crate::command::search::SearchReport) {
+    if r.not_indexed > 0 {
+        let _ = writeln!(s, "→ {} not indexed (parse errors) · run adm check", plural(r.not_indexed, "file", "files"));
+    }
+    if r.skipped > 0 {
+        let _ = writeln!(s, "→ {} instances skipped (date offset mismatch)", r.skipped);
+    }
+    for n in &r.notes {
+        let _ = writeln!(s, "→ {n}");
+    }
 }

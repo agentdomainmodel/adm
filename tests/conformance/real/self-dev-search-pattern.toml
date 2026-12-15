@@ -1,0 +1,4 @@
+# Real fixture (M3): adm search --pattern 비밀 --sort id
+args = ["search", "--pattern", "비밀", "--sort", "id"]
+fs.base = "."
+fs.cwd = "self-dev"

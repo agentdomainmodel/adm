@@ -1,9 +1,10 @@
 //! `adm check`: format checks in three layers (`spec/03` 4, `spec/04` 2.5).
 
+use super::world::World;
 use super::{Anchor, CmdError, Context, locate, not_found};
-use crate::diag::{self, Diagnostic, Severity};
-use crate::instance::resolve::{Resolver, Target};
-use crate::instance::{self, Store};
+use crate::diag::{self, Diagnostic, Severity, codes};
+use crate::instance;
+use crate::instance::resolve::Target;
 use crate::layout::{Address, closed};
 use crate::model::{LoadError, Model, ir};
 use crate::value::canon;
@@ -110,22 +111,19 @@ pub fn run(ctx: &Context, args: &CheckArgs) -> Result<CheckReport, CmdError> {
         report.notes.push(SKIPPED.into());
         return Ok(finish(report));
     }
-    let store = Store::load(&model);
+    let world = World::open(&model)?;
     match &args.target {
         None => {
-            report.diagnostics.extend(closed::check(&model, &|e| jsonl_ids(&store, e)));
-            let resolver = Resolver::new(&model, &store);
-            let mut layer3 = store.diags.clone();
-            for inst in store.instances.values() {
-                layer3.extend(resolver.check_refs(&model, inst));
-            }
+            report.diagnostics.extend(closed::check(&model, &|e| world.own.ids(e).unwrap_or_default()));
+            let mut layer3 = world.own.problems().map_err(|e| CmdError::cannot_run("index-error", e.to_string()))?;
+            layer3.extend(ref_problems(&world)?);
             diag::sort(&mut layer3);
             report.diagnostics.extend(layer3);
         }
         Some(target) => {
             // Declaration problems stay visible only when they are errors of the own model.
             report.diagnostics.retain(|d| d.is_error());
-            let one = single(&model, &store, target)?;
+            let one = single(&world, target)?;
             report.diagnostics.extend(one.0);
             report.instance = Some(one.1);
         }
@@ -133,11 +131,47 @@ pub fn run(ctx: &Context, args: &CheckArgs) -> Result<CheckReport, CmdError> {
     Ok(finish(report))
 }
 
-fn jsonl_ids(store: &Store, entity: &str) -> std::collections::BTreeSet<String> {
-    store.instances.keys().filter(|(e, _)| e == entity).map(|(_, id)| id.clone()).collect()
+/// Reference problems of every indexed instance: a join for local targets, upstream indexes for the rest.
+fn ref_problems(world: &World) -> Result<Vec<Diagnostic>, CmdError> {
+    let ix_err = |e: crate::index::IndexError| CmdError::cannot_run("index-error", e.to_string());
+    let mut out = Vec::new();
+    let external = |name: &str| world.model.entity(name).is_none_or(|e| e.repository.as_ref().is_some_and(|r| r.medium == "external"));
+    for r in world.own.dangling_local().map_err(ix_err)? {
+        if external(&r.to.entity) {
+            continue;
+        }
+        out.push(Diagnostic::error(
+            codes::REF_MISSING,
+            r.path.clone(),
+            r.line,
+            Some(r.col),
+            format!("`{}` points at {}, which does not exist", r.field_path, r.to),
+        ));
+    }
+    for r in world.own.refs_all().map_err(ix_err)?.into_iter().filter(|r| r.to.alias.is_some()) {
+        let at = |code: &str, msg: String| Diagnostic::error(code, r.path.clone(), r.line, Some(r.col), msg);
+        match world.target(&r.to) {
+            Target::Found(_) | Target::External | Target::Unchecked => {}
+            Target::Missing => out.push(at(codes::REF_MISSING, format!("`{}` points at {}, which does not exist", r.field_path, r.to))),
+            Target::Unavailable(why) => {
+                out.push(at(codes::UPSTREAM_UNAVAILABLE, format!("`{}` → {} cannot be checked: {why}", r.field_path, r.to)))
+            }
+        }
+    }
+    Ok(out)
 }
 
-fn single(model: &Model, store: &Store, target: &str) -> Result<(Vec<Diagnostic>, InstanceCheck), CmdError> {
+/// Where a `ref` written in `owner_alias`'s instance points, seen from the own model.
+fn target_from(world: &World, owner_alias: Option<&str>, a: &Address) -> Target {
+    match owner_alias {
+        None => world.target(a),
+        Some(_) if a.alias.is_some() => Target::Unchecked, // an upstream's upstream is not followed
+        Some(al) => world.target(&Address { alias: Some(al.to_string()), entity: a.entity.clone(), id: a.id.clone() }),
+    }
+}
+
+fn single(world: &World, target: &str) -> Result<(Vec<Diagnostic>, InstanceCheck), CmdError> {
+    let model = world.model;
     let loc = locate(model, target)?;
     let owner = loc.owner;
     let decl = loc.entity;
@@ -147,23 +181,37 @@ fn single(model: &Model, store: &Store, target: &str) -> Result<(Vec<Diagnostic>
             format!("{} is an external Entity: checking it runs its op get (not yet available)", loc.addr.qualified_entity()),
         ));
     }
-    let read = instance::find(owner, decl, &loc.addr.id).ok_or_else(|| not_found(&loc.addr))?;
+    let found = world.find(&loc.addr).map_err(|e| CmdError::cannot_run("upstream-unavailable", e))?.ok_or_else(|| not_found(&loc.addr))?;
+    let read = instance::read_row(owner, decl, &found.row);
     let Some(inst) = read.instances.into_iter().next() else { return Err(not_found(&loc.addr)) };
     let mut diags = read.diags;
-    // References are read from the owner's point of view.
-    let up_store;
-    let res_store: &Store = if std::ptr::eq(owner, model) {
-        store
-    } else {
-        up_store = Store::load(owner);
-        &up_store
-    };
-    let resolver = Resolver::new(owner, res_store);
-    diags.extend(resolver.check_refs(owner, &inst));
+    let alias = loc.addr.alias.as_deref();
+    let resolve = |a: &Address| target_from(world, alias, a);
+    for r in canon::refs(decl, &inst.data) {
+        let Some(a) = Address::parse(&r.target) else { continue };
+        let at = r.at;
+        let d = |code: &str, msg: String| Diagnostic::error(code, inst.file.clone(), at.line, Some(at.col), msg);
+        match resolve(&a) {
+            Target::Found(_) | Target::External => {}
+            Target::Missing => {
+                diags.push(d(codes::REF_MISSING, format!("`{}` points at {}, which does not exist", r.field_path, r.target)))
+            }
+            Target::Unavailable(why) => {
+                diags.push(d(codes::UPSTREAM_UNAVAILABLE, format!("`{}` → {} cannot be checked: {why}", r.field_path, r.target)))
+            }
+            Target::Unchecked => diags.push(Diagnostic::warning(
+                codes::REF_UNCHECKED,
+                inst.file.clone(),
+                at.line,
+                Some(at.col),
+                format!("`{}` → {} points into an upstream of an upstream: not checked", r.field_path, r.target),
+            )),
+        }
+    }
     diag::sort(&mut diags);
     let mut outgoing = Vec::new();
     for r in canon::refs(decl, &inst.data) {
-        let (location, status) = match Address::parse(&r.target).map(|a| resolver.target(&a)) {
+        let (location, status) = match Address::parse(&r.target).map(|a| resolve(&a)) {
             Some(Target::Found(l)) => (l, "found"),
             Some(Target::Missing) | None => ("not found".to_string(), "missing"),
             Some(Target::External) => ("external store: adm read runs its op get".to_string(), "external"),
@@ -175,22 +223,19 @@ fn single(model: &Model, store: &Store, target: &str) -> Result<(Vec<Diagnostic>
     // Incoming: references written in this model's instances.
     let wanted = loc.addr.to_string();
     let mut incoming = Vec::new();
-    for other in store.instances.values() {
-        let Some(od) = model.entity(&other.entity) else { continue };
-        for r in canon::refs(od, &other.data) {
-            if r.target == wanted {
-                incoming.push(RefLine {
-                    address: format!("{}/{}", other.entity, other.id),
-                    field: r.field_path,
-                    inside: r.child_path,
-                    location: match other.line {
-                        Some(_) => other.location(),
-                        None => format!("{}:{}", other.file, r.at.line),
-                    },
-                    status: "found".into(),
-                });
-            }
-        }
+    for r in world.own.refs_to(&loc.addr).map_err(|e| CmdError::cannot_run("index-error", e.to_string()))? {
+        let row = world.own.get(&r.from_entity, &r.from_id).ok().flatten();
+        let location = match row.as_ref().and_then(|row| row.line) {
+            Some(l) => format!("{}:{l}", r.path),
+            None => format!("{}:{}", r.path, r.line),
+        };
+        incoming.push(RefLine {
+            address: format!("{}/{}", r.from_entity, r.from_id),
+            field: r.field_path,
+            inside: r.from_path,
+            location,
+            status: "found".into(),
+        });
     }
     let mut notes = Vec::new();
     let qualified = loc.addr.qualified_entity();

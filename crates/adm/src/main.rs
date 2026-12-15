@@ -49,6 +49,49 @@ enum Cmd {
         #[arg(long)]
         json: bool,
     },
+    /// Find instances by conditions, patterns and references
+    Search {
+        /// Entities to search (default: every file Entity of the closed world)
+        entities: Vec<String>,
+        /// `<path> <op> <value>` or `<path> exists|absent`; repeat for AND
+        #[arg(long = "where")]
+        wheres: Vec<String>,
+        /// Search with a Specification's where: `[<Entity>.]<Spec>`
+        #[arg(long)]
+        spec: Option<String>,
+        /// Regular expression over every value and id (case-insensitive)
+        #[arg(long)]
+        pattern: Option<String>,
+        #[arg(long)]
+        case_sensitive: bool,
+        /// Limit --pattern to one field path
+        #[arg(long)]
+        field: Option<String>,
+        /// Instances that point at this address
+        #[arg(long)]
+        ref_to: Option<String>,
+        /// Instances that point at or are pointed at by this address
+        #[arg(long)]
+        related_to: Option<String>,
+        /// Count the values of a field path among the matches
+        #[arg(long)]
+        values: Option<String>,
+        /// Only count the matches
+        #[arg(long)]
+        count: bool,
+        /// updated, id or relevance
+        #[arg(long)]
+        sort: Option<command::search::Sort>,
+        #[arg(long, default_value_t = 0)]
+        offset: usize,
+        #[arg(long)]
+        limit: Option<usize>,
+        /// Lift the size guard
+        #[arg(long)]
+        all: bool,
+        #[arg(long)]
+        json: bool,
+    },
     /// Print the standard model data (IR) as JSON
     Ir {
         #[arg(long)]
@@ -110,6 +153,42 @@ fn run(cmd: &Cmd, ctx: &Context) -> Result<Outcome, CmdError> {
             let r = command::read::run(ctx, &args)?;
             Ok(outcome(&r, render::read(&r), false))
         }
+        Cmd::Search {
+            entities,
+            wheres,
+            spec,
+            pattern,
+            case_sensitive,
+            field,
+            ref_to,
+            related_to,
+            values,
+            count,
+            sort,
+            offset,
+            limit,
+            all,
+            ..
+        } => {
+            let args = command::search::SearchArgs {
+                entities: entities.clone(),
+                wheres: wheres.clone(),
+                spec: spec.clone(),
+                pattern: pattern.clone(),
+                case_sensitive: *case_sensitive,
+                field: field.clone(),
+                ref_to: ref_to.clone(),
+                related_to: related_to.clone(),
+                values: values.clone(),
+                count: *count,
+                sort: *sort,
+                offset: *offset,
+                limit: *limit,
+                all: *all,
+            };
+            let r = command::search::run(ctx, &args)?;
+            Ok(outcome(&r, render::search(&r), false))
+        }
         Cmd::Ir { .. } => {
             let r = command::ir::run(ctx)?;
             let text = serde_json::to_string_pretty(&r).unwrap_or_default() + "\n";
@@ -120,7 +199,7 @@ fn run(cmd: &Cmd, ctx: &Context) -> Result<Outcome, CmdError> {
 
 fn json_flag(cmd: &Cmd) -> bool {
     match cmd {
-        Cmd::Check { json, .. } | Cmd::Read { json, .. } | Cmd::Ir { json } => *json,
+        Cmd::Check { json, .. } | Cmd::Read { json, .. } | Cmd::Search { json, .. } | Cmd::Ir { json } => *json,
     }
 }
 
@@ -155,7 +234,7 @@ fn main() -> ExitCode {
                 };
                 let report = ErrorReport { root, anchor, error: e };
                 let _ = writeln!(stdout, "{}", serde_json::to_string_pretty(&report).unwrap_or_default());
-            } else if e.code == "not-found" {
+            } else if e.arrow {
                 if let Ok((root, Anchor::Cwd)) = &found {
                     let _ = writeln!(stdout, "→ model root {} (found from cwd)", root.display());
                 }

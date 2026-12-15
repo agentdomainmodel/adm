@@ -26,6 +26,8 @@ pub struct Instance {
     pub data: CEnt,
     /// The file or line had format problems.
     pub broken: bool,
+    /// The file could not be parsed at all: it is not indexed for search (`spec/03` 2.3).
+    pub unparsed: bool,
 }
 
 impl Instance {
@@ -88,6 +90,7 @@ pub fn read_card(m: &Model, e: &ir::Entity, rel: &str) -> Read {
     let medium = e.repository.as_ref().map(|r| r.medium.as_str()).unwrap_or("yaml");
     let raw = if medium == "markdown" { markdown_raw(e, &src, &file, &mut out.diags) } else { yaml_raw(&src, 0, &file, &mut out.diags) };
     let mut broken = !out.diags.is_empty();
+    let unparsed = raw.is_none();
     let data = match raw {
         Some(raw) => {
             let mut it = Interp::new(&file);
@@ -111,6 +114,7 @@ pub fn read_card(m: &Model, e: &ir::Entity, rel: &str) -> Read {
         mtime_ms: meta.as_ref().and_then(mtime_ms),
         data,
         broken,
+        unparsed,
     });
     out
 }
@@ -276,6 +280,7 @@ pub fn jsonl_line(
         mtime_ms: None,
         data,
         broken: diags.len() > start,
+        unparsed: false,
     })
 }
 
@@ -311,44 +316,6 @@ pub fn read_entity(m: &Model, e: &ir::Entity) -> Read {
     }
 }
 
-/// All instances of a model's file-medium root Entities, held in memory.
-#[derive(Debug, Default)]
-pub struct Store {
-    pub instances: BTreeMap<(String, String), Instance>,
-    pub diags: Vec<Diagnostic>,
-}
-
-impl Store {
-    pub fn load(m: &Model) -> Store {
-        let mut s = Store::default();
-        for e in m.root_entities() {
-            s.add(m, e);
-        }
-        s
-    }
-
-    /// Load only one Entity (for upstream lookups).
-    pub fn load_entity(m: &Model, entity: &str) -> Store {
-        let mut s = Store::default();
-        if let Some(e) = m.entity(entity) {
-            s.add(m, e);
-        }
-        s
-    }
-
-    fn add(&mut self, m: &Model, e: &ir::Entity) {
-        let r = read_entity(m, e);
-        self.diags.extend(r.diags);
-        for i in r.instances {
-            self.instances.entry((i.entity.clone(), i.id.clone())).or_insert(i);
-        }
-    }
-
-    pub fn get(&self, entity: &str, id: &str) -> Option<&Instance> {
-        self.instances.get(&(entity.to_string(), id.to_string()))
-    }
-}
-
 /// Find one instance by id, with the format problems of its file or line.
 pub fn find(m: &Model, e: &ir::Entity, id: &str) -> Option<Read> {
     let r = e.repository.as_ref()?;
@@ -369,3 +336,26 @@ pub fn find(m: &Model, e: &ir::Entity, id: &str) -> Option<Read> {
 }
 
 pub mod resolve;
+
+/// Re-read one indexed instance from its file: a whole card, or one `jsonl` line by byte offset
+/// (O(1), `spec/03` 1.4).
+pub fn read_row(m: &Model, e: &ir::Entity, row: &crate::index::Row) -> Read {
+    match (row.offset, row.line) {
+        (Some((off, len)), Some(line_no)) => {
+            use std::io::{Read as _, Seek, SeekFrom};
+            let file = format!("{}{}", m.prefix, row.path);
+            let mut buf = vec![0u8; len as usize];
+            let ok = std::fs::File::open(m.root.join(&row.path))
+                .and_then(|mut f| f.seek(SeekFrom::Start(off)).and_then(|_| f.read_exact(&mut buf)))
+                .is_ok();
+            let text = String::from_utf8_lossy(&buf);
+            let mut out = Read::default();
+            let mut seen = BTreeMap::new();
+            if ok && let Some(i) = jsonl_line(e, text.trim_end_matches(['\n', '\r']), line_no, &file, &mut out.diags, &mut seen) {
+                out.instances.push(Instance { rel: row.path.clone(), offset: Some((off, len)), ..i });
+            }
+            out
+        }
+        _ => read_card(m, e, &row.path),
+    }
+}

@@ -1,0 +1,570 @@
+//! `index.db`: a purely derived cache of the file instances (`spec/03` 0~2).
+//!
+//! Freshness comes from a one-level `stat` comparison on every open (`spec/03` 1.2).
+//! The index narrows candidates; final judgments read the canonical form (`impl/architecture.md` 1).
+
+use crate::diag::{Diagnostic, Severity};
+use crate::instance::{self, Instance};
+use crate::layout::Address;
+use crate::media::json;
+use crate::model::{Model, ir};
+use crate::value::canon::{self, CEnt, Interp};
+use crate::value::raw::At;
+use rayon::prelude::*;
+use rusqlite::{Connection, OptionalExtension, params};
+use std::collections::{BTreeMap, BTreeSet};
+use std::path::Path;
+
+/// Bump when the tables or what goes in them change: every index rebuilds itself.
+pub const FORMAT_VERSION: &str = "3";
+
+#[derive(Debug, thiserror::Error)]
+#[error("index: {0}")]
+pub struct IndexError(String);
+
+impl From<rusqlite::Error> for IndexError {
+    fn from(e: rusqlite::Error) -> Self {
+        IndexError(e.to_string())
+    }
+}
+
+const SCHEMA: &str = "
+CREATE TABLE IF NOT EXISTS meta(key TEXT PRIMARY KEY, value TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS files(path TEXT PRIMARY KEY, entity TEXT NOT NULL, medium TEXT NOT NULL,
+  mtime_ns INTEGER NOT NULL, size INTEGER NOT NULL, ino INTEGER NOT NULL, errors INTEGER NOT NULL);
+CREATE TABLE IF NOT EXISTS instances(entity TEXT NOT NULL, id TEXT NOT NULL, path TEXT NOT NULL,
+  line_no INTEGER, byte_offset INTEGER, byte_len INTEGER, mtime_ms INTEGER, broken INTEGER NOT NULL,
+  data TEXT NOT NULL, unparsed INTEGER NOT NULL, PRIMARY KEY(entity, id));
+CREATE TABLE IF NOT EXISTS field_values(entity TEXT NOT NULL, id TEXT NOT NULL, child_path TEXT NOT NULL,
+  field_path TEXT NOT NULL, text_val TEXT NOT NULL, num_val REAL, path TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS refs(from_entity TEXT NOT NULL, from_id TEXT NOT NULL, from_path TEXT NOT NULL,
+  field_path TEXT NOT NULL, to_upstream TEXT NOT NULL, to_entity TEXT NOT NULL, to_id TEXT NOT NULL,
+  line INTEGER NOT NULL, col INTEGER NOT NULL, path TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS problems(path TEXT NOT NULL, line INTEGER NOT NULL, col INTEGER, severity TEXT NOT NULL,
+  code TEXT NOT NULL, message TEXT NOT NULL);
+CREATE VIRTUAL TABLE IF NOT EXISTS fts USING fts5(tokens, entity UNINDEXED, id UNINDEXED, tokenize='ascii');
+";
+
+/// Secondary indexes: dropped around a full rebuild and made again after the bulk insert.
+const INDEXES: &str = "
+CREATE INDEX IF NOT EXISTS instances_path ON instances(path);
+CREATE INDEX IF NOT EXISTS field_values_lookup ON field_values(entity, field_path, text_val);
+CREATE INDEX IF NOT EXISTS field_values_id ON field_values(entity, id);
+CREATE INDEX IF NOT EXISTS field_values_num ON field_values(entity, field_path, num_val) WHERE num_val IS NOT NULL;
+CREATE INDEX IF NOT EXISTS refs_to ON refs(to_upstream, to_entity, to_id);
+CREATE INDEX IF NOT EXISTS refs_from ON refs(from_entity, from_id);
+CREATE INDEX IF NOT EXISTS refs_path ON refs(path);
+CREATE INDEX IF NOT EXISTS problems_path ON problems(path);
+";
+
+const DROP_INDEXES: &str = "
+DROP INDEX IF EXISTS instances_path; DROP INDEX IF EXISTS field_values_lookup; DROP INDEX IF EXISTS field_values_id;
+DROP INDEX IF EXISTS field_values_num; DROP INDEX IF EXISTS refs_to; DROP INDEX IF EXISTS refs_from;
+DROP INDEX IF EXISTS refs_path; DROP INDEX IF EXISTS problems_path;
+";
+
+/// Overlapping two-character pieces of each letter-or-digit word, lowercased, each once (spike S3).
+/// The index only narrows candidates, so presence is enough.
+pub fn bigrams(s: &str) -> Vec<String> {
+    let mut seen = std::collections::HashSet::new();
+    bigrams_all(s).into_iter().filter(|b| seen.insert(b.clone())).collect()
+}
+
+fn bigrams_all(s: &str) -> Vec<String> {
+    let mut out = Vec::new();
+    for word in s.to_lowercase().split(|c: char| !c.is_alphanumeric()) {
+        let cs: Vec<char> = word.chars().collect();
+        if cs.len() == 1 {
+            out.push(cs[0].to_string());
+        }
+        for w in cs.windows(2) {
+            out.push(w.iter().collect());
+        }
+    }
+    out
+}
+
+/// An FTS query for a literal: every two-character piece of its words; `None` when there is none.
+pub fn fts_query(literal: &str) -> Option<String> {
+    let mut toks = BTreeSet::new();
+    for word in literal.to_lowercase().split(|c: char| !c.is_alphanumeric()) {
+        let cs: Vec<char> = word.chars().collect();
+        for w in cs.windows(2) {
+            toks.insert(format!("\"{}\"", w.iter().collect::<String>()));
+        }
+    }
+    (!toks.is_empty()).then(|| toks.into_iter().collect::<Vec<_>>().join(" AND "))
+}
+
+/// A file's stat fingerprint.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+struct Stat {
+    mtime_ns: i64,
+    size: i64,
+    ino: i64,
+}
+
+fn stat(p: &Path) -> Option<Stat> {
+    let m = std::fs::metadata(p).ok()?;
+    let mtime_ns = m.modified().ok()?.duration_since(std::time::UNIX_EPOCH).ok()?.as_nanos() as i64;
+    #[cfg(unix)]
+    let ino = std::os::unix::fs::MetadataExt::ino(&m) as i64;
+    #[cfg(not(unix))]
+    let ino = 0;
+    Some(Stat { mtime_ns, size: m.len() as i64, ino })
+}
+
+/// One instance file the declarations point at.
+#[derive(Debug, Clone)]
+struct Tracked {
+    rel: String,
+    entity: String,
+    medium: String,
+    stat: Stat,
+}
+
+/// The current instance files: one level per place (`spec/03` 1.1).
+fn scan(m: &Model) -> Vec<Tracked> {
+    let mut out = Vec::new();
+    for e in m.root_entities() {
+        let Some(r) = &e.repository else { continue };
+        let Some(place) = &r.resolved_path else { continue };
+        match r.medium.as_str() {
+            "jsonl" => {
+                if let Some(st) = stat(&m.root.join(place)) {
+                    out.push(Tracked { rel: place.clone(), entity: e.name.clone(), medium: r.medium.clone(), stat: st });
+                }
+            }
+            "yaml" | "markdown" => {
+                for rel in instance::card_files(m, place, instance::extension(&r.medium)) {
+                    if let Some(st) = stat(&m.root.join(&rel)) {
+                        out.push(Tracked { rel, entity: e.name.clone(), medium: r.medium.clone(), stat: st });
+                    }
+                }
+            }
+            _ => {}
+        }
+    }
+    out
+}
+
+/// What parsing one file gives the index.
+struct Parsed {
+    file: Tracked,
+    instances: Vec<Instance>,
+    problems: Vec<Diagnostic>,
+}
+
+fn parse_file(m: &Model, t: &Tracked) -> Parsed {
+    let Some(e) = m.entity(&t.entity) else {
+        return Parsed { file: t.clone(), instances: vec![], problems: vec![] };
+    };
+    let read = if t.medium == "jsonl" { instance::read_jsonl(m, e, &t.rel) } else { instance::read_card(m, e, &t.rel) };
+    Parsed { file: t.clone(), instances: read.instances, problems: read.diags }
+}
+
+/// An opened, fresh index of one model.
+pub struct Index {
+    conn: Connection,
+    /// The model's display prefix (upstream location) for problem files.
+    prefix: String,
+    /// Files whose rows were rebuilt by this open (for measurements and tests).
+    pub reparsed: usize,
+}
+
+/// A stored instance row.
+#[derive(Debug, Clone)]
+pub struct Row {
+    pub entity: String,
+    pub id: String,
+    pub path: String,
+    pub line: Option<u32>,
+    pub offset: Option<(u64, u64)>,
+    pub mtime_ms: Option<i64>,
+    pub broken: bool,
+    pub data: String,
+    pub unparsed: bool,
+}
+
+impl Row {
+    /// `file` or `file:line`, with the model's display prefix.
+    pub fn location(&self, prefix: &str) -> String {
+        match self.line {
+            Some(l) => format!("{prefix}{}:{l}", self.path),
+            None => format!("{prefix}{}", self.path),
+        }
+    }
+
+    /// The canonical form, read back through the declaration.
+    pub fn canonical(&self, decl: &ir::Entity) -> CEnt {
+        match json::parse(&self.data, 1) {
+            Ok(raw) => {
+                let mut it = Interp::new("");
+                it.entity(decl, &raw, At { line: 1, col: 1 })
+            }
+            Err(_) => CEnt::default(),
+        }
+    }
+}
+
+/// One stored `ref`.
+#[derive(Debug, Clone)]
+pub struct RefRow {
+    pub from_entity: String,
+    pub from_id: String,
+    pub from_path: String,
+    pub field_path: String,
+    pub to: Address,
+    pub line: u32,
+    pub col: u32,
+    pub path: String,
+}
+
+fn ensure_gitignore(root: &Path) {
+    let p = root.join(".adm/.gitignore");
+    if !p.exists() {
+        let _ = std::fs::write(p, "index.db\nindex.db-wal\nindex.db-shm\n");
+    }
+}
+
+impl Index {
+    /// Open (or create) the model's index and bring it up to date. A read-only model root gets an
+    /// in-memory index built from its files (`spec/03` 3).
+    pub fn open(m: &Model) -> Result<Index, IndexError> {
+        let path = m.root.join(".adm/index.db");
+        let conn = match Connection::open(&path) {
+            Ok(c) if c.execute_batch("PRAGMA journal_mode=WAL;").is_ok() => {
+                ensure_gitignore(&m.root);
+                c
+            }
+            _ => Connection::open_in_memory()?,
+        };
+        conn.busy_timeout(std::time::Duration::from_secs(10))?;
+        conn.execute_batch("PRAGMA synchronous=NORMAL; PRAGMA temp_store=MEMORY;")?;
+        // Schema set-up and format changes happen under the write lock: other callers may be here too.
+        {
+            conn.execute_batch("BEGIN IMMEDIATE")?;
+            let tx = &conn;
+            tx.execute_batch("CREATE TABLE IF NOT EXISTS meta(key TEXT PRIMARY KEY, value TEXT NOT NULL);")?;
+            let format: Option<String> = tx.query_row("SELECT value FROM meta WHERE key='format_version'", [], |r| r.get(0)).optional()?;
+            if format.as_deref() != Some(FORMAT_VERSION) {
+                // Another format: drop everything; the tables are rebuilt from the files (`spec/03` 0).
+                tx.execute_batch(
+                    "DROP TABLE IF EXISTS files; DROP TABLE IF EXISTS instances; DROP TABLE IF EXISTS field_values;
+                     DROP TABLE IF EXISTS refs; DROP TABLE IF EXISTS problems; DROP TABLE IF EXISTS fts; DELETE FROM meta;",
+                )?;
+            }
+            tx.execute_batch(SCHEMA)?;
+            tx.execute_batch(INDEXES)?;
+            tx.execute_batch("COMMIT")?;
+        }
+        let mut ix = Index { conn, prefix: m.prefix.clone(), reparsed: 0 };
+        ix.sync(m)?;
+        Ok(ix)
+    }
+
+    /// Stat comparison: re-read added and changed files, drop removed ones (`spec/03` 1.2).
+    /// What changed since the index was last brought up to date.
+    fn plan<'t>(conn: &Connection, m: &Model, current: &'t [Tracked]) -> Result<(bool, Vec<&'t Tracked>, Vec<String>), IndexError> {
+        let meta = |k: &str| -> Result<Option<String>, IndexError> {
+            Ok(conn.query_row("SELECT value FROM meta WHERE key=?", [k], |r| r.get(0)).optional()?)
+        };
+        let full = meta("format_version")?.as_deref() != Some(FORMAT_VERSION)
+            || meta("model_fingerprint")?.as_deref() != Some(m.fingerprint.as_str());
+        let mut stored: BTreeMap<String, Stat> = BTreeMap::new();
+        if !full {
+            let mut st = conn.prepare("SELECT path, mtime_ns, size, ino FROM files")?;
+            let rows = st.query_map([], |r| Ok((r.get::<_, String>(0)?, Stat { mtime_ns: r.get(1)?, size: r.get(2)?, ino: r.get(3)? })))?;
+            for row in rows {
+                let (p, s) = row?;
+                stored.insert(p, s);
+            }
+        }
+        let changed: Vec<&Tracked> = current.iter().filter(|t| stored.get(&t.rel) != Some(&t.stat)).collect();
+        let present: BTreeSet<&str> = current.iter().map(|t| t.rel.as_str()).collect();
+        let removed: Vec<String> = stored.keys().filter(|p| !present.contains(p.as_str())).cloned().collect();
+        Ok((full, changed, removed))
+    }
+
+    /// Stat comparison: re-read added and changed files, drop removed ones (`spec/03` 1.2).
+    /// The decision is made again under the write lock, so concurrent callers never apply stale plans.
+    fn sync(&mut self, m: &Model) -> Result<(), IndexError> {
+        let current = scan(m);
+        let (full, changed, removed) = Self::plan(&self.conn, m, &current)?;
+        if !full && changed.is_empty() && removed.is_empty() {
+            return Ok(());
+        }
+        if full {
+            // A pure cache: a lost write only means a rebuild on the next call (`spec/03` 0).
+            self.conn.execute_batch("PRAGMA synchronous=OFF;")?;
+        }
+        let tx = self.conn.transaction_with_behavior(rusqlite::TransactionBehavior::Immediate)?;
+        let (full, changed, removed) = Self::plan(&tx, m, &current)?;
+        if !full && changed.is_empty() && removed.is_empty() {
+            tx.commit()?;
+            return Ok(());
+        }
+        let parsed: Vec<Parsed> = changed.par_iter().map(|t| parse_file(m, t)).collect();
+        self.reparsed = parsed.len();
+        if full {
+            tx.execute_batch(DROP_INDEXES)?;
+            tx.execute_batch(
+                "DELETE FROM meta; DELETE FROM files; DELETE FROM instances; DELETE FROM field_values;
+                 DELETE FROM refs; DELETE FROM problems; DELETE FROM fts;",
+            )?;
+            tx.execute(
+                "INSERT INTO meta(key, value) VALUES ('format_version', ?), ('model_fingerprint', ?)",
+                params![FORMAT_VERSION, m.fingerprint],
+            )?;
+        }
+        {
+            let mut del_files = tx.prepare("DELETE FROM files WHERE path=?")?;
+            let mut del_inst = tx.prepare("DELETE FROM instances WHERE path=?")?;
+            let mut del_vals = tx.prepare("DELETE FROM field_values WHERE entity=? AND id=?")?;
+            let mut del_refs = tx.prepare("DELETE FROM refs WHERE path=?")?;
+            let mut del_probs = tx.prepare("DELETE FROM problems WHERE path=?")?;
+            let mut sel_fts = tx.prepare("SELECT entity, id FROM instances WHERE path=?")?;
+            let mut del_fts = tx.prepare("DELETE FROM fts WHERE entity=? AND id=?")?;
+            let gone = removed.iter().chain(changed.iter().map(|t| &t.rel));
+            for p in gone {
+                let ids: Vec<(String, String)> = sel_fts.query_map([p], |r| Ok((r.get(0)?, r.get(1)?)))?.collect::<Result<_, _>>()?;
+                for (e, id) in ids {
+                    del_fts.execute(params![e, id])?;
+                    del_vals.execute(params![e, id])?;
+                }
+                del_files.execute([p])?;
+                del_inst.execute([p])?;
+                del_refs.execute([p])?;
+                del_probs.execute([p])?;
+            }
+            let mut ins_file = tx.prepare("INSERT OR REPLACE INTO files VALUES (?, ?, ?, ?, ?, ?, ?)")?;
+            let mut ins_inst = tx.prepare("INSERT OR IGNORE INTO instances VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)")?;
+            let mut ins_val = tx.prepare("INSERT INTO field_values VALUES (?, ?, ?, ?, ?, ?, ?)")?;
+            let mut ins_ref = tx.prepare("INSERT INTO refs VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)")?;
+            let mut ins_prob = tx.prepare("INSERT INTO problems VALUES (?, ?, ?, ?, ?, ?)")?;
+            let mut ins_fts = tx.prepare("INSERT INTO fts(tokens, entity, id) VALUES (?, ?, ?)")?;
+            for p in &parsed {
+                let t = &p.file;
+                ins_file.execute(params![t.rel, t.entity, t.medium, t.stat.mtime_ns, t.stat.size, t.stat.ino, p.problems.len() as i64])?;
+                for d in &p.problems {
+                    ins_prob.execute(params![t.rel, d.line, d.col, d.severity.as_str(), d.code, d.message])?;
+                }
+                let decl = m.entity(&t.entity);
+                for i in &p.instances {
+                    let data = i.data.to_json().to_string();
+                    let (off, len) = i.offset.map_or((None, None), |(o, l)| (Some(o as i64), Some(l as i64)));
+                    ins_inst.execute(params![i.entity, i.id, t.rel, i.line, off, len, i.mtime_ms, i.broken, data, i.unparsed])?;
+                    let mut text = i.id.clone();
+                    for l in canon::leaves(&i.data) {
+                        ins_val.execute(params![i.entity, i.id, l.child_path, l.field_path, l.text, l.number, t.rel])?;
+                        text.push('\n');
+                        text.push_str(&l.text);
+                    }
+                    ins_fts.execute(params![bigrams(&text).join(" "), i.entity, i.id])?;
+                    if let Some(decl) = decl {
+                        for r in canon::refs(decl, &i.data) {
+                            let Some(a) = Address::parse(&r.target) else { continue };
+                            ins_ref.execute(params![
+                                i.entity,
+                                i.id,
+                                r.child_path,
+                                r.field_path,
+                                a.alias.clone().unwrap_or_default(),
+                                a.entity,
+                                a.id,
+                                r.at.line,
+                                r.at.col,
+                                t.rel
+                            ])?;
+                        }
+                    }
+                }
+            }
+        }
+        if full {
+            tx.execute_batch(INDEXES)?;
+        }
+        tx.commit()?;
+        if full {
+            self.conn.execute_batch("PRAGMA synchronous=NORMAL;")?;
+        }
+        Ok(())
+    }
+
+    // ---- reads ----
+
+    fn row(r: &rusqlite::Row) -> rusqlite::Result<Row> {
+        let off: Option<i64> = r.get(4)?;
+        let len: Option<i64> = r.get(5)?;
+        Ok(Row {
+            entity: r.get(0)?,
+            id: r.get(1)?,
+            path: r.get(2)?,
+            line: r.get::<_, Option<i64>>(3)?.map(|l| l as u32),
+            offset: off.zip(len).map(|(o, l)| (o as u64, l as u64)),
+            mtime_ms: r.get(6)?,
+            broken: r.get::<_, i64>(7)? != 0,
+            data: r.get(8)?,
+            unparsed: r.get::<_, i64>(9)? != 0,
+        })
+    }
+
+    const ROW: &'static str = "SELECT entity, id, path, line_no, byte_offset, byte_len, mtime_ms, broken, data, unparsed FROM instances";
+
+    pub fn get(&self, entity: &str, id: &str) -> Result<Option<Row>, IndexError> {
+        Ok(self.conn.query_row(&format!("{} WHERE entity=? AND id=?", Self::ROW), params![entity, id], Self::row).optional()?)
+    }
+
+    pub fn exists(&self, entity: &str, id: &str) -> Result<bool, IndexError> {
+        Ok(self.conn.query_row("SELECT 1 FROM instances WHERE entity=? AND id=?", params![entity, id], |_| Ok(())).optional()?.is_some())
+    }
+
+    pub fn rows(&self, entity: &str) -> Result<Vec<Row>, IndexError> {
+        let mut st = self.conn.prepare(&format!("{} WHERE entity=?", Self::ROW))?;
+        let rows = st.query_map([entity], Self::row)?.collect::<Result<Vec<_>, _>>()?;
+        Ok(rows)
+    }
+
+    pub fn rows_by_ids(&self, entity: &str, ids: &BTreeSet<String>) -> Result<Vec<Row>, IndexError> {
+        let ids: Vec<&String> = ids.iter().collect();
+        let mut out = Vec::new();
+        for chunk in ids.chunks(400) {
+            let marks = vec!["?"; chunk.len()].join(",");
+            let mut st = self.conn.prepare_cached(&format!("{} WHERE entity=? AND id IN ({marks})", Self::ROW))?;
+            let mut args: Vec<&dyn rusqlite::ToSql> = vec![&entity];
+            args.extend(chunk.iter().map(|s| *s as &dyn rusqlite::ToSql));
+            out.extend(st.query_map(args.as_slice(), Self::row)?.collect::<Result<Vec<_>, _>>()?);
+        }
+        Ok(out)
+    }
+
+    pub fn ids(&self, entity: &str) -> Result<BTreeSet<String>, IndexError> {
+        let mut st = self.conn.prepare("SELECT id FROM instances WHERE entity=?")?;
+        let ids = st.query_map([entity], |r| r.get(0))?.collect::<Result<_, _>>()?;
+        Ok(ids)
+    }
+
+    pub fn count(&self, entity: &str) -> Result<usize, IndexError> {
+        Ok(self.conn.query_row("SELECT count(*) FROM instances WHERE entity=?", [entity], |r| r.get::<_, i64>(0))? as usize)
+    }
+
+    /// Stored format problems of every file (layer 3), with the model's display prefix.
+    pub fn problems(&self) -> Result<Vec<Diagnostic>, IndexError> {
+        let mut st = self.conn.prepare("SELECT path, line, col, severity, code, message FROM problems")?;
+        let rows = st.query_map([], |r| {
+            let sev: String = r.get(3)?;
+            Ok(Diagnostic {
+                severity: if sev == "warning" { Severity::Warning } else { Severity::Error },
+                code: r.get(4)?,
+                file: format!("{}{}", self.prefix, r.get::<_, String>(0)?),
+                line: r.get(1)?,
+                col: r.get(2)?,
+                message: r.get(5)?,
+            })
+        })?;
+        Ok(rows.collect::<Result<_, _>>()?)
+    }
+
+    /// How many instance files could not be read whole (parse errors, `spec/03` 2.3).
+    pub fn files_with_parse_errors(&self, entities: &[String]) -> Result<usize, IndexError> {
+        let mut n = 0;
+        let mut st = self.conn.prepare(
+            "SELECT count(DISTINCT p.path) FROM problems p JOIN files f ON f.path=p.path
+             WHERE f.entity=? AND p.code IN ('parse-error', 'duplicate-key')",
+        )?;
+        for e in entities {
+            n += st.query_row([e], |r| r.get::<_, i64>(0))? as usize;
+        }
+        Ok(n)
+    }
+
+    fn ref_row(r: &rusqlite::Row) -> rusqlite::Result<RefRow> {
+        let up: String = r.get(4)?;
+        Ok(RefRow {
+            from_entity: r.get(0)?,
+            from_id: r.get(1)?,
+            from_path: r.get(2)?,
+            field_path: r.get(3)?,
+            to: Address { alias: (!up.is_empty()).then_some(up), entity: r.get(5)?, id: r.get(6)? },
+            line: r.get(7)?,
+            col: r.get(8)?,
+            path: r.get(9)?,
+        })
+    }
+
+    const REF: &'static str =
+        "SELECT from_entity, from_id, from_path, field_path, to_upstream, to_entity, to_id, line, col, path FROM refs";
+
+    pub fn refs_all(&self) -> Result<Vec<RefRow>, IndexError> {
+        let mut st = self.conn.prepare(Self::REF)?;
+        Ok(st.query_map([], Self::ref_row)?.collect::<Result<_, _>>()?)
+    }
+
+    /// References whose target is missing among local file instances (a join, `spec/03` 4).
+    pub fn dangling_local(&self) -> Result<Vec<RefRow>, IndexError> {
+        let mut st = self.conn.prepare(
+            "SELECT r.from_entity, r.from_id, r.from_path, r.field_path, r.to_upstream, r.to_entity, r.to_id, r.line, r.col, r.path
+             FROM refs r WHERE r.to_upstream='' AND NOT EXISTS (SELECT 1 FROM instances i WHERE i.entity=r.to_entity AND i.id=r.to_id)",
+        )?;
+        Ok(st.query_map([], Self::ref_row)?.collect::<Result<_, _>>()?)
+    }
+
+    pub fn refs_to(&self, a: &Address) -> Result<Vec<RefRow>, IndexError> {
+        let mut st = self.conn.prepare(&format!("{} WHERE to_upstream=? AND to_entity=? AND to_id=?", Self::REF))?;
+        let up = a.alias.clone().unwrap_or_default();
+        Ok(st.query_map(params![up, a.entity, a.id], Self::ref_row)?.collect::<Result<_, _>>()?)
+    }
+
+    pub fn refs_from(&self, entity: &str, id: &str) -> Result<Vec<RefRow>, IndexError> {
+        let mut st = self.conn.prepare(&format!("{} WHERE from_entity=? AND from_id=?", Self::REF))?;
+        Ok(st.query_map(params![entity, id], Self::ref_row)?.collect::<Result<_, _>>()?)
+    }
+
+    /// Instances with a leaf whose text contains every two-character piece of `literal`.
+    /// Instances whose values hold every two-character piece of one of `literals` (`None`: cannot narrow).
+    pub fn fts_candidates(&self, entity: &str, literals: &[String]) -> Result<Option<BTreeSet<String>>, IndexError> {
+        let mut parts = Vec::new();
+        for l in literals {
+            match fts_query(l) {
+                Some(q) => parts.push(format!("({q})")),
+                None => return Ok(None),
+            }
+        }
+        if parts.is_empty() {
+            return Ok(None);
+        }
+        let mut st = self.conn.prepare("SELECT id FROM fts WHERE fts MATCH ? AND entity=?")?;
+        let ids = st.query_map(params![parts.join(" OR "), entity], |r| r.get(0))?.collect::<Result<_, _>>()?;
+        Ok(Some(ids))
+    }
+
+    /// Instances with a leaf at `field_path` equal to `text`.
+    pub fn ids_with_text(&self, entity: &str, field_path: &str, text: &str) -> Result<BTreeSet<String>, IndexError> {
+        let mut st = self.conn.prepare("SELECT DISTINCT id FROM field_values WHERE entity=? AND field_path=? AND text_val=?")?;
+        Ok(st.query_map(params![entity, field_path, text], |r| r.get(0))?.collect::<Result<_, _>>()?)
+    }
+
+    /// Instances with a leaf at `field_path` whose text sorts within `[lo, hi]` (ISO dates).
+    pub fn ids_with_text_range(&self, entity: &str, field_path: &str, lo: &str, hi: &str) -> Result<BTreeSet<String>, IndexError> {
+        let mut st =
+            self.conn.prepare("SELECT DISTINCT id FROM field_values WHERE entity=? AND field_path=? AND text_val BETWEEN ? AND ?")?;
+        Ok(st.query_map(params![entity, field_path, lo, hi], |r| r.get(0))?.collect::<Result<_, _>>()?)
+    }
+
+    /// Instances with a number leaf at `field_path` in `[lo, hi]`.
+    pub fn ids_with_number(&self, entity: &str, field_path: &str, lo: f64, hi: f64) -> Result<BTreeSet<String>, IndexError> {
+        let mut st =
+            self.conn.prepare("SELECT DISTINCT id FROM field_values WHERE entity=? AND field_path=? AND num_val BETWEEN ? AND ?")?;
+        Ok(st.query_map(params![entity, field_path, lo, hi], |r| r.get(0))?.collect::<Result<_, _>>()?)
+    }
+
+    /// Every leaf of an Entity's instances: `(id, child_path, field_path, text)`.
+    pub fn leaves(&self, entity: &str) -> Result<Vec<(String, String, String, String)>, IndexError> {
+        let mut st = self.conn.prepare("SELECT id, child_path, field_path, text_val FROM field_values WHERE entity=?")?;
+        Ok(st.query_map([entity], |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?)))?.collect::<Result<_, _>>()?)
+    }
+
+    pub fn prefix(&self) -> &str {
+        &self.prefix
+    }
+}

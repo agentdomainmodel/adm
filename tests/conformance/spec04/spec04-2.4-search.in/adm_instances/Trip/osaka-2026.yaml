@@ -1,0 +1,20 @@
+name: 오사카 가족 여행
+status: planning
+budget: 2000000
+tags: [가족, 봄]
+guide: home.Contact/kim
+travelers:
+  - name: 김하나
+    age: 30
+  - name: 박둘
+    age: 7
+payments:
+  - card:
+      amount: 50000
+  - cash
+Day:
+  day-1:
+    date: 2026-05-03T10:00
+    plan: 간사이 공항 도착 후 난바로 이동
+  day-2:
+    date: 2026-05-09

@@ -5,10 +5,12 @@
 
 pub mod command;
 pub mod diag;
+pub mod index;
 pub mod instance;
 pub mod layout;
 pub mod media;
 pub mod model;
+pub mod query;
 pub mod render;
 pub mod run;
 pub mod syntax;

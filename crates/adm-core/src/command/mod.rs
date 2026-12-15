@@ -3,6 +3,8 @@
 pub mod check;
 pub mod ir;
 pub mod read;
+pub mod search;
+pub mod world;
 
 use crate::model::{LoadError, LoadOptions, Model};
 use schemars::JsonSchema;
@@ -49,7 +51,7 @@ impl Context {
         if m.has_errors() {
             return Err(CmdError::cannot_run(
                 "declaration-errors",
-                format!("{} declaration errors in {}: run adm check", m.error_count(), m.file_label()),
+                format!("{} in {}: run adm check", plural(m.error_count(), "declaration error", "declaration errors"), m.file_label()),
             ));
         }
         Ok(m)
@@ -73,15 +75,23 @@ pub struct CmdError {
     pub message: String,
     #[serde(skip)]
     pub failure: Failure,
+    /// Text output shows the message as a `→` line on standard output (a computed result, not a call error).
+    #[serde(skip)]
+    pub arrow: bool,
 }
 
 impl CmdError {
     pub fn cannot_run(code: &str, message: impl Into<String>) -> Self {
-        CmdError { code: code.into(), message: message.into(), failure: Failure::CannotRun }
+        CmdError { code: code.into(), message: message.into(), failure: Failure::CannotRun, arrow: false }
     }
 
     pub fn failed(code: &str, message: impl Into<String>) -> Self {
-        CmdError { code: code.into(), message: message.into(), failure: Failure::Failed }
+        CmdError { code: code.into(), message: message.into(), failure: Failure::Failed, arrow: false }
+    }
+
+    /// A failed result shown as `→ <message>` on standard output.
+    pub fn result(code: &str, message: impl Into<String>) -> Self {
+        CmdError { code: code.into(), message: message.into(), failure: Failure::Failed, arrow: true }
     }
 
     pub fn from_load(e: LoadError) -> Self {
@@ -156,5 +166,5 @@ pub fn locate<'m>(m: &'m Model, s: &str) -> Result<Located<'m>, CmdError> {
 
 /// `not found: <address> · adm search <Entity>` (exit 1, `spec/04` 2.2).
 pub fn not_found(addr: &crate::layout::Address) -> CmdError {
-    CmdError::failed("not-found", format!("not found: {addr} · adm search {}", addr.qualified_entity()))
+    CmdError::result("not-found", format!("not found: {addr} · adm search {}", addr.qualified_entity()))
 }

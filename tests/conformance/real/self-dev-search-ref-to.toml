@@ -1,0 +1,4 @@
+# Real fixture (M3): adm search --ref-to Provider/agy --sort id --all
+args = ["search", "--ref-to", "Provider/agy", "--sort", "id", "--all"]
+fs.base = "."
+fs.cwd = "self-dev"

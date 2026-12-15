@@ -1,0 +1,105 @@
+//! Open-write freshness and upstream index rules (`spec/03` 0·1·3), exercised by editing files between calls.
+
+use adm_core::command::{Anchor, Context, read, search};
+use std::path::{Path, PathBuf};
+
+fn root(name: &str) -> PathBuf {
+    let p = std::env::temp_dir().join(format!("adm-fresh-{name}-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&p);
+    std::fs::create_dir_all(p.join(".adm")).expect("dir");
+    p
+}
+
+fn write(p: &Path, rel: &str, text: &str) {
+    let f = p.join(rel);
+    std::fs::create_dir_all(f.parent().expect("parent")).expect("dir");
+    std::fs::write(f, text).expect("write");
+}
+
+const MODEL: &str = "model m (모델) {\n  summary s\n}\n\nentity Note (메모) {\n  summary s\n  identity i\n  repository yaml\n  text (글) text\n}\n\nentity Log (기록) {\n  summary s\n  identity i\n  repository jsonl\n  text (글) text\n}\n";
+
+fn find(ctx: &Context, pattern: &str) -> Vec<String> {
+    let args = search::SearchArgs { pattern: Some(pattern.into()), sort: Some(search::Sort::Id), all: true, ..Default::default() };
+    search::run(ctx, &args).expect("search").results.into_iter().map(|h| h.address).collect()
+}
+
+fn read_text(ctx: &Context, address: &str) -> String {
+    let args = read::ReadArgs { address: address.into(), inside: None, depth: read::Depth::N(1), offset: 0, limit: None, all: false };
+    read::run(ctx, &args).map(|r| r.data["text"].as_str().unwrap_or_default().to_string()).unwrap_or_else(|e| e.code)
+}
+
+#[test]
+fn writes_show_up_on_the_next_call() {
+    let p = root("writes");
+    write(&p, ".adm/model.adm", MODEL);
+    write(&p, "adm_instances/Note/a.yaml", "text: 첫 관측\n");
+    write(&p, "adm_instances/Log.jsonl", "{\"id\":\"l-1\",\"text\":\"기록 하나\"}\n");
+    let ctx = Context::new(p.clone(), Anchor::Explicit, None);
+    assert_eq!(find(&ctx, "관측"), ["Note/a"]);
+    assert_eq!(std::fs::read_to_string(p.join(".adm/.gitignore")).expect("gitignore"), "index.db\nindex.db-wal\nindex.db-shm\n");
+    // Change, add, remove files: the next call sees all of it.
+    write(&p, "adm_instances/Note/a.yaml", "text: 바뀐 글\n");
+    write(&p, "adm_instances/Note/b.yaml", "text: 새 관측\n");
+    assert_eq!(find(&ctx, "관측"), ["Note/b"]);
+    std::fs::remove_file(p.join("adm_instances/Note/b.yaml")).expect("rm");
+    assert!(find(&ctx, "관측").is_empty());
+    // jsonl: an edit in the middle with an append in the same write is not missed (`spec/03` 1.4).
+    write(&p, "adm_instances/Log.jsonl", "{\"id\":\"l-1\",\"text\":\"고친 기록\"}\n{\"id\":\"l-2\",\"text\":\"덧붙인 기록\"}\n");
+    assert_eq!(read_text(&ctx, "Log/l-2"), "덧붙인 기록");
+    assert_eq!(read_text(&ctx, "Log/l-1"), "고친 기록");
+    // Removing the index loses nothing: it is rebuilt from the files.
+    std::fs::remove_file(p.join(".adm/index.db")).expect("rm index");
+    assert_eq!(find(&ctx, "기록"), ["Log/l-1", "Log/l-2"]);
+    // A declaration change rebuilds the index against the new declaration.
+    write(&p, ".adm/model.adm", &MODEL.replace("text (글) text\n}\n\nentity Log", "text (글) text\n  extra (덧) text\n}\n\nentity Log"));
+    write(&p, "adm_instances/Note/c.yaml", "text: 셋째\nextra: 덧붙임\n");
+    assert_eq!(find(&ctx, "덧붙임"), ["Note/c"]);
+    let _ = std::fs::remove_dir_all(p);
+}
+
+#[cfg(unix)]
+#[test]
+fn read_only_upstream_is_read_in_memory() {
+    use std::os::unix::fs::PermissionsExt;
+    let up = root("upstream");
+    write(&up, ".adm/model.adm", MODEL);
+    write(&up, "adm_instances/Note/shared.yaml", "text: 공유 관측\n");
+    let own = root("own");
+    write(&own, ".adm/model.adm", &format!("model own (내 모델) {{\n  summary s\n  upstream home {}\n}}\n\nuse home.Note\n", up.display()));
+    std::fs::set_permissions(up.join(".adm"), std::fs::Permissions::from_mode(0o555)).expect("chmod");
+    let ctx = Context::new(own.clone(), Anchor::Explicit, None);
+    assert_eq!(find(&ctx, "관측"), ["home.Note/shared"]);
+    assert!(!up.join(".adm/index.db").exists(), "no write into a read-only upstream");
+    std::fs::set_permissions(up.join(".adm"), std::fs::Permissions::from_mode(0o755)).expect("chmod");
+    // A writable upstream keeps its own index; the own index holds no copy of it (`spec/03` 3).
+    assert_eq!(find(&ctx, "관측"), ["home.Note/shared"]);
+    assert!(up.join(".adm/index.db").exists());
+    let _ = std::fs::remove_dir_all(up);
+    let _ = std::fs::remove_dir_all(own);
+}
+
+#[test]
+fn concurrent_callers_do_not_duplicate_rows() {
+    let p = root("concurrent");
+    write(&p, ".adm/model.adm", MODEL);
+    for i in 0..200 {
+        write(&p, &format!("adm_instances/Note/n-{i}.yaml"), &format!("text: 관측 {i}\n"));
+    }
+    let handles: Vec<_> = (0..8)
+        .map(|_| {
+            let p = p.clone();
+            std::thread::spawn(move || {
+                let ctx = Context::new(p, Anchor::Explicit, None);
+                find(&ctx, "관측").len()
+            })
+        })
+        .collect();
+    for h in handles {
+        assert_eq!(h.join().expect("thread"), 200);
+    }
+    let ctx = Context::new(p.clone(), Anchor::Explicit, None);
+    let args = search::SearchArgs { values: Some("text".into()), ..Default::default() };
+    let r = search::run(&ctx, &args).expect("search");
+    assert_eq!(r.values.expect("values").iter().map(|v| v.count).sum::<usize>(), 200, "each value once");
+    let _ = std::fs::remove_dir_all(p);
+}

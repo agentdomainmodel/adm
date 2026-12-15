@@ -1,0 +1,4 @@
+# Real fixture (M3): adm search home.SecretVault --pattern 볼트 --sort id
+args = ["search", "home.SecretVault", "--pattern", "볼트", "--sort", "id"]
+fs.base = "."
+fs.cwd = "self-dev"

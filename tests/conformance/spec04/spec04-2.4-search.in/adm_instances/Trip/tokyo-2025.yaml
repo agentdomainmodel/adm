@@ -1,0 +1,13 @@
+name: 도쿄 출장
+status: done
+budget: 900000
+tags: [업무]
+travelers:
+  - name: 김하나
+    age: 30
+payments:
+  - cash
+Day:
+  day-1:
+    date: 2025-11-02T09:00+09:00
+    plan: 관측 결과 공유

@@ -222,13 +222,15 @@ fn local_minute(ms: i64) -> Option<(String, String)> {
 
 pub fn run(ctx: &Context, args: &ReadArgs) -> Result<ReadReport, CmdError> {
     let model = ctx.open_strict()?;
+    let world = super::world::World::open(&model)?;
     let loc = locate(&model, &args.address)?;
     let decl = loc.entity;
     let repo = decl.repository.as_ref().map(|r| r.medium.clone()).unwrap_or_default();
     if repo == "external" {
         return Err(CmdError::cannot_run("external-not-supported", "reading an external instance runs its op get (not yet available)"));
     }
-    let read = instance::find(loc.owner, decl, &loc.addr.id).ok_or_else(|| not_found(&loc.addr))?;
+    let found = world.find(&loc.addr).map_err(|e| CmdError::cannot_run("upstream-unavailable", e))?.ok_or_else(|| not_found(&loc.addr))?;
+    let read = instance::read_row(loc.owner, decl, &found.row);
     let Some(inst) = read.instances.into_iter().next() else { return Err(not_found(&loc.addr)) };
     let address = loc.addr.to_string();
     // Where to start: the root, a child instance, or one kind of the root's children.
@@ -237,13 +239,13 @@ pub fn run(ctx: &Context, args: &ReadArgs) -> Result<ReadReport, CmdError> {
             None => (inst.data.clone(), None),
             Some(place) if !place.contains('/') => {
                 let k = inst.data.kind(place).cloned().ok_or_else(|| {
-                    CmdError::failed("not-found", format!("not found: {address} › {place} · adm read {address} --depth 0"))
+                    CmdError::result("not-found", format!("not found: {address} › {place} · adm read {address} --depth 0"))
                 })?;
                 (CEnt { fields: vec![], kinds: vec![k] }, Some(place.clone()))
             }
             Some(place) => {
                 let child = inst.data.child(place).ok_or_else(|| {
-                    CmdError::failed("not-found", format!("not found: {address} › {place} · adm read {address} --depth 0"))
+                    CmdError::result("not-found", format!("not found: {address} › {place} · adm read {address} --depth 0"))
                 })?;
                 (child.clone(), None)
             }

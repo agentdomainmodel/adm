@@ -1,0 +1,4 @@
+# Real fixture (M3): adm search Observation --values subject.system.system
+args = ["search", "Observation", "--values", "subject.system.system"]
+fs.base = "."
+fs.cwd = "self-dev"

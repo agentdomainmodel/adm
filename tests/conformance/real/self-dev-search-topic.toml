@@ -1,0 +1,4 @@
+# Real fixture (M3): adm search Observation --where topic = session-identity --sort id
+args = ["search", "Observation", "--where", "topic = session-identity", "--sort", "id"]
+fs.base = "."
+fs.cwd = "self-dev"
