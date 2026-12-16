@@ -332,6 +332,28 @@ pub fn search(ctx: &Context, world: &World, args: &SearchArgs) -> Result<SearchR
             None => set,
         });
     }
+    // Without Entities named, a reference filter may reach upstream Entities this model does not use
+    // (kim's own outgoing refs): they are searched too, so related instances are never filtered out (`spec/04` 2.4).
+    if names.is_empty()
+        && let Some(set) = &allowed
+    {
+        let mut extra: BTreeSet<(String, String)> = BTreeSet::new();
+        for addr in set {
+            let Some(a) = Address::parse(addr) else { continue };
+            let Some(alias) = a.alias else { continue };
+            if !targets.iter().any(|t| t.alias.as_deref() == Some(alias.as_str()) && t.decl.name == a.entity) {
+                extra.insert((alias, a.entity));
+            }
+        }
+        for (alias, entity) in extra {
+            let up = world.upstream_model(&alias).map_err(|e| CmdError::cannot_run("upstream-unavailable", e))?;
+            let Some(decl) = up.entity(&entity).filter(|e| is_file(e)) else { continue };
+            let index = world.upstream_index(&alias).map_err(|e| CmdError::cannot_run("upstream-unavailable", e))?;
+            if conds.iter().all(|c| path::resolve(decl, &c.path.join(".")).is_ok()) {
+                targets.push(Target { decl, index, alias: Some(alias) });
+            }
+        }
+    }
     let mut hits: Vec<Hit> = Vec::new();
     let mut values: BTreeMap<String, usize> = BTreeMap::new();
     let mut not_indexed = 0;

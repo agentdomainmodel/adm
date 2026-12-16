@@ -181,6 +181,15 @@ home.Contact/kim · home/adm_instances/Contact/kim.yaml
 home.Contact/park · home/adm_instances/Contact/park.yaml
   lives: Place/seoul
 
+$ adm search --related-to home.Contact/kim --sort id
+→ model root [CWD] (found from cwd)
+→ 2 matches
+→ 1 file not indexed (parse errors) · run adm check
+Trip/osaka-2026 · adm_instances/Trip/osaka-2026.yaml
+  guide: home.Contact/kim
+home.Place/seoul · home/adm_instances/Place/seoul.yaml
+  ← home.Contact/kim lives
+
 $ adm search --related-to Trip/osaka-2026 --sort id
 → model root [CWD] (found from cwd)
 → 4 matches
