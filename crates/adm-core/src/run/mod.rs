@@ -79,7 +79,8 @@ impl Default for Guard {
 #[derive(Debug, Clone)]
 pub struct Output {
     pub exit_code: i32,
-    pub stdout: String,
+    /// Standard output as the command wrote it, byte for byte (`spec/04` 3.3).
+    pub stdout: Vec<u8>,
     /// Captured standard error (empty when it went straight to adm's standard error).
     pub stderr: String,
 }
@@ -120,7 +121,7 @@ pub fn execute(cmd: &str, args: &[String], root: &Path, guard: Guard, capture_st
     std::os::unix::process::CommandExt::process_group(&mut command, 0);
     let child = command.spawn().map_err(|e| RunError::Start { program: tokens[0].clone(), message: e.to_string() })?;
     let (status, stdout, stderr) = collect(child, guard)?;
-    Ok(Output { exit_code: status.code().unwrap_or(-1), stdout: String::from_utf8_lossy(&stdout).into_owned(), stderr })
+    Ok(Output { exit_code: status.code().unwrap_or(-1), stdout, stderr })
 }
 
 type Collected = (std::process::ExitStatus, Vec<u8>, String);
@@ -255,7 +256,7 @@ mod exec_tests {
     fn runs_without_a_shell_and_appends_args() {
         let dir = std::env::temp_dir();
         let o = execute("printf '%s|%s' \"$HOME\"", &["a b".into()], &dir, Guard::default(), true).expect("run");
-        assert_eq!(o.stdout, "$HOME|a b", "no variable expansion, args passed whole");
+        assert_eq!(o.stdout, b"$HOME|a b", "no variable expansion, args passed whole");
         assert_eq!(o.exit_code, 0);
     }
 
@@ -268,7 +269,8 @@ mod exec_tests {
         assert!(matches!(execute("printf 01234567890123456789", &[], &dir, small, true), Err(RunError::TooLarge(10))));
         let o = execute("sh -c 'echo $ADM_ROOT; exit 3'", &[], &dir, Guard::default(), true).expect("run");
         assert_eq!(o.exit_code, 3);
-        assert_eq!(o.stdout.trim_end().trim_end_matches('/'), dir.to_string_lossy().trim_end_matches('/'));
+        let text = String::from_utf8_lossy(&o.stdout);
+        assert_eq!(text.trim_end().trim_end_matches('/'), dir.to_string_lossy().trim_end_matches('/'));
     }
 
     #[test]
@@ -277,7 +279,7 @@ mod exec_tests {
         let dir = std::env::temp_dir();
         let t = std::time::Instant::now();
         let o = execute("sh -c 'sleep 30 & echo {}'", &[], &dir, Guard::default(), true).expect("run");
-        assert_eq!(o.stdout.trim(), "{}");
+        assert_eq!(String::from_utf8_lossy(&o.stdout).trim(), "{}");
         assert!(t.elapsed() < std::time::Duration::from_secs(5), "waited {:?}", t.elapsed());
     }
 

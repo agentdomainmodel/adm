@@ -54,12 +54,16 @@ pub fn get(owner: &Model, decl: &ir::Entity, address: &str, id: &str, capture_st
     if out.exit_code != 0 {
         return Got::Failed(format!("op get exited with {}", out.exit_code));
     }
-    let text = out.stdout.trim();
+    // An output that is not UTF-8 breaks the promise; it is not read as a lossy text (`D117`).
+    let Ok(stdout) = String::from_utf8(out.stdout) else {
+        return Got::Failed("op get output is not UTF-8".into());
+    };
+    let text = stdout.trim();
     if text == "null" {
         return Got::Missing;
     }
     // Positions count from the first line of the output as written (`D110`).
-    let raw = match json::parse(&out.stdout, 1) {
+    let raw = match json::parse(&stdout, 1) {
         Ok(r) => r,
         Err(e) => return Got::Failed(format!("op get output is not JSON: {}", e.message)),
     };

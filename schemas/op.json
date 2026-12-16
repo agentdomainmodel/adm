@@ -14,7 +14,7 @@
       "format": "int32"
     },
     "stdout": {
-      "description": "Passed through as is: adm does not check its shape.",
+      "description": "Passed through as is: adm does not check its shape. Bytes that are not UTF-8 are replaced here\n(a JSON string); the text output passes `stdout_bytes` unchanged.",
       "type": "string"
     },
     "stderr": {

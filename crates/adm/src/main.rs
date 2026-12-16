@@ -162,6 +162,8 @@ enum Cmd {
 /// What a command produced: a report to render and whether it failed.
 struct Outcome {
     text: String,
+    /// Bytes to write instead of `text` (an op's output, passed through as is).
+    raw: Option<Vec<u8>>,
     json: serde_json::Value,
     exit: u8,
     /// The text names the root itself (no `→ model root … (found from cwd)` line).
@@ -170,7 +172,7 @@ struct Outcome {
 
 fn outcome<T: Serialize>(report: &T, text: String, failed: bool) -> Outcome {
     let json = serde_json::to_value(report).unwrap_or(serde_json::Value::Null);
-    Outcome { text, json, exit: u8::from(failed), own_header: false }
+    Outcome { text, raw: None, json, exit: u8::from(failed), own_header: false }
 }
 
 fn find_root() -> Result<(PathBuf, Anchor), CmdError> {
@@ -219,7 +221,8 @@ fn run(cmd: &Cmd, ctx: &Context) -> Result<Outcome, CmdError> {
         }
         Cmd::Op { json, target, args } => {
             let r = command::op::run(ctx, target, args, *json)?;
-            let mut o = outcome(&r, r.stdout.clone(), false);
+            let mut o = outcome(&r, String::new(), false);
+            o.raw = Some(r.stdout_bytes.clone());
             o.exit = u8::try_from(r.exit_code).unwrap_or(1);
             o.own_header = true;
             Ok(o)
@@ -282,9 +285,9 @@ fn run(cmd: &Cmd, ctx: &Context) -> Result<Outcome, CmdError> {
                 Some(path) => {
                     std::fs::write(path, &text).map_err(|e| CmdError::failed("io-error", format!("{}: {e}", path.display())))?;
                     let msg = format!("→ exported {n} instances of {entity} to {}\n", path.display());
-                    Ok(Outcome { text: msg, json: serde_json::Value::Null, exit: 0, own_header: false })
+                    Ok(Outcome { text: msg, raw: None, json: serde_json::Value::Null, exit: 0, own_header: false })
                 }
-                None => Ok(Outcome { text, json: serde_json::Value::Null, exit: 0, own_header: true }),
+                None => Ok(Outcome { text, raw: None, json: serde_json::Value::Null, exit: 0, own_header: true }),
             }
         }
         Cmd::Import { entity, file, dry_run, .. } => {
@@ -304,7 +307,7 @@ fn run(cmd: &Cmd, ctx: &Context) -> Result<Outcome, CmdError> {
         Cmd::Ir { instance_schema: Some(entity), .. } => {
             let v = command::ir::instance_schema(ctx, entity)?;
             let text = serde_json::to_string_pretty(&v).unwrap_or_default() + "\n";
-            Ok(Outcome { text, json: v, exit: 0, own_header: true })
+            Ok(Outcome { text, raw: None, json: v, exit: 0, own_header: true })
         }
         Cmd::Ir { .. } => {
             let r = command::ir::run(ctx)?;
@@ -403,7 +406,14 @@ fn main() -> ExitCode {
                 if let (Ok((root, Anchor::Cwd)), false) = (&found, out.own_header) {
                     let _ = writeln!(stdout, "→ model root {} (found from cwd)", root.display());
                 }
-                let _ = write!(stdout, "{}", out.text);
+                match &out.raw {
+                    Some(bytes) => {
+                        let _ = stdout.write_all(bytes);
+                    }
+                    None => {
+                        let _ = write!(stdout, "{}", out.text);
+                    }
+                }
             }
             out.exit
         }

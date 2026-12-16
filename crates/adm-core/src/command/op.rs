@@ -10,9 +10,12 @@ pub struct OpReport {
     pub root: String,
     pub anchor: Anchor,
     pub exit_code: i32,
-    /// Passed through as is: adm does not check its shape.
+    /// Passed through as is: adm does not check its shape. Bytes that are not UTF-8 are replaced here
+    /// (a JSON string); the text output passes `stdout_bytes` unchanged.
     pub stdout: String,
     pub stderr: String,
+    #[serde(skip)]
+    pub stdout_bytes: Vec<u8>,
 }
 
 /// Run `<Entity>.<op>` (or `<alias>.<Entity>.<op>`) with the given arguments. Standard error is captured
@@ -44,5 +47,12 @@ pub fn run(ctx: &Context, target: &str, args: &[String], capture_stderr: bool) -
     };
     let out = run::execute(cmd, args, &owner.root, Guard::default(), capture_stderr)
         .map_err(|e| CmdError::failed("run-failed", format!("{target}: {e}")))?;
-    Ok(OpReport { root: ctx.root_str(), anchor: ctx.anchor, exit_code: out.exit_code, stdout: out.stdout, stderr: out.stderr })
+    Ok(OpReport {
+        root: ctx.root_str(),
+        anchor: ctx.anchor,
+        exit_code: out.exit_code,
+        stdout: String::from_utf8_lossy(&out.stdout).into_owned(),
+        stderr: out.stderr,
+        stdout_bytes: out.stdout,
+    })
 }
