@@ -257,7 +257,7 @@ fn adm_block(s: &mut String, source: &str) {
 /// `adm brief` text: identity, map, model policies, upstreams (`spec/04` 1.2).
 pub fn brief(r: &crate::command::brief::BriefReport) -> String {
     let mut s = String::new();
-    if let (Some(h), Some(sum)) = (&r.model_head, &r.summary) {
+    if let (Some(h), Some(sum)) = (&r.model_source, &r.summary) {
         let _ = writeln!(s, "# {h}\n{sum}");
     }
     let _ = writeln!(s, "→ root {} ({}) · declared in {}", r.root_shown, anchor_text(r.anchor), r.declared_in);
@@ -273,8 +273,9 @@ pub fn brief(r: &crate::command::brief::BriefReport) -> String {
     }
     let _ = writeln!(s, "\n## Map");
     for m in &r.map {
-        let mut top = format!("- {}", code(&m.head));
-        if m.kind.starts_with("use_") && !m.title.is_empty() {
+        let mut top = format!("- {}", code(&m.source));
+        let used = matches!(m.kind, crate::command::brief::MapKind::UseEntity | crate::command::brief::MapKind::UseService);
+        if used && !m.title.is_empty() {
             top.push_str(&format!(" ({})", m.title));
         }
         if let Some(sum) = &m.summary {
@@ -298,7 +299,7 @@ pub fn brief(r: &crate::command::brief::BriefReport) -> String {
             parts.push(format!("from upstream {u}"));
         }
         if let Some(n) = &m.note {
-            parts.push(n.clone());
+            parts.push(n.text());
         }
         if !parts.is_empty() {
             let _ = writeln!(s, "  → {}", parts.join(" · "));
@@ -314,15 +315,15 @@ pub fn brief(r: &crate::command::brief::BriefReport) -> String {
     if !r.upstreams.is_empty() {
         let _ = writeln!(s, "\n## Upstream");
         for u in &r.upstreams {
-            let _ = writeln!(s, "### {}", code(&u.head));
-            if let (Some(h), Some(sum)) = (&u.model_head, &u.summary) {
+            let _ = writeln!(s, "### {}", code(&u.source));
+            if let (Some(h), Some(sum)) = (&u.model_source, &u.summary) {
                 let _ = writeln!(s, "{} {sum}", code(h));
             }
             if let Some(e) = &u.error {
                 let _ = writeln!(s, "→ upstream cannot be read: {e} · its model policies are not shown here");
                 continue;
             }
-            let _ = writeln!(s, "→ explore: {}", u.explore);
+            let _ = writeln!(s, "→ explore: adm model {}.", u.alias);
             if u.declaration_errors > 0 {
                 let _ = writeln!(
                     s,

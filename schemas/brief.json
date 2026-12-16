@@ -9,14 +9,11 @@
     "anchor": {
       "$ref": "#/$defs/Anchor"
     },
-    "root_shown": {
-      "description": "The root as shown in text (`~` for the home folder).",
-      "type": "string"
-    },
     "declared_in": {
       "type": "string"
     },
-    "model_head": {
+    "model_source": {
+      "description": "The `model` head line as written.",
       "type": [
         "string",
         "null"
@@ -70,7 +67,6 @@
   "required": [
     "root",
     "anchor",
-    "root_shown",
     "declared_in",
     "declaration_errors",
     "instance_data_skipped",
@@ -151,12 +147,14 @@
       "type": "object",
       "properties": {
         "kind": {
-          "description": "`entity`, `service`, `use_entity` or `use_service`.",
+          "$ref": "#/$defs/MapKind"
+        },
+        "source": {
+          "description": "The declaration head line as written (`entity Trip (여행)`), and where it is.",
           "type": "string"
         },
-        "head": {
-          "description": "The declaration head line as written (`entity Trip (여행)`).",
-          "type": "string"
+        "span": {
+          "$ref": "#/$defs/Span"
         },
         "name": {
           "type": "string"
@@ -213,33 +211,32 @@
         },
         "note": {
           "description": "Why something could not be shown.",
-          "type": [
-            "string",
-            "null"
+          "anyOf": [
+            {
+              "$ref": "#/$defs/MapNote"
+            },
+            {
+              "type": "null"
+            }
           ]
         }
       },
       "required": [
         "kind",
-        "head",
+        "source",
+        "span",
         "name",
         "title"
       ]
     },
-    "Piece": {
-      "description": "A declaration piece as written, with its place.",
-      "type": "object",
-      "properties": {
-        "source": {
-          "type": "string"
-        },
-        "span": {
-          "$ref": "#/$defs/Span"
-        }
-      },
-      "required": [
-        "source",
-        "span"
+    "MapKind": {
+      "description": "What a map line is.",
+      "type": "string",
+      "enum": [
+        "entity",
+        "service",
+        "use_entity",
+        "use_service"
       ]
     },
     "Span": {
@@ -266,15 +263,77 @@
         "end_line"
       ]
     },
+    "MapNote": {
+      "description": "Why a used upstream element is shown without its data.",
+      "oneOf": [
+        {
+          "description": "The upstream cannot be opened.",
+          "type": "object",
+          "properties": {
+            "kind": {
+              "type": "string",
+              "const": "upstream_unreadable"
+            },
+            "alias": {
+              "type": "string"
+            },
+            "message": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind",
+            "alias",
+            "message"
+          ]
+        },
+        {
+          "description": "The upstream has declaration errors: its instances are not counted.",
+          "type": "object",
+          "properties": {
+            "kind": {
+              "type": "string",
+              "const": "upstream_declaration_errors"
+            },
+            "alias": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind",
+            "alias"
+          ]
+        }
+      ]
+    },
+    "Piece": {
+      "description": "A declaration piece as written, with its place.",
+      "type": "object",
+      "properties": {
+        "source": {
+          "type": "string"
+        },
+        "span": {
+          "$ref": "#/$defs/Span"
+        }
+      },
+      "required": [
+        "source",
+        "span"
+      ]
+    },
     "BriefUpstream": {
       "type": "object",
       "properties": {
         "alias": {
           "type": "string"
         },
-        "head": {
-          "description": "The `upstream` line as written.",
+        "source": {
+          "description": "The `upstream` line as written, and where it is.",
           "type": "string"
+        },
+        "span": {
+          "$ref": "#/$defs/Span"
         },
         "location": {
           "type": "string"
@@ -282,7 +341,8 @@
         "path": {
           "type": "string"
         },
-        "model_head": {
+        "model_source": {
+          "description": "The upstream's `model` head line as written.",
           "type": [
             "string",
             "null"
@@ -293,9 +353,6 @@
             "string",
             "null"
           ]
-        },
-        "explore": {
-          "type": "string"
         },
         "policies": {
           "description": "The upstream's model-wide policies: they apply here too (`spec/01` 6).",
@@ -318,10 +375,10 @@
       },
       "required": [
         "alias",
-        "head",
+        "source",
+        "span",
         "location",
         "path",
-        "explore",
         "policies",
         "declaration_errors"
       ]

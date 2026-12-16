@@ -1,16 +1,20 @@
 {
   "root": "[CWD]",
   "anchor": "adm_root",
-  "root_shown": "[CWD]",
   "declared_in": ".adm/model.adm",
-  "model_head": "model travel-planner (여행 플래너)",
+  "model_source": "model travel-planner (여행 플래너)",
   "summary": "사용자의 여행 일정, 숙소·항공 예약, 예산과 동선을 관리한다.",
   "declaration_errors": 0,
   "instance_data_skipped": false,
   "map": [
     {
       "kind": "entity",
-      "head": "entity Trip (여행)",
+      "source": "entity Trip (여행)",
+      "span": {
+        "file": ".adm/model.adm",
+        "start_line": 18,
+        "end_line": 18
+      },
       "name": "Trip",
       "title": "여행",
       "summary": "사용자가 떠나는 여행 하나",
@@ -21,7 +25,12 @@
     },
     {
       "kind": "entity",
-      "head": "entity LodgingBooking (숙소 예약)",
+      "source": "entity LodgingBooking (숙소 예약)",
+      "span": {
+        "file": ".adm/model.adm",
+        "start_line": 44,
+        "end_line": 44
+      },
       "name": "LodgingBooking",
       "title": "숙소 예약",
       "summary": "숙소와 실제로 맺은 약속 하나",
@@ -32,7 +41,12 @@
     },
     {
       "kind": "entity",
-      "head": "entity MailLog (메일 기록)",
+      "source": "entity MailLog (메일 기록)",
+      "span": {
+        "file": ".adm/model.adm",
+        "start_line": 81,
+        "end_line": 81
+      },
       "name": "MailLog",
       "title": "메일 기록",
       "summary": "보낸 메일 한 통의 기록",
@@ -43,7 +57,12 @@
     },
     {
       "kind": "entity",
-      "head": "entity Decision (결정)",
+      "source": "entity Decision (결정)",
+      "span": {
+        "file": ".adm/model.adm",
+        "start_line": 90,
+        "end_line": 90
+      },
       "name": "Decision",
       "title": "결정",
       "summary": "여행 계획에서 내린 결정 하나",
@@ -54,7 +73,12 @@
     },
     {
       "kind": "entity",
-      "head": "entity ReplyTask (회신 할 일)",
+      "source": "entity ReplyTask (회신 할 일)",
+      "span": {
+        "file": ".adm/model.adm",
+        "start_line": 107,
+        "end_line": 107
+      },
       "name": "ReplyTask",
       "title": "회신 할 일",
       "summary": "회신해야 할 메일 하나",
@@ -65,7 +89,12 @@
     },
     {
       "kind": "use_entity",
-      "head": "use home.Email",
+      "source": "use home.Email",
+      "span": {
+        "file": ".adm/model.adm",
+        "start_line": 115,
+        "end_line": 115
+      },
       "name": "home.Email",
       "title": "메일",
       "summary": "사용자의 Gmail 메일 한 통",
@@ -74,7 +103,12 @@
     },
     {
       "kind": "use_entity",
-      "head": "use home.Contact",
+      "source": "use home.Contact",
+      "span": {
+        "file": ".adm/model.adm",
+        "start_line": 122,
+        "end_line": 122
+      },
       "name": "home.Contact",
       "title": "연락처",
       "summary": "사용자가 연락하는 사람 하나",
@@ -86,14 +120,24 @@
     },
     {
       "kind": "service",
-      "head": "service plan-route (동선 짜기) skill .adm/skills/plan-route",
+      "source": "service plan-route (동선 짜기) skill .adm/skills/plan-route",
+      "span": {
+        "file": ".adm/model.adm",
+        "start_line": 124,
+        "end_line": 124
+      },
       "name": "plan-route",
       "title": "동선 짜기",
       "skill": "여행의 일차별 동선을 짠다."
     },
     {
       "kind": "use_service",
-      "head": "use home.backup",
+      "source": "use home.backup",
+      "span": {
+        "file": ".adm/model.adm",
+        "start_line": 126,
+        "end_line": 126
+      },
       "name": "home.backup",
       "title": "백업",
       "upstream": "home",
@@ -113,12 +157,16 @@
   "upstreams": [
     {
       "alias": "home",
-      "head": "upstream home home",
+      "source": "upstream home home",
+      "span": {
+        "file": ".adm/model.adm",
+        "start_line": 3,
+        "end_line": 3
+      },
       "location": "home",
       "path": "[CWD]/home",
-      "model_head": "model home (Home)",
+      "model_source": "model home (Home)",
       "summary": "사용자 공통 정보와 공유 자산을 담는다.",
-      "explore": "adm model home.",
       "policies": [
         {
           "source": "policy NoPlainSecret (비밀값 평문 금지) {\n  summary 비밀값을 평문으로 두지 않는다.\n  rule 비밀값은 금고에만 두고 파일·인스턴스에는 이름만 적는다.\n  rationale 평문 비밀값은 한 번 새면 되돌릴 수 없다.\n}",

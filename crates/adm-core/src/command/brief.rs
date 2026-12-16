@@ -14,12 +14,41 @@ pub struct Piece {
     pub span: ir::Span,
 }
 
+/// What a map line is.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, JsonSchema)]
+#[serde(rename_all = "snake_case")]
+pub enum MapKind {
+    Entity,
+    Service,
+    UseEntity,
+    UseService,
+}
+
+/// Why a used upstream element is shown without its data.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, JsonSchema)]
+#[serde(tag = "kind", rename_all = "snake_case")]
+pub enum MapNote {
+    /// The upstream cannot be opened.
+    UpstreamUnreadable { alias: String, message: String },
+    /// The upstream has declaration errors: its instances are not counted.
+    UpstreamDeclarationErrors { alias: String },
+}
+
+impl MapNote {
+    pub fn text(&self) -> String {
+        match self {
+            MapNote::UpstreamUnreadable { alias, message } => format!("upstream {alias} cannot be read: {message}"),
+            MapNote::UpstreamDeclarationErrors { alias } => format!("upstream {alias} has declaration errors: run adm check"),
+        }
+    }
+}
+
 #[derive(Debug, Clone, Serialize, JsonSchema)]
 pub struct MapItem {
-    /// `entity`, `service`, `use_entity` or `use_service`.
-    pub kind: String,
-    /// The declaration head line as written (`entity Trip (여행)`).
-    pub head: String,
+    pub kind: MapKind,
+    /// The declaration head line as written (`entity Trip (여행)`), and where it is.
+    pub source: String,
+    pub span: ir::Span,
     pub name: String,
     pub title: String,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -41,21 +70,22 @@ pub struct MapItem {
     pub skill: Option<String>,
     /// Why something could not be shown.
     #[serde(skip_serializing_if = "Option::is_none")]
-    pub note: Option<String>,
+    pub note: Option<MapNote>,
 }
 
 #[derive(Debug, Clone, Serialize, JsonSchema)]
 pub struct BriefUpstream {
     pub alias: String,
-    /// The `upstream` line as written.
-    pub head: String,
+    /// The `upstream` line as written, and where it is.
+    pub source: String,
+    pub span: ir::Span,
     pub location: String,
     pub path: String,
+    /// The upstream's `model` head line as written.
     #[serde(skip_serializing_if = "Option::is_none")]
-    pub model_head: Option<String>,
+    pub model_source: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub summary: Option<String>,
-    pub explore: String,
     /// The upstream's model-wide policies: they apply here too (`spec/01` 6).
     pub policies: Vec<Piece>,
     pub declaration_errors: usize,
@@ -67,11 +97,13 @@ pub struct BriefUpstream {
 pub struct BriefReport {
     pub root: String,
     pub anchor: Anchor,
-    /// The root as shown in text (`~` for the home folder).
+    /// The root as the text output shows it (`~` for the home folder).
+    #[serde(skip)]
     pub root_shown: String,
     pub declared_in: String,
+    /// The `model` head line as written.
     #[serde(skip_serializing_if = "Option::is_none")]
-    pub model_head: Option<String>,
+    pub model_source: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub summary: Option<String>,
     /// A syntax error: there is no map (`spec/04` 1.3).
@@ -92,6 +124,11 @@ pub fn shown(path: &std::path::Path, home: Option<&std::path::Path>) -> String {
         Some(rest) => format!("~/{}", rest.display()),
         None => path.display().to_string(),
     }
+}
+
+/// The span of one line of a model file.
+pub fn line_span(m: &Model, line: u32) -> ir::Span {
+    ir::Span { file: m.file_label(), start_line: line, end_line: line }
 }
 
 /// A declaration head line as written, without its opening `{`.
@@ -118,7 +155,7 @@ pub fn run(ctx: &Context) -> Result<BriefReport, CmdError> {
         anchor: ctx.anchor,
         root_shown: shown(&ctx.root, ctx.load.home.as_deref()),
         declared_in: MODEL_FILE.into(),
-        model_head: None,
+        model_source: None,
         summary: None,
         syntax_error: None,
         declaration_errors: 0,
@@ -135,7 +172,7 @@ pub fn run(ctx: &Context) -> Result<BriefReport, CmdError> {
         }
         Err(e) => return Err(CmdError::from_load(e)),
     };
-    r.model_head = Some(head(&model, model.ir.model.span.start_line));
+    r.model_source = Some(head(&model, model.ir.model.span.start_line));
     r.summary = Some(model.ir.model.summary.clone());
     r.declaration_errors = model.error_count();
     r.instance_data_skipped = model.has_errors();
@@ -147,8 +184,9 @@ pub fn run(ctx: &Context) -> Result<BriefReport, CmdError> {
                 let medium = e.repository.as_ref().map(|x| x.medium.clone());
                 let file = medium.as_deref().is_some_and(|m| m != "external");
                 r.map.push(MapItem {
-                    kind: "entity".into(),
-                    head: head(&model, e.span.start_line),
+                    kind: MapKind::Entity,
+                    source: head(&model, e.span.start_line),
+                    span: line_span(&model, e.span.start_line),
                     name: e.name.clone(),
                     title: e.title.clone(),
                     summary: Some(e.summary.clone()),
@@ -166,8 +204,9 @@ pub fn run(ctx: &Context) -> Result<BriefReport, CmdError> {
                 });
             }
             ir::Element::Service(s) => r.map.push(MapItem {
-                kind: "service".into(),
-                head: head(&model, s.span.start_line),
+                kind: MapKind::Service,
+                source: head(&model, s.span.start_line),
+                span: line_span(&model, s.span.start_line),
                 name: s.name.clone(),
                 title: s.title.clone(),
                 summary: None,
@@ -187,19 +226,19 @@ pub fn run(ctx: &Context) -> Result<BriefReport, CmdError> {
     for (u, slot) in model.ir.model.upstreams.iter().zip(&model.upstreams) {
         let mut b = BriefUpstream {
             alias: u.alias.clone(),
-            head: head(&model, u.span.start_line),
+            source: head(&model, u.span.start_line),
+            span: line_span(&model, u.span.start_line),
             location: u.location.clone(),
             path: u.path.clone(),
-            model_head: None,
+            model_source: None,
             summary: None,
-            explore: format!("adm model {}.", u.alias),
             policies: vec![],
             declaration_errors: 0,
             error: None,
         };
         match &slot.model {
             Ok(up) => {
-                b.model_head = Some(head(up, up.ir.model.span.start_line));
+                b.model_source = Some(head(up, up.ir.model.span.start_line));
                 b.summary = Some(up.ir.model.summary.clone());
                 b.policies = up.ir.model.policies.iter().map(|p| piece(up, &p.span)).collect();
                 b.declaration_errors = up.error_count();
@@ -213,8 +252,9 @@ pub fn run(ctx: &Context) -> Result<BriefReport, CmdError> {
 
 fn use_item(model: &Model, world: Option<&World>, u: &ir::UseElement) -> MapItem {
     let mut item = MapItem {
-        kind: if u.element == "service" { "use_service".into() } else { "use_entity".into() },
-        head: head(model, u.span.start_line),
+        kind: if u.element == "service" { MapKind::UseService } else { MapKind::UseEntity },
+        source: head(model, u.span.start_line),
+        span: line_span(model, u.span.start_line),
         name: u.target.clone(),
         title: u.title.clone().unwrap_or_default(),
         summary: u.summary.clone(),
@@ -229,7 +269,7 @@ fn use_item(model: &Model, world: Option<&World>, u: &ir::UseElement) -> MapItem
     let up = match model.upstream(&u.alias).map(|s| &s.model) {
         Some(Ok(m)) => m,
         Some(Err(e)) => {
-            item.note = Some(format!("upstream {} cannot be read: {e}", u.alias));
+            item.note = Some(MapNote::UpstreamUnreadable { alias: u.alias.clone(), message: e.to_string() });
             return item;
         }
         None => return item,
@@ -240,7 +280,7 @@ fn use_item(model: &Model, world: Option<&World>, u: &ir::UseElement) -> MapItem
             item.place = place_text(e).map(|p| format!("{}/{p}", u_location(model, &u.alias)));
             item.path = e.repository.as_ref().and_then(|x| x.resolved_path.as_ref()).map(|p| up.abs(p).display().to_string());
             if up.has_errors() {
-                item.note = Some(format!("upstream {} has declaration errors: run adm check", u.alias));
+                item.note = Some(MapNote::UpstreamDeclarationErrors { alias: u.alias.clone() });
             } else if let Some(w) = world {
                 item.count = w.upstream_index(&u.alias).ok().and_then(|ix| ix.count(&e.name).ok());
             }
