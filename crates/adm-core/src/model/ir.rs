@@ -69,7 +69,7 @@ pub enum Element {
     Use(UseElement),
 }
 
-#[derive(Debug, Clone, Serialize, JsonSchema)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, JsonSchema)]
 #[serde(rename_all = "snake_case")]
 pub enum PolicyScope {
     /// In the model block: applies to the whole model.
@@ -106,9 +106,12 @@ pub struct Entity {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub repository: Option<Repository>,
     pub fields: Vec<Field>,
-    pub invariants: Vec<String>,
+    pub invariants: Vec<Invariant>,
     /// Shared policies applied with `use`, as written (`home.NoPlainSecret` for upstream).
     pub uses: Vec<String>,
+    /// The shared policies `uses` names that could be found, with their text: an upstream one comes
+    /// from the upstream model, its `span` in the upstream file (`spec/04` 4).
+    pub applied_policies: Vec<Policy>,
     pub policies: Vec<Policy>,
     pub specs: Vec<Spec>,
     pub methods: Vec<Method>,
@@ -193,6 +196,14 @@ pub struct Condition {
     pub op: String,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub value: Option<String>,
+    pub span: Span,
+}
+
+/// An `invariant` line of an Aggregate root.
+#[derive(Debug, Clone, Serialize, JsonSchema)]
+pub struct Invariant {
+    pub text: String,
+    pub span: Span,
 }
 
 #[derive(Debug, Clone, Serialize, JsonSchema)]
@@ -239,6 +250,8 @@ pub struct UseElement {
     /// What this model adds (only for Entities).
     pub policies: Vec<Policy>,
     pub uses: Vec<String>,
+    /// The shared policies `uses` names that could be found, with their text.
+    pub applied_policies: Vec<Policy>,
     pub specs: Vec<Spec>,
     pub methods: Vec<Method>,
 }

@@ -154,6 +154,21 @@
       "uses": [
         "ContractCodeSync"
       ],
+      "applied_policies": [
+        {
+          "name": "ContractCodeSync",
+          "title": "계약 문서와 코드의 동시 정합",
+          "summary": "코드의 동작 계약을 바꾸는 원고 변경은 그 코드 변경과 같은 작업에서 하고 코드와 한 커밋으로 들인다",
+          "rule": "코드의 동작 계약을 정하는 원고를 바꾸는 변경은 그 계약을 구현하는 코드 변경과 같은 작업에서 하고, 사본은 코드와 같은 커밋으로 들인다. 원본에는 구현된 계약만 둔다.",
+          "rationale": "계약을 정하는 원고와 코드는 1:1로 맞물려, 원본이나 사본이 구현을 앞서면 읽는 사람과 다른 세션이 구현되지 않은 계약을 믿게 되기 때문이다.",
+          "scope": "shared",
+          "span": {
+            "file": ".adm/model.adm",
+            "start_line": 14,
+            "end_line": 18
+          }
+        }
+      ],
       "policies": [
         {
           "name": "CoreRuntimeIndependence",
@@ -429,11 +444,40 @@
         }
       ],
       "invariants": [
-        "가장 최근 판에는 archive가 없고, 그 밖의 모든 판에는 archive가 있다.",
-        "status가 active인 세트에는 판이 하나 이상 있다."
+        {
+          "text": "가장 최근 판에는 archive가 없고, 그 밖의 모든 판에는 archive가 있다.",
+          "span": {
+            "file": ".adm/model.adm",
+            "start_line": 138,
+            "end_line": 138
+          }
+        },
+        {
+          "text": "status가 active인 세트에는 판이 하나 이상 있다.",
+          "span": {
+            "file": ".adm/model.adm",
+            "start_line": 139,
+            "end_line": 139
+          }
+        }
       ],
       "uses": [
         "ContractCodeSync"
+      ],
+      "applied_policies": [
+        {
+          "name": "ContractCodeSync",
+          "title": "계약 문서와 코드의 동시 정합",
+          "summary": "코드의 동작 계약을 바꾸는 원고 변경은 그 코드 변경과 같은 작업에서 하고 코드와 한 커밋으로 들인다",
+          "rule": "코드의 동작 계약을 정하는 원고를 바꾸는 변경은 그 계약을 구현하는 코드 변경과 같은 작업에서 하고, 사본은 코드와 같은 커밋으로 들인다. 원본에는 구현된 계약만 둔다.",
+          "rationale": "계약을 정하는 원고와 코드는 1:1로 맞물려, 원본이나 사본이 구현을 앞서면 읽는 사람과 다른 세션이 구현되지 않은 계약을 믿게 되기 때문이다.",
+          "scope": "shared",
+          "span": {
+            "file": ".adm/model.adm",
+            "start_line": 14,
+            "end_line": 18
+          }
+        }
       ],
       "policies": [
         {
@@ -677,6 +721,7 @@
           ],
           "invariants": [],
           "uses": [],
+          "applied_policies": [],
           "policies": [],
           "specs": [],
           "methods": [],
@@ -910,9 +955,17 @@
         }
       ],
       "invariants": [
-        "상태가 resolved 또는 wontfix인 사례에는 resolution이 있다."
+        {
+          "text": "상태가 resolved 또는 wontfix인 사례에는 resolution이 있다.",
+          "span": {
+            "file": ".adm/model.adm",
+            "start_line": 270,
+            "end_line": 270
+          }
+        }
       ],
       "uses": [],
+      "applied_policies": [],
       "policies": [
         {
           "name": "CaptureFriction",
@@ -1068,6 +1121,21 @@
       "uses": [
         "TopicReuse"
       ],
+      "applied_policies": [
+        {
+          "name": "TopicReuse",
+          "title": "주제어 재사용",
+          "summary": "관측에 주제를 달 때 기존 주제어를 먼저 찾아 같은 주제면 그 값을 쓴다",
+          "rule": "새 주제어를 쓰기 전에 Observation의 topic 값을 검색해, 같은 주제를 가리키는 값이 있으면 그 값을 그대로 쓴다. 겹치는 주제어를 발견하면 하나로 합쳐 고친다.",
+          "rationale": "주제는 닫힌 선택지가 아니라서 표기가 흩어지면 같은 주제의 관측을 여러 시스템에 걸쳐 한 번에 묶어 찾는 쓰임이 깨지기 때문이다.",
+          "scope": "shared",
+          "span": {
+            "file": ".adm/model.adm",
+            "start_line": 20,
+            "end_line": 24
+          }
+        }
+      ],
       "policies": [],
       "specs": [],
       "methods": [],
@@ -1157,6 +1225,7 @@
       ],
       "invariants": [],
       "uses": [],
+      "applied_policies": [],
       "policies": [],
       "specs": [],
       "methods": [],
@@ -1288,6 +1357,7 @@
       ],
       "invariants": [],
       "uses": [],
+      "applied_policies": [],
       "policies": [
         {
           "name": "LatestCodeSurvey",
@@ -1402,6 +1472,7 @@
       ],
       "invariants": [],
       "uses": [],
+      "applied_policies": [],
       "policies": [],
       "specs": [],
       "methods": [],

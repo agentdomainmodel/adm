@@ -126,6 +126,7 @@
       ],
       "invariants": [],
       "uses": [],
+      "applied_policies": [],
       "policies": [],
       "specs": [],
       "methods": [],

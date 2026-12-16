@@ -312,6 +312,33 @@ impl Model {
                 p.applied_to = applied.iter().filter(|(pol, _)| *pol == p.name).map(|(_, ent)| ent.clone()).collect();
             }
         }
+        // The text of each policy applied with `use`: local shared ones and upstream ones (`spec/04` 4).
+        let local: Vec<ir::Policy> = elements
+            .iter()
+            .filter_map(|e| match e {
+                ir::Element::Policy(p) if p.scope == ir::PolicyScope::Shared => Some(p.clone()),
+                _ => None,
+            })
+            .collect();
+        let resolve = |written: &str| -> Option<ir::Policy> {
+            let found = match written.split_once('.') {
+                None => local.iter().find(|p| p.name == written).cloned(),
+                Some((alias, name)) => self.upstream(alias).and_then(|s| s.model.as_deref().ok()).and_then(|up| {
+                    up.ir.elements.iter().find_map(|e| match e {
+                        ir::Element::Policy(p) if p.name == name && p.scope == ir::PolicyScope::Shared => Some(p.clone()),
+                        _ => None,
+                    })
+                }),
+            };
+            found.map(|p| ir::Policy { applied_to: vec![], ..p })
+        };
+        for e in &mut elements {
+            match e {
+                ir::Element::Entity(x) => x.applied_policies = x.uses.iter().filter_map(|u| resolve(u)).collect(),
+                ir::Element::Use(x) => x.applied_policies = x.uses.iter().filter_map(|u| resolve(u)).collect(),
+                _ => {}
+            }
+        }
         ir::Ir { ir_version: ir::IR_VERSION.into(), model, elements }
     }
 
@@ -342,8 +369,16 @@ impl Model {
             span: self.span(e.lines),
             repository: if root { e.repositories.first().map(|r| self.repository_ir(&e.name.value, r)) } else { None },
             fields: e.fields.iter().map(|f| self.field_ir(f)).collect(),
-            invariants: e.invariants.iter().map(|t| t.value.clone()).collect(),
+            invariants: e
+                .invariants
+                .iter()
+                .map(|t| {
+                    let (start, end) = if t.multiline { (t.pos.line - 1, t.pos.line + t.line_count) } else { (t.pos.line, t.pos.line) };
+                    ir::Invariant { text: t.value.clone(), span: self.span(ast::Lines { start, end }) }
+                })
+                .collect(),
             uses: e.uses.iter().map(|w| w.value.clone()).collect(),
+            applied_policies: vec![],
             policies: e.policies.iter().map(|p| self.policy(p, ir::PolicyScope::Entity)).collect(),
             specs: e.specs.iter().map(|s| self.spec_ir(s)).collect(),
             methods: e.methods.iter().map(|m| self.method_ir(m)).collect(),
@@ -418,7 +453,12 @@ impl Model {
             where_: s.wheres.first().map(|w| {
                 w.conditions
                     .iter()
-                    .map(|c| ir::Condition { path: c.path.value.clone(), op: c.op.as_str().into(), value: c.value.clone() })
+                    .map(|c| ir::Condition {
+                        path: c.path.value.clone(),
+                        op: c.op.as_str().into(),
+                        value: c.value.clone(),
+                        span: self.span(ast::Lines { start: c.pos.line, end: c.pos.line }),
+                    })
                     .collect()
             }),
             span: self.span(s.lines),
@@ -459,6 +499,7 @@ impl Model {
             span: self.span(u.lines),
             policies: b.policies.iter().map(|p| self.policy(p, ir::PolicyScope::Entity)).collect(),
             uses: b.uses.iter().map(|w| w.value.clone()).collect(),
+            applied_policies: vec![],
             specs: b.specs.iter().map(|s| self.spec_ir(s)).collect(),
             methods: b.methods.iter().map(|m| self.method_ir(m)).collect(),
         }

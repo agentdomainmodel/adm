@@ -485,6 +485,22 @@
         "span"
       ]
     },
+    "Invariant": {
+      "description": "An `invariant` line of an Aggregate root.",
+      "type": "object",
+      "properties": {
+        "text": {
+          "type": "string"
+        },
+        "span": {
+          "$ref": "#/$defs/Span"
+        }
+      },
+      "required": [
+        "text",
+        "span"
+      ]
+    },
     "Spec": {
       "type": "object",
       "properties": {
@@ -531,11 +547,15 @@
             "string",
             "null"
           ]
+        },
+        "span": {
+          "$ref": "#/$defs/Span"
         }
       },
       "required": [
         "path",
-        "op"
+        "op",
+        "span"
       ]
     },
     "Method": {
@@ -633,7 +653,7 @@
         "invariants": {
           "type": "array",
           "items": {
-            "type": "string"
+            "$ref": "#/$defs/Invariant"
           }
         },
         "uses": {
@@ -641,6 +661,13 @@
           "type": "array",
           "items": {
             "type": "string"
+          }
+        },
+        "applied_policies": {
+          "description": "The shared policies `uses` names that could be found, with their text: an upstream one comes\nfrom the upstream model, its `span` in the upstream file (`spec/04` 4).",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Policy"
           }
         },
         "policies": {
@@ -678,6 +705,7 @@
         "fields",
         "invariants",
         "uses",
+        "applied_policies",
         "policies",
         "specs",
         "methods",
@@ -752,6 +780,13 @@
             "type": "string"
           }
         },
+        "applied_policies": {
+          "description": "The shared policies `uses` names that could be found, with their text.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Policy"
+          }
+        },
         "specs": {
           "type": "array",
           "items": {
@@ -773,6 +808,7 @@
         "span",
         "policies",
         "uses",
+        "applied_policies",
         "specs",
         "methods"
       ]
