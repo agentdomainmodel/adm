@@ -1,0 +1,209 @@
+# `adm` Domain Modeling Judgment
+
+This reference covers the boundaries and agent-specific DDD judgments needed when designing or revising an `adm` model.
+
+---
+
+## 0. Essence and Dialogue
+
+- **Question inertia**: Existing folders, spreadsheets, notes, or prior declarations show *how the work happened to be handled*, not necessarily *what the domain fundamentally is*. Step back to the core purpose, distinctions, and decisions before shaping concepts.
+- **Think in DDD; speak in the user's work**: Use the criteria in this guide (`Entity`, `Aggregate`, `Invariant`, `Policy`) only as an internal lens to spot what is missing from the workspace; ask the user about concrete work situations in their own language and validate proposals with concrete examples.
+
+---
+
+## 1. Entity vs Field
+
+Promote a concept to an **`Entity`** if either answer is "yes" (when unsure, start with a field):
+
+- **Distinction**: If two things have identical attributes, must they still be counted separately (e.g., two purchase orders with the same items and quantities)?
+- **Continuity**: Even if attributes change or it appears in different external forms, must it be tracked as the same thing over time (e.g., a lodging booking whose dates change)?
+
+**Two signals you missed an Entity**:
+- You repeatedly copy the same bundle of attributes into multiple instances (e.g., corporate card details across orders → `CorporateCard` Entity).
+- A relationship between two Entities carries its own facts or lifecycle (e.g., contract terms between a project and a vendor → `Engagement` Entity).
+
+**Domain knowledge and decisions can be Entities**: Observations, architecture decisions, or known issues that you create, cite, revise, and supersede one by one are ordinary Entity instances—do not stuff growing instance-level knowledge into `.adm/model.adm`.
+
+**Single-instance targets are still Entities**: Even if there is currently only one repository or fiscal year, model its mutable state as an Entity instance rather than hardcoding it in declarations.
+
+**Qualification to share one Entity kind** (if any answer is "no", split into distinct Entities):
+1. Can you state its identity in one sentence without "or"?
+2. Do most instances populate most of the same fields (not half-empty unions)?
+3. Do rules apply cleanly across the whole kind without constant "except for…" clauses?
+
+### Writing `summary` and `identity`
+
+Every Entity—both root and child—requires both `summary` and `identity`. Keep their roles distinct and never repeat the same sentence:
+
+- **`summary`** (one line): What this thing is. Root summaries appear directly in `adm brief`.
+- **`identity`**: Two axes in plain prose so a stateless agent can match unstructured real-world inputs (emails, chats, portals) to existing instances:
+  1. **Boundary (what counts)**: What counts as one instance, and what nearby things do *not* count (e.g., a confirmed hotel booking vs an unbooked candidate).
+  2. **Continuity (change vs new)**: Which changes update the same instance, and which changes create a new instance (e.g., date/guest adjustments update the booking; cancelling and rebooking creates a new one).
+- **Define identity in its own terms**: Write `summary` and `identity` **without naming other Entities in the model**. Naming other Entities creates hidden prose coupling that breaks when those Entities are renamed or split; leave relationships to `ref`.
+
+---
+
+## 2. Fields and Values
+
+A field holds a value describing *what* an Entity is like right now (inheriting DDD's `Value Object` discipline of **conceptual whole** and **whole-value replacement**).
+
+- **Justification and cost test**: Even a plain `text` field looks free to add in `.adm`, yet every slot carries ongoing context weight, drift risk across overlapping slots, and coupling with scripts. Before adding any field or `ref`, ask:
+  1. *Would removing this slot change a real judgment, action, branch, filter, or lookup?* (Do not store derivable totals/counts, duplicates of another Entity's fields, or machine-managed timestamps—`adm` exposes file `mtime` as separate read-only metadata where honest. Domain dates like order date or check-in date *are* fields.)
+  2. *Is this at the right level—stable domain identity/state rather than a current strategy or one-off workflow detail?*
+  3. *Is the same meaning already captured in another field, rule, or parent/child?*
+- **Slicing unit**: Values are replaced as a whole so settled-present prose never turns into a changelog. Slice fields by **what changes together**—splitting things that always change together causes drift; lumping things that change independently forces unnecessary rewrites.
+
+### Choosing Field Types
+
+Default to `text`. Choose a stricter type only when `adm`'s deterministic engine must compare, sort, range-filter, aggregate, or enforce structure:
+
+| Type | When to use |
+|---|---|
+| `text` *(default)* | Prose, free-form names, amounts with currency (`"120,000 KRW"`), ambiguous ranges (`"10–15 people"`), or partial/fuzzy dates (`"May 2026"`). |
+| `number` | Machine numeric comparison, sorting, range queries, or aggregation (finite decimals; integers within `±2^53`). |
+| `date` | Machine chronological comparison or range queries using strict ISO 8601 (`YYYY-MM-DD` or `YYYY-MM-DDTHH:MM...`). If prose or ambiguity mixes in, use `text`. |
+| `choice` | Closed set of options where **a new unseen value is a signal to revisit the model, rules, and existing instances**. Also replaces booleans (use a two-option `choice` so users see domain terms and a third branch can be added cleanly later). Add sub-fields inside an option block when branches differ in structure. Never close open-ended real-world variety (brands, couriers) out of habit. |
+| `group` | Structured multi-field value that forms one conceptual whole or contains `ref`/`choice` sub-fields. |
+| `many` | Multiple homogeneous values read together with the instance. If a list grows too large to read at once and items need individual lookup, promote it to an Entity. |
+
+### Writing Field `description` (Three Axes)
+
+An agent already knows general concepts like dates and prices. Use `description` to state the three domain-specific axes:
+
+1. **Meaning**: What property of the Entity this slot represents (e.g., total booking price including tax and service fees).
+2. **Writing convention**: Authoritative source, format, tone, or must-vs-preference distinction (e.g., from the hotel confirmation email, with currency; distinguish hard constraints from preferences).
+3. **Boundary (what does not go here)**: Nearby facts excluded from this slot (e.g., do not put current market room rates, cancellation terms, or open questions here).
+
+---
+
+## 3. Aggregate Boundaries and Depth
+
+An **Aggregate** is the consistency and visibility boundary—everything checked together immediately under one root. Keep Aggregates small.
+
+**Four boundary questions** ("wanting to view them together" is not a reason to nest):
+1. Is there an **immediate consistency invariant** spanning both objects? → Yes favors one Aggregate.
+2. Do other things **look up or reference** the inner object directly? → Yes requires a separate root Entity.
+3. Does its identity **have meaning outside** the parent? → Yes requires a separate root Entity.
+4. Does it **disappear if the root disappears**? → No requires a separate root Entity.
+
+**Structural rules and depth guidance**:
+- The **root is the sole entry point**: `repository`, `invariant`, `use`, `policy`, `spec`, and `method` live only on the root. Child Entities hold only `summary`, `identity`, fields, and nested child Entities.
+- **No core depth cap, but aim for 0–1 layers**: `adm` supports arbitrary child nesting across all media, and `adm read` shows 1 layer at a time (`--depth 1`). In practice, keep Aggregates to **0–1 child layers**; before adding a 2nd child layer, check whether the inner layer should be a `group many` value or a separate root Entity with `ref`.
+- **`markdown` `body` is root-only**: `repository markdown { body … }` only accepts single `text` fields on the root. If child Entities need long prose or deep nesting, use `yaml` or split the child into its own `markdown` root with `ref`.
+- **Cross-Aggregate consistency is not an `Invariant`**: Reconcile related Aggregates right after editing (guided by `adm check <addr>`) or track follow-ups outside the model.
+
+---
+
+## 4. Repository and Storage Media
+
+### When to Model an External Target as an Entity
+
+Ask two questions for any external target (email, SaaS record, external DB, folder of PDFs, code repo):
+
+1. **Can you retrieve it by identifier without searching (`op get`)?**
+   - **Yes** → Model it as an `Entity` (`repository external` if you do not own its format, or a built-in file Entity if you store its attributes/path/status/rules locally, such as a tracked code repository or server).
+   - **No** (requires ad-hoc browsing/searching every time) → Do not force an Entity; keep it as a `Service`. When manual retrieval later hardens into a reliable script with stable IDs, promote it to an Entity.
+
+### Three-Step Medium Selection
+
+The four media (`yaml`, `markdown`, `jsonl`, `external`) are chosen by three sequential questions—not a flat 4-way pick:
+
+1. **Built-in text file in the model root vs outside store? → Built-in (`yaml`·`markdown`·`jsonl`) vs `external`**
+   - Choose a **built-in file medium** to get git branching/merging, full-scan `adm check`, cross-cutting `adm search`, and reverse references.
+   - Choose **`external`** for outside systems (Gmail, Notion, company DB, raw PDF folders) or when scale/concurrency (tens of thousands of rows, frequent single-row `UPDATE`s, transactions, external app sharing) requires a dedicated DB like SQLite or Postgres.
+   - **Git merge rule**: Self-managed binary DBs (`external` SQLite, etc.) do not merge across git branches. Anything that must move and merge alongside git branches belongs in a built-in file medium.
+   - **Trade-off of `external`**: `adm` does not inspect internal rows—no full-scan `adm check`, no `adm search`, and no reverse-reference indexing for `ref`s originating *inside* an `external` Entity.
+
+2. **One file per instance vs one file per Entity? → `yaml`·`markdown` vs `jsonl`**
+   - Choose **per-instance files (`yaml`·`markdown`)** when instances are hand-edited individually, read as standalone cards/documents, or edited concurrently with minimal git conflicts.
+   - Choose **`jsonl`** when instances are short, flat structured records accumulated in volume (dozens to tens of thousands) for append-heavy workflows, streaming scans, or `jq`/`adm search` aggregation.
+
+3. **Structured card vs long-form prose? → `yaml` vs `markdown`**
+   - Choose **`yaml`** for structured fields, nested groups/children, and short multi-line blocks (`|`). **Keeping the prose body closed prevents unstructured prose drift inside the model.**
+   - Choose **`markdown`** when multi-paragraph narrative, subheadings (`###`), tables, or code blocks are the centerpiece of the root Entity.
+
+### Two Flavors of `external`
+
+`adm` does not distinguish ownership in syntax; apply judgment by who owns the source of truth:
+
+- **Third-party source of truth** (Gmail, external SaaS, unmanaged PDF folders): You do not own its schema or lifecycle. Do not declare child Entities or `invariant`s; declare fields only for the projected subset `op get` returns (or omit fields so `op get` passes through).
+- **Self-managed DB** (SQLite, Postgres you built for scale/transactions): You own the schema and consistency. Declare full fields, child Entities, and `invariant`s. If a SQLite file lives inside the model root, **keep it outside `adm_instances/`** (e.g., `data/store.db`) and have `op get` return the full Aggregate as canonical JSON so `adm read` and `adm check <addr>` preserve Aggregate visibility.
+
+### `repository` Ops on Built-in Media
+
+Built-in media already have `adm read` and `adm search`. Add `op … run …` to a built-in `repository` only for specialized queries or domain aggregations you reuse repeatedly.
+
+---
+
+## 5. Reference vs Text Mention
+
+- **`ref` is unidirectional and acyclic** (self-reference allowed) and targets **root Entities only** (never child Entities). Put the `ref` on the side where the relationship is part of its meaning; read the reverse side via `adm search --ref-to` or `adm check <addr>`.
+- **Closed role unions (`ref A | B`)**: Use `|` only when multiple root kinds fill the **same closed role** (e.g., `source ref Email | Invoice`). If roles differ, split into separate fields (`facts` vs `questions`). Never create a catch-all `related` field.
+- **Reference vs prose mention test**: *"If the target changes or disappears, does this statement become false?"*
+  - Yes (live structural dependency) → Declare a `ref` field.
+  - No (historical background) → Prose mention is acceptable, unless it repeatedly serves as a decision basis.
+
+---
+
+## 6. Rules: Invariant, Policy, Specification
+
+Never bury standing domain rules inside `SKILL.md` procedures—any other path touching the Entity will miss them. Separate rules into three elements:
+
+| Rule | Diagnostic question | Placement |
+|---|---|---|
+| **`Invariant`** | If broken, is the record itself a contradiction? *(Rare)* | Root Entity (`invariant` sentence stating the condition, not a procedure) |
+| **`Policy`** | Is it a domain choice another team/user might set differently? | Model block (model-wide), inside one root Entity, or top-level shared + `use` on Entities |
+| **`Specification`** | Does it classify whether an instance meets a named criterion without prescribing an action? | Root Entity (`spec`). Never cache the result as a field |
+
+### Writing Good Policies
+
+Every `policy` requires three distinct fields—do not repeat the same text across them:
+- **`summary`**: One-line callout of the principle (used in indexes and upstream exploration).
+- **`rule`**: Concrete criterion—what to do, when, and how.
+- **`rationale`**: Why this rule exists, so the agent can judge unstated edge cases.
+
+**Keep Model Policies sparse**: Policies inside `model { … }` are injected in full into **every session brief** (and into downstream models that register this model as `upstream`). If a policy only applies to one Entity or a subset of Entities, put it inside that Entity or as a top-level shared Policy attached via `use`.
+
+### `Specification` `where` Block
+
+Add a `where` block to a `spec` **only when it captures 100% of `criteria`** without loss. If `criteria` requires OR logic, universal quantifiers ("all days…"), cross-element comparisons, or subjective judgment, leave `where` out and state it in `criteria` prose alone.
+
+---
+
+## 7. Activities: Repository vs Method vs Service
+
+| Element | Scope | Location |
+|---|---|---|
+| **`Repository` `op`** | Read-only retrieval, filtering, aggregation on one Entity's store | `repository { op … }` |
+| **`method`** | Established work on **one already-identified Aggregate instance** (including its child Entities) | Root Entity (`method`) |
+| **`Service`** | Work spanning **multiple Aggregates**, or interpreting external input to create/match/update instances | Top-level `service` (always a Skill) |
+
+- **Keep activities thin**: Write a short `method` (10 lines or fewer) inline with `description`. Move it to a Skill (`skill .adm/skills/...`) when it grows longer or needs helper scripts/reference files.
+- **Name by purpose and trigger, not mechanism**: Describe *when* and *why* to invoke the activity, not low-level implementation mechanics.
+- **Do not duplicate standing rules**: Refer to Policies and Specifications by name inside `SKILL.md` instead of copying their rules.
+- **Stateless**: Activities do not hold ongoing workflow state. Track in-progress work outside the model, or model auditable domain events as Entities.
+
+---
+
+## 8. Placement and Misalignment Signals
+
+Place every new piece of information with three questions:
+1. **Is this a thing the domain produces/tracks one by one, or how the domain works?** The former is an Entity instance (even if it is domain knowledge or decisions); only the latter belongs in `.adm/model.adm`.
+2. **Does this rule/condition vary per instance?** If yes (e.g., this trip's dining budget), it is a field value on that instance, not a declaration.
+3. **What is its scope in the declaration?** Single Aggregate → root Entity; cross-Aggregate or external input → top-level Policy/Service; classification of one kind → `spec` on that root.
+
+| Symptom | Likely misalignment | Fix |
+|---|---|---|
+| Same values copied into many instances | Missing Entity pressed into fields | Promote to Entity + `ref` |
+| Changelogs or open memos piling up in a field | Open-world work or mixed change cycles | Keep settled present only; move WIP outside or split fields |
+| Rules missed when approaching an Entity via another path | Standing rule buried in a Skill | Extract to `invariant`, `policy`, or shared Policy |
+| Opening one instance pulls in unrelated details | Overly broad Aggregate or method | Shrink Aggregate or extract a `Service` |
+| Policy accumulates per-instance exceptions | Instance-level preference put in declaration | Move to an instance field |
+| `.adm/model.adm` grows every week with dated facts | Domain knowledge placed in declarations | Create an Entity and move entries to instances |
+| Same external query instructions copied across Skills | Scattered data access | Consolidate into `repository` `op` on the root Entity |
+
+### Outside World and Attachments
+
+Use files only for: (1) non-text/binary artifacts (PDFs, images, scripts, DBs), (2) files that are themselves deliverables (manuscripts, reports), or (3) huge immutable sources whose raw text would flood context (keep a summary in fields, store the raw file as an attachment). Never dump status or notes into stray markdown files.
+
+Store instance-owned files in `<id>/` beside the instance (model-root-relative path in a field). If the file itself *is* the whole subject referenced across Entities, give it its own Entity (`repository markdown` or `external`) instead of hiding it as an attachment.
