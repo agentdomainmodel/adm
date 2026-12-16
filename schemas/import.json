@@ -46,7 +46,7 @@
     "notes": {
       "type": "array",
       "items": {
-        "type": "string"
+        "$ref": "#/$defs/Note"
       }
     }
   },
@@ -129,6 +129,126 @@
       "enum": [
         "error",
         "warning"
+      ]
+    },
+    "Note": {
+      "description": "A computed fact a report adds to its result: the state behind a `→` line of the text output.",
+      "oneOf": [
+        {
+          "description": "Declaration errors: instance checks did not run (`spec/03` 0).",
+          "type": "object",
+          "properties": {
+            "kind": {
+              "type": "string",
+              "const": "instance_checks_skipped"
+            }
+          },
+          "required": [
+            "kind"
+          ]
+        },
+        {
+          "description": "Declaration errors: values computed from instances are left out (`spec/03` 0).",
+          "type": "object",
+          "properties": {
+            "kind": {
+              "type": "string",
+              "const": "instance_data_skipped"
+            }
+          },
+          "required": [
+            "kind"
+          ]
+        },
+        {
+          "description": "References from this `external` Entity are not in the index.",
+          "type": "object",
+          "properties": {
+            "kind": {
+              "type": "string",
+              "const": "external_incoming_not_indexed"
+            },
+            "entity": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind",
+            "entity"
+          ]
+        },
+        {
+          "description": "The target is `external`: its outgoing references are not known.",
+          "type": "object",
+          "properties": {
+            "kind": {
+              "type": "string",
+              "const": "external_outgoing_unknown"
+            },
+            "entity": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind",
+            "entity"
+          ]
+        },
+        {
+          "description": "A used upstream with declaration errors was left out of the search.",
+          "type": "object",
+          "properties": {
+            "kind": {
+              "type": "string",
+              "const": "upstream_skipped"
+            },
+            "alias": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind",
+            "alias"
+          ]
+        },
+        {
+          "description": "An `external` Entity named in a search: adm does not read its store.",
+          "type": "object",
+          "properties": {
+            "kind": {
+              "type": "string",
+              "const": "external_not_searched"
+            },
+            "entity": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind",
+            "entity"
+          ]
+        },
+        {
+          "description": "Files of another medium left in the Entity's default place after a medium change (`spec/04` 3.2).",
+          "type": "object",
+          "properties": {
+            "kind": {
+              "type": "string",
+              "const": "old_files_remain"
+            },
+            "place": {
+              "type": "string"
+            },
+            "single_file": {
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "kind",
+            "place",
+            "single_file"
+          ]
+        }
       ]
     }
   }

@@ -141,8 +141,22 @@ pub fn read(r: &crate::command::read::ReadReport) -> String {
     if r.problems > 0 && r.medium != "external" {
         let _ = writeln!(s, "→ {} in this instance · adm check {}", plural(r.problems, "problem", "problems"), r.address);
     }
-    for t in r.truncated.iter().chain(&r.notes) {
-        let _ = writeln!(s, "→ {t}");
+    for t in &r.truncated {
+        let shown =
+            if t.shown_to >= t.shown_from { format!("{} {}-{}", t.kind, t.shown_from, t.shown_to) } else { format!("no {}", t.kind) };
+        let at = if t.inside.is_empty() { String::new() } else { format!(" in {}", t.inside) };
+        let next = match (t.next_offset, t.next_by_place) {
+            (None, _) => String::new(),
+            (Some(o), false) => format!(" · next: --offset {o}"),
+            (Some(o), true) => {
+                let place = if t.inside.is_empty() { t.kind.clone() } else { format!("{}/{}", t.inside, t.kind) };
+                format!(" · next: adm read {} {place} --offset {o}", r.address)
+            }
+        };
+        let _ = writeln!(s, "→ truncated: showing {shown} of {}{at}{next}", t.total);
+    }
+    if r.problems > 0 && r.medium == "external" {
+        let _ = writeln!(s, "→ op get output does not fit the declaration: {} problems · adm check {}", r.problems, r.address);
     }
     let Some(view) = &r.view else {
         // External output with no fields declared: shown as is.
@@ -223,7 +237,7 @@ fn notes(s: &mut String, r: &crate::command::search::SearchReport) {
         let _ = writeln!(s, "→ {} instances skipped (date offset mismatch)", r.skipped);
     }
     for n in &r.notes {
-        let _ = writeln!(s, "→ {n}");
+        let _ = writeln!(s, "→ {}", n.text());
     }
 }
 
@@ -530,7 +544,7 @@ pub fn import(r: &crate::command::transfer::ImportReport) -> String {
         let _ = writeln!(s, "→ imported {} into {}", plural(r.imported, "instance", "instances"), place.unwrap_or_default());
     }
     for n in &r.notes {
-        let _ = writeln!(s, "→ {n}");
+        let _ = writeln!(s, "→ {}", n.text());
     }
     s
 }

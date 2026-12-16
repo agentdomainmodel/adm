@@ -100,7 +100,7 @@ pub struct SearchReport {
     pub not_indexed: usize,
     /// Instances left unmatched because a date comparison mixed offsets.
     pub skipped: usize,
-    pub notes: Vec<String>,
+    pub notes: Vec<super::Note>,
     #[serde(skip)]
     pub shown_limit: Option<usize>,
 }
@@ -140,12 +140,8 @@ fn is_file(e: &ir::Entity) -> bool {
     e.repository.as_ref().is_some_and(|r| r.medium != "external")
 }
 
-fn external_note(name: &str) -> String {
-    format!("{name} is external: use its Repository ops (adm model {name})")
-}
-
 /// The Entities to search (`spec/04` 2.4 `<Entity>…`).
-fn targets<'w>(world: &'w World<'w>, names: &[String], notes: &mut Vec<String>) -> Result<Vec<Target<'w>>, CmdError> {
+fn targets<'w>(world: &'w World<'w>, names: &[String], notes: &mut Vec<super::Note>) -> Result<Vec<Target<'w>>, CmdError> {
     let mut out = Vec::new();
     if names.is_empty() {
         for e in world.model.root_entities().filter(|e| is_file(e)) {
@@ -162,7 +158,7 @@ fn targets<'w>(world: &'w World<'w>, names: &[String], notes: &mut Vec<String>) 
                     out.push(Target { decl: e, index, alias: Some(u.alias.clone()) });
                 }
                 Err(_) => {
-                    let note = format!("upstream {} skipped (declaration errors)", u.alias);
+                    let note = super::Note::UpstreamSkipped { alias: u.alias.clone() };
                     if !notes.contains(&note) {
                         notes.push(note);
                     }
@@ -195,7 +191,7 @@ fn targets<'w>(world: &'w World<'w>, names: &[String], notes: &mut Vec<String>) 
             }));
         };
         if !is_file(decl) {
-            notes.push(external_note(n));
+            notes.push(super::Note::ExternalNotSearched { entity: n.clone() });
             continue;
         }
         out.push(Target { decl, index, alias });
@@ -613,7 +609,7 @@ fn pattern_matches(ent: &CEnt, id: &str, re: &regex::Regex, field: Option<&str>)
 }
 
 /// Addresses that point at `a` (and, with `both`, that `a` points at), with the field of each reference (`spec/04` 2.4).
-fn related(world: &World, a: &Address, both: bool, notes: &mut Vec<String>) -> Result<BTreeMap<String, Vec<Evidence>>, CmdError> {
+fn related(world: &World, a: &Address, both: bool, notes: &mut Vec<super::Note>) -> Result<BTreeMap<String, Vec<Evidence>>, CmdError> {
     let mut out: BTreeMap<String, Vec<Evidence>> = BTreeMap::new();
     let (_, decl) = world.entity_of(a).map_err(|e| arg_error(e.to_string()))?;
     let mut add = |addr: String, field: String, inside: String, text: String| {
@@ -636,12 +632,12 @@ fn related(world: &World, a: &Address, both: bool, notes: &mut Vec<String>) -> R
     let q = a.qualified_entity();
     for e in world.model.root_entities() {
         if !is_file(e) && super::check::targets_of(e).contains(&q) {
-            notes.push(format!("incoming refs from external Entity {} are not indexed", e.name));
+            notes.push(super::Note::ExternalIncomingNotIndexed { entity: e.name.clone() });
         }
     }
     if both {
         if !is_file(decl) {
-            notes.push(format!("{q} is external: its outgoing refs are not known"));
+            notes.push(super::Note::ExternalOutgoingUnknown { entity: q.clone() });
         } else {
             let ix = match &a.alias {
                 None => &world.own,

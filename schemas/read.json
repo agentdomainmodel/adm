@@ -51,17 +51,10 @@
       }
     },
     "truncated": {
-      "description": "Truncation notes (`→ truncated …`).",
+      "description": "Child kinds the guard or `--offset`·`--limit` cut.",
       "type": "array",
       "items": {
-        "type": "string"
-      }
-    },
-    "notes": {
-      "description": "Notes about the data (an external `get` output that does not fit the declaration).",
-      "type": "array",
-      "items": {
-        "type": "string"
+        "$ref": "#/$defs/Truncation"
       }
     },
     "problems": {
@@ -173,6 +166,56 @@
       "required": [
         "fields",
         "children"
+      ]
+    },
+    "Truncation": {
+      "description": "One child kind shown in part (`spec/04` 2.2, `D105`, `D122`).",
+      "type": "object",
+      "properties": {
+        "kind": {
+          "description": "The child kind (`Day`).",
+          "type": "string"
+        },
+        "inside": {
+          "description": "The place it is in (`Day/day-1`); empty at the top of the shown part.",
+          "type": "string"
+        },
+        "shown_from": {
+          "description": "First and last shown, counted from 1; `shown_from` is greater than `shown_to` when none is shown.",
+          "type": "integer",
+          "format": "uint",
+          "minimum": 0
+        },
+        "shown_to": {
+          "type": "integer",
+          "format": "uint",
+          "minimum": 0
+        },
+        "total": {
+          "type": "integer",
+          "format": "uint",
+          "minimum": 0
+        },
+        "next_offset": {
+          "description": "The offset of the next page, when there is one.",
+          "type": [
+            "integer",
+            "null"
+          ],
+          "format": "uint",
+          "minimum": 0
+        },
+        "next_by_place": {
+          "description": "Whether the next page is read with `--offset` alone (the outermost shown kinds) or with\n`adm read <address> <inside>/<kind> --offset`.",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "kind",
+        "shown_from",
+        "shown_to",
+        "total",
+        "next_by_place"
       ]
     }
   }

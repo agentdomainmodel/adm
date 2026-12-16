@@ -100,7 +100,7 @@ pub struct ImportReport {
     pub diagnostics: Vec<Diagnostic>,
     /// Files written, relative to the model root.
     pub files: Vec<String>,
-    pub notes: Vec<String>,
+    pub notes: Vec<super::Note>,
 }
 
 impl ImportReport {
@@ -356,7 +356,7 @@ fn write(m: &Model, e: &ir::Entity, batch: &[(String, CEnt, u32)], report: &mut 
 }
 
 /// Files of another medium left in this Entity's default places after a medium change (`spec/04` 3.2).
-fn old_files(m: &Model, e: &ir::Entity) -> Vec<String> {
+fn old_files(m: &Model, e: &ir::Entity) -> Vec<super::Note> {
     let Some(r) = &e.repository else { return vec![] };
     let mut notes = Vec::new();
     let folder = layout::default_place(&e.name, "yaml");
@@ -366,11 +366,11 @@ fn old_files(m: &Model, e: &ir::Entity) -> Vec<String> {
             continue;
         }
         if !crate::instance::card_files(m, &folder, ext).is_empty() {
-            notes.push(format!("old files remain: {folder}/*.{ext} · remove them, then run adm check"));
+            notes.push(super::Note::OldFilesRemain { place: format!("{folder}/*.{ext}"), single_file: false });
         }
     }
     if r.medium != "jsonl" && m.root.join(&jsonl).is_file() {
-        notes.push(format!("old files remain: {jsonl} · remove it, then run adm check"));
+        notes.push(super::Note::OldFilesRemain { place: jsonl, single_file: true });
     }
     notes
 }

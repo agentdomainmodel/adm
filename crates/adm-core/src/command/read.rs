@@ -107,13 +107,10 @@ pub struct ReadReport {
     pub data: Value,
     /// Folded child instances by place (`Day/day-2`).
     pub collapsed: BTreeMap<String, Collapsed>,
-    /// Truncation notes (`→ truncated …`).
-    pub truncated: Vec<String>,
+    /// Child kinds the guard or `--offset`·`--limit` cut.
+    pub truncated: Vec<Truncation>,
     #[serde(skip)]
     pub view: Option<View>,
-    /// Notes about the data (an external `get` output that does not fit the declaration).
-    #[serde(skip_serializing_if = "Vec::is_empty", default)]
-    pub notes: Vec<String>,
     /// Format problems of this instance's file or line: values the canonical form could not hold are not
     /// in `data` (`D117`). `adm check <address>` lists them.
     #[serde(skip_serializing_if = "is_zero", default)]
@@ -137,7 +134,27 @@ struct Builder<'a> {
     guard: bool,
     page: Option<(usize, Option<usize>)>,
     collapsed: BTreeMap<String, Collapsed>,
-    truncated: Vec<String>,
+    truncated: Vec<Truncation>,
+}
+
+/// One child kind shown in part (`spec/04` 2.2, `D105`, `D122`).
+#[derive(Debug, Clone, Serialize, JsonSchema)]
+pub struct Truncation {
+    /// The child kind (`Day`).
+    pub kind: String,
+    /// The place it is in (`Day/day-1`); empty at the top of the shown part.
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub inside: String,
+    /// First and last shown, counted from 1; `shown_from` is greater than `shown_to` when none is shown.
+    pub shown_from: usize,
+    pub shown_to: usize,
+    pub total: usize,
+    /// The offset of the next page, when there is one.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub next_offset: Option<usize>,
+    /// Whether the next page is read with `--offset` alone (the outermost shown kinds) or with
+    /// `adm read <address> <inside>/<kind> --offset`.
+    pub next_by_place: bool,
 }
 
 fn plural(n: usize, one: &str, many: &str) -> String {
@@ -155,20 +172,17 @@ impl Builder<'_> {
             };
             let end = (start + take).min(total);
             if start > 0 || end < total {
-                let at = if loc.is_empty() { String::new() } else { format!(" in {loc}") };
-                // Nothing in the range (an offset past the end, --limit 0): say so; offer a next page
-                // only when this page moved forward (`D105`, `D122`).
-                let next = if end < total && end > start {
-                    if outermost {
-                        format!(" · next: --offset {end}")
-                    } else {
-                        format!(" · next: adm read {} {} --offset {end}", self.address, join(loc, &k.name))
-                    }
-                } else {
-                    String::new()
-                };
-                let shown = if end > start { format!("{} {}-{end}", k.name, start + 1) } else { format!("no {}", k.name) };
-                self.truncated.push(format!("truncated: showing {shown} of {total}{at}{next}"));
+                // Nothing in the range (an offset past the end, --limit 0): no next page is offered
+                // unless this page moved forward (`D105`, `D122`).
+                self.truncated.push(Truncation {
+                    kind: k.name.clone(),
+                    inside: loc.to_string(),
+                    shown_from: start + 1,
+                    shown_to: end,
+                    total,
+                    next_offset: (end < total && end > start).then_some(end),
+                    next_by_place: !outermost,
+                });
             }
             let mut items = Vec::new();
             for c in &k.items[start..end] {
@@ -309,7 +323,6 @@ pub fn run(ctx: &Context, args: &ReadArgs) -> Result<ReadReport, CmdError> {
         collapsed: b.collapsed,
         truncated: b.truncated,
         view: Some(view),
-        notes: vec![],
         problems,
         body,
         modified_local: times.map(|t| t.0),
@@ -343,15 +356,11 @@ fn external(ctx: &Context, loc: &super::Located, address: &str, args: &ReadArgs)
         collapsed: BTreeMap::new(),
         truncated: vec![],
         view: None,
-        notes: vec![],
         problems: problems.len(),
         body: vec![],
         modified_local: None,
         guard: !args.all,
     };
-    if !problems.is_empty() {
-        report.notes.push(format!("op get output does not fit the declaration: {} problems · adm check {address}", problems.len()));
-    }
     if let Some(data) = data {
         let start = match &args.inside {
             None => data,

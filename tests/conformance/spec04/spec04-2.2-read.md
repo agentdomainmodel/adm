@@ -146,6 +146,45 @@ Day:
     date: 2026-06-30
 ```
 
+$ adm read Trip/long Day --offset 58 --json
+{
+  "root": "[CWD]",
+  "anchor": "cwd",
+  "address": "Trip/long",
+  "inside": "Day",
+  "entity": "Trip",
+  "title": "여행",
+  "medium": "yaml",
+  "source": {
+    "file": "adm_instances/Trip/long.yaml"
+  },
+  "modified": "[..]",
+  "depth": {
+    "shown": 1,
+    "max": 1
+  },
+  "data": {
+    "Day": {
+      "d-59": {
+        "date": "2026-06-29"
+      },
+      "d-60": {
+        "date": "2026-06-30"
+      }
+    }
+  },
+  "collapsed": {},
+  "truncated": [
+    {
+      "kind": "Day",
+      "shown_from": 59,
+      "shown_to": 60,
+      "total": 60,
+      "next_by_place": false
+    }
+  ]
+}
+
 $ adm read Trip/long Day --offset 70
 → model root [CWD] (found from cwd)
 # Trip/long › Day · Trip (여행)
