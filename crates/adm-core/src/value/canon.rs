@@ -144,19 +144,6 @@ pub struct Interp<'a> {
     pub diags: Vec<Diagnostic>,
 }
 
-/// Keys written with something other than an empty value.
-fn written_keys(entries: &[(String, At, Raw)]) -> Vec<String> {
-    entries
-        .iter()
-        .filter(|(_, _, v)| {
-            !blank(v)
-                && !matches!(v, Raw::Seq { items, .. } if items.is_empty())
-                && !matches!(v, Raw::Map { entries, .. } if entries.is_empty())
-        })
-        .map(|(k, _, _)| k.clone())
-        .collect()
-}
-
 fn blank(r: &Raw) -> bool {
     match r {
         Raw::Null(_) => true,
@@ -192,10 +179,10 @@ impl<'a> Interp<'a> {
 
     fn entries(&mut self, decl: &ir::Entity, entries: &[(String, At, Raw)], at: At) -> CEnt {
         let mut out = CEnt::default();
-        let written = written_keys(entries);
+        let mut written = Vec::new();
         for (k, kat, v) in entries {
             if let Some(f) = decl.fields.iter().find(|f| f.key == *k) {
-                if let Some(val) = self.value(f, v) {
+                if let Some(val) = self.written(f, v, *kat, &mut written) {
                     out.fields.push(CField { key: k.clone(), at: *kat, val });
                 }
             } else if let Some(child) = decl.entities.iter().find(|c| c.name == *k) {
@@ -237,22 +224,37 @@ impl<'a> Interp<'a> {
         kind
     }
 
-    /// `written`: keys written with a value (a wrong value is reported once, as wrong, not also as missing).
-    fn required(&mut self, decls: &[ir::Field], written: &[String], at: At, owner: &str) {
+    /// A field's value; its key joins `written` when it has a value in canonical form, or a wrong value
+    /// that was reported (a wrong value is reported once, as wrong, not also as missing). A value that
+    /// normalizes to nothing, such as a group of empty sub-fields, is not written (`spec/02` 3.1).
+    fn written(&mut self, f: &ir::Field, raw: &Raw, at: At, written: &mut Vec<(String, Option<At>)>) -> Option<CVal> {
+        let before = self.diags.len();
+        let val = self.value(f, raw);
+        let has = val.is_some() || self.diags.len() > before;
+        // An empty value keeps where it was written: a missing value is reported at its place (`D119`).
+        written.push((f.key.clone(), (!has).then_some(at)));
+        val
+    }
+
+    /// `written`: keys written with a value (see [`Self::written`]).
+    fn required(&mut self, decls: &[ir::Field], written: &[(String, Option<At>)], at: At, owner: &str) {
         for f in decls.iter().filter(|f| f.required) {
-            if !written.contains(&f.key) {
-                self.err(codes::REQUIRED_MISSING, at, format!("required field `{}` of {owner} has no value", f.key));
-            }
+            let place = match written.iter().find(|(k, _)| *k == f.key) {
+                Some((_, None)) => continue,
+                Some((_, Some(empty_at))) => *empty_at,
+                None => at,
+            };
+            self.err(codes::REQUIRED_MISSING, place, format!("required field `{}` of {owner} has no value", f.key));
         }
     }
 
     fn sub_fields(&mut self, decls: &[ir::Field], entries: &[(String, At, Raw)], at: At, owner: &str) -> Vec<CField> {
         let mut out = Vec::new();
-        let written = written_keys(entries);
+        let mut written = Vec::new();
         for (k, kat, v) in entries {
             match decls.iter().find(|f| f.key == *k) {
                 Some(f) => {
-                    if let Some(val) = self.value(f, v) {
+                    if let Some(val) = self.written(f, v, *kat, &mut written) {
                         out.push(CField { key: k.clone(), at: *kat, val });
                     }
                 }

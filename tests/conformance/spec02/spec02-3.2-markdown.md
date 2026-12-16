@@ -8,7 +8,7 @@ the frontmatter are errors; a section that is empty after trimming blank lines i
 $ adm check
 ? 1
 → model root [CWD] (found from cwd)
-error adm_instances/Decision/empty-section.md:1:1 required-missing required field `decision` of Decision has no value
+error adm_instances/Decision/empty-section.md:5:1 required-missing required field `decision` of Decision has no value
 error adm_instances/Decision/messy.md:1:1 required-missing required field `decision` of Decision has no value
 error adm_instances/Decision/messy.md:4:1 markdown-structure `decision` is a body field: write it as a `## decision` section, not in the frontmatter
 error adm_instances/Decision/messy.md:6:1 markdown-structure text outside any ## section

@@ -1,0 +1,19 @@
+model forms (양식) {
+  summary 빈 값 정규화를 시험한다.
+}
+
+entity Form (양식) {
+  summary 양식 하나
+  identity 양식 하나
+  repository yaml
+  info (정보) group required {
+    x (가) text
+    y (나) text
+  }
+  pay (결제) choice required {
+    card (카드) {
+      no (번호) text
+    }
+    cash (현금)
+  }
+}
