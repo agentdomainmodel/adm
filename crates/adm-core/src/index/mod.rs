@@ -16,7 +16,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
 
 /// Bump when the tables or what goes in them change: every index rebuilds itself.
-pub const FORMAT_VERSION: &str = "3";
+pub const FORMAT_VERSION: &str = "4";
 
 #[derive(Debug, thiserror::Error)]
 #[error("index: {message}")]
@@ -46,7 +46,8 @@ impl IndexError {
 const SCHEMA: &str = "
 CREATE TABLE IF NOT EXISTS meta(key TEXT PRIMARY KEY, value TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS files(path TEXT PRIMARY KEY, entity TEXT NOT NULL, medium TEXT NOT NULL,
-  mtime_ns INTEGER NOT NULL, size INTEGER NOT NULL, ino INTEGER NOT NULL, errors INTEGER NOT NULL);
+  mtime_ns INTEGER NOT NULL, size INTEGER NOT NULL, ino INTEGER NOT NULL, errors INTEGER NOT NULL,
+  indexed_ns INTEGER NOT NULL);
 CREATE TABLE IF NOT EXISTS instances(entity TEXT NOT NULL, id TEXT NOT NULL, path TEXT NOT NULL,
   line_no INTEGER, byte_offset INTEGER, byte_len INTEGER, mtime_ms INTEGER, broken INTEGER NOT NULL,
   data TEXT NOT NULL, unparsed INTEGER NOT NULL, PRIMARY KEY(entity, id));
@@ -119,9 +120,19 @@ struct Stat {
     ino: i64,
 }
 
+/// Nanoseconds since 1970 of a time, negative before it (`spec/03` 1.2).
+pub fn unix_ns(t: std::time::SystemTime) -> i64 {
+    match t.duration_since(std::time::UNIX_EPOCH) {
+        Ok(d) => i64::try_from(d.as_nanos()).unwrap_or(i64::MAX),
+        Err(e) => -i64::try_from(e.duration().as_nanos()).unwrap_or(i64::MAX),
+    }
+}
+
+/// A file's fingerprint. `None` only when the file is gone; a time the system cannot give is
+/// `i64::MIN`, which is never trusted (the file is read again).
 fn stat(p: &Path) -> Option<Stat> {
     let m = std::fs::metadata(p).ok()?;
-    let mtime_ns = m.modified().ok()?.duration_since(std::time::UNIX_EPOCH).ok()?.as_nanos() as i64;
+    let mtime_ns = m.modified().map(unix_ns).unwrap_or(i64::MIN);
     #[cfg(unix)]
     let ino = std::os::unix::fs::MetadataExt::ino(&m) as i64;
     #[cfg(not(unix))]
@@ -168,14 +179,20 @@ struct Parsed {
     file: Tracked,
     instances: Vec<Instance>,
     problems: Vec<Diagnostic>,
+    /// When the file was read: before this, its fingerprint described what was read.
+    indexed_ns: i64,
 }
 
+/// The time unit within which a same-size edit cannot be told apart by the fingerprint (`D115`).
+const RACY_UNIT_NS: i64 = 1_000_000_000;
+
 fn parse_file(m: &Model, t: &Tracked) -> Parsed {
+    let indexed_ns = unix_ns(std::time::SystemTime::now());
     let Some(e) = m.entity(&t.entity) else {
-        return Parsed { file: t.clone(), instances: vec![], problems: vec![] };
+        return Parsed { file: t.clone(), instances: vec![], problems: vec![], indexed_ns };
     };
     let read = if t.medium == "jsonl" { instance::read_jsonl(m, e, &t.rel) } else { instance::read_card(m, e, &t.rel) };
-    Parsed { file: t.clone(), instances: read.instances, problems: read.diags }
+    Parsed { file: t.clone(), instances: read.instances, problems: read.diags, indexed_ns }
 }
 
 /// An opened, fresh index of one model.
@@ -308,17 +325,27 @@ impl Index {
             Ok(conn.query_row("SELECT value FROM meta WHERE key=?", [k], |r| r.get(0)).optional()?)
         };
         let full = meta("format_version")?.as_deref() != Some(FORMAT_VERSION)
+            || meta("adm_version")?.as_deref() != Some(crate::VERSION)
             || meta("model_fingerprint")?.as_deref() != Some(m.fingerprint.as_str());
         let mut stored: BTreeMap<String, Stat> = BTreeMap::new();
+        let mut racy: BTreeSet<String> = BTreeSet::new();
         if !full {
-            let mut st = conn.prepare("SELECT path, mtime_ns, size, ino FROM files")?;
-            let rows = st.query_map([], |r| Ok((r.get::<_, String>(0)?, Stat { mtime_ns: r.get(1)?, size: r.get(2)?, ino: r.get(3)? })))?;
+            let mut st = conn.prepare("SELECT path, mtime_ns, size, ino, indexed_ns FROM files")?;
+            let rows = st.query_map([], |r| {
+                let stat = Stat { mtime_ns: r.get(1)?, size: r.get(2)?, ino: r.get(3)? };
+                Ok((r.get::<_, String>(0)?, stat, r.get::<_, i64>(4)?))
+            })?;
             for row in rows {
-                let (p, s) = row?;
+                let (p, s, indexed_ns) = row?;
+                // Modified in the same second as it was indexed, or later: the fingerprint cannot tell
+                // a same-size edit apart, so the file is read again (racy-git, `D115`).
+                if s.mtime_ns == i64::MIN || s.mtime_ns.div_euclid(RACY_UNIT_NS) >= indexed_ns.div_euclid(RACY_UNIT_NS) {
+                    racy.insert(p.clone());
+                }
                 stored.insert(p, s);
             }
         }
-        let changed: Vec<&Tracked> = current.iter().filter(|t| stored.get(&t.rel) != Some(&t.stat)).collect();
+        let changed: Vec<&Tracked> = current.iter().filter(|t| stored.get(&t.rel) != Some(&t.stat) || racy.contains(&t.rel)).collect();
         let present: BTreeSet<&str> = current.iter().map(|t| t.rel.as_str()).collect();
         let removed: Vec<String> = stored.keys().filter(|p| !present.contains(p.as_str())).cloned().collect();
         Ok((full, changed, removed))
@@ -351,8 +378,8 @@ impl Index {
                  DELETE FROM refs; DELETE FROM problems; DELETE FROM fts;",
             )?;
             tx.execute(
-                "INSERT INTO meta(key, value) VALUES ('format_version', ?), ('model_fingerprint', ?)",
-                params![FORMAT_VERSION, m.fingerprint],
+                "INSERT INTO meta(key, value) VALUES ('format_version', ?), ('adm_version', ?), ('model_fingerprint', ?)",
+                params![FORMAT_VERSION, crate::VERSION, m.fingerprint],
             )?;
         }
         {
@@ -375,7 +402,7 @@ impl Index {
                 del_refs.execute([p])?;
                 del_probs.execute([p])?;
             }
-            let mut ins_file = tx.prepare("INSERT OR REPLACE INTO files VALUES (?, ?, ?, ?, ?, ?, ?)")?;
+            let mut ins_file = tx.prepare("INSERT OR REPLACE INTO files VALUES (?, ?, ?, ?, ?, ?, ?, ?)")?;
             let mut ins_inst = tx.prepare("INSERT OR IGNORE INTO instances VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)")?;
             let mut ins_val = tx.prepare("INSERT INTO field_values VALUES (?, ?, ?, ?, ?, ?, ?)")?;
             let mut ins_ref = tx.prepare("INSERT INTO refs VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)")?;
@@ -383,7 +410,16 @@ impl Index {
             let mut ins_fts = tx.prepare("INSERT INTO fts(tokens, entity, id) VALUES (?, ?, ?)")?;
             for p in &parsed {
                 let t = &p.file;
-                ins_file.execute(params![t.rel, t.entity, t.medium, t.stat.mtime_ns, t.stat.size, t.stat.ino, p.problems.len() as i64])?;
+                ins_file.execute(params![
+                    t.rel,
+                    t.entity,
+                    t.medium,
+                    t.stat.mtime_ns,
+                    t.stat.size,
+                    t.stat.ino,
+                    p.problems.len() as i64,
+                    p.indexed_ns
+                ])?;
                 for d in &p.problems {
                     ins_prob.execute(params![t.rel, d.line, d.col, d.severity.as_str(), d.code, d.message])?;
                 }
@@ -623,5 +659,35 @@ impl Index {
 
     pub fn prefix(&self) -> &str {
         &self.prefix
+    }
+}
+
+#[cfg(test)]
+mod version_tests {
+    use super::*;
+
+    /// An index written by another adm version is rebuilt (`spec/03` 0, `D115`).
+    #[test]
+    fn another_adm_version_rebuilds() {
+        let root = std::env::temp_dir().join(format!("adm-index-version-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&root);
+        std::fs::create_dir_all(root.join(".adm")).expect("dir");
+        std::fs::create_dir_all(root.join("adm_instances/Note")).expect("dir");
+        std::fs::write(
+            root.join(".adm/model.adm"),
+            "model m (모델) {\n  summary s\n}\n\nentity Note (메모) {\n  summary s\n  identity i\n  repository yaml\n  text (글) text\n}\n",
+        )
+        .expect("model");
+        std::fs::write(root.join("adm_instances/Note/a.yaml"), "text: a\n").expect("note");
+        let old = std::time::UNIX_EPOCH + std::time::Duration::from_secs(1_000_000_000);
+        std::fs::File::options().write(true).open(root.join("adm_instances/Note/a.yaml")).expect("open").set_modified(old).expect("mtime");
+        let m = Model::load(&root, &Default::default()).expect("model");
+        assert_eq!(Index::open(&m).expect("index").reparsed, 1);
+        let ix = Index::open(&m).expect("index");
+        assert_eq!(ix.reparsed, 0);
+        ix.conn.execute("UPDATE meta SET value='0.0.0-other' WHERE key='adm_version'", []).expect("update");
+        drop(ix);
+        assert_eq!(Index::open(&m).expect("index").reparsed, 1);
+        let _ = std::fs::remove_dir_all(root);
     }
 }

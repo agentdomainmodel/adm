@@ -113,6 +113,8 @@ fn a_broken_index_is_rebuilt_on_disk() {
     for i in 0..300 {
         write(&p, &format!("adm_instances/Note/n-{i}.yaml"), &format!("text: 메모 {i} 관측\n"));
     }
+    // Files older than the time unit of indexing, so a fresh index trusts their fingerprints (`D115`).
+    std::thread::sleep(std::time::Duration::from_millis(1100));
     let ctx = Context::new(p.clone(), Anchor::Explicit, None);
     let model = || adm_core::model::Model::load(&p, &Default::default()).expect("model");
     assert_eq!(find(&ctx, "메모 7 ").len(), 1);
@@ -128,5 +130,29 @@ fn a_broken_index_is_rebuilt_on_disk() {
         assert_eq!(again.reparsed, 0, "the rebuilt index is on disk and fresh");
         assert!(std::fs::read(&db).expect("db").starts_with(b"SQLite format 3\0"));
     }
+    let _ = std::fs::remove_dir_all(p);
+}
+
+/// `spec/03` 1.2 (`D115`): a file changed within the same time unit as its indexing, with the same size and
+/// time stamp, is read again; a time stamp before 1970 is still a fingerprint.
+#[test]
+fn same_second_edits_and_old_time_stamps() {
+    let p = root("racy");
+    write(&p, ".adm/model.adm", MODEL);
+    write(&p, "adm_instances/Note/a.yaml", "text: 05-03\n");
+    let ctx = Context::new(p.clone(), Anchor::Explicit, None);
+    assert_eq!(find(&ctx, "05-03"), ["Note/a"]);
+    // Same size, same mtime, same inode: only the time of indexing tells it may have changed.
+    let f = p.join("adm_instances/Note/a.yaml");
+    let mtime = std::fs::metadata(&f).expect("meta").modified().expect("mtime");
+    std::fs::write(&f, "text: 05-04\n").expect("write");
+    std::fs::File::options().write(true).open(&f).expect("open").set_modified(mtime).expect("set mtime");
+    assert_eq!(find(&ctx, "05-04"), ["Note/a"], "the index read the file again");
+    // A time stamp before 1970.
+    write(&p, "adm_instances/Note/old.yaml", "text: 옛 메모\n");
+    let old = std::time::UNIX_EPOCH - std::time::Duration::from_secs(86_400 * 400);
+    std::fs::File::options().write(true).open(p.join("adm_instances/Note/old.yaml")).expect("open").set_modified(old).expect("set");
+    assert_eq!(read_text(&ctx, "Note/old"), "옛 메모");
+    assert_eq!(find(&ctx, "옛 메모"), ["Note/old"]);
     let _ = std::fs::remove_dir_all(p);
 }

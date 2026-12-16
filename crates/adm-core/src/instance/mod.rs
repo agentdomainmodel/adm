@@ -61,10 +61,9 @@ pub fn utf8_text(bytes: Vec<u8>) -> Result<String, (At, String)> {
     })
 }
 
+/// Modification time in milliseconds since 1970, negative before it.
 pub fn mtime_ms(meta: &std::fs::Metadata) -> Option<i64> {
-    let t = meta.modified().ok()?;
-    let d = t.duration_since(std::time::UNIX_EPOCH).ok()?;
-    Some(d.as_millis() as i64)
+    meta.modified().ok().map(|t| crate::index::unix_ns(t).div_euclid(1_000_000))
 }
 
 fn parse_error(file: &str, at: At, code: &str, msg: impl Into<String>) -> Diagnostic {
