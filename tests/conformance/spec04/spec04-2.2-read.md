@@ -146,6 +146,24 @@ Day:
     date: 2026-06-30
 ```
 
+$ adm read Trip/long Day --offset 70
+→ model root [CWD] (found from cwd)
+# Trip/long › Day · Trip (여행)
+→ adm_instances/Trip/long.yaml · modified [..] · depth 1 of 1
+→ truncated: showing no Day of 60
+```yaml
+Day:
+```
+
+$ adm read Trip/long Day --limit 0
+→ model root [CWD] (found from cwd)
+# Trip/long › Day · Trip (여행)
+→ adm_instances/Trip/long.yaml · modified [..] · depth 1 of 1
+→ truncated: showing no Day of 60
+```yaml
+Day:
+```
+
 $ adm read Trip/long --depth 0
 → model root [CWD] (found from cwd)
 # Trip/long · Trip (여행)

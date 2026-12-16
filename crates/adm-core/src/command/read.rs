@@ -156,7 +156,9 @@ impl Builder<'_> {
             let end = (start + take).min(total);
             if start > 0 || end < total {
                 let at = if loc.is_empty() { String::new() } else { format!(" in {loc}") };
-                let next = if end < total {
+                // Nothing in the range (an offset past the end, --limit 0): say so; offer a next page
+                // only when this page moved forward (`D105`, `D122`).
+                let next = if end < total && end > start {
                     if outermost {
                         format!(" · next: --offset {end}")
                     } else {
@@ -165,7 +167,8 @@ impl Builder<'_> {
                 } else {
                     String::new()
                 };
-                self.truncated.push(format!("truncated: showing {} {}-{} of {total}{at}{next}", k.name, start + 1, end));
+                let shown = if end > start { format!("{} {}-{end}", k.name, start + 1) } else { format!("no {}", k.name) };
+                self.truncated.push(format!("truncated: showing {shown} of {total}{at}{next}"));
             }
             let mut items = Vec::new();
             for c in &k.items[start..end] {

@@ -1,0 +1,6 @@
+# spec04 2.2 (D105): a body cut at 32 KiB closes with the same fence it opened with (longer than any
+# backtick line in the body).
+args = ["read", "Trip/fenced"]
+fs.base = "spec04-2.2-read.in"
+fs.cwd = "spec04-2.2-read.in"
+fs.sandbox = true

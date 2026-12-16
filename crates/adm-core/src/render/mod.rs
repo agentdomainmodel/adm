@@ -139,7 +139,7 @@ pub fn read(r: &crate::command::read::ReadReport) -> String {
         }
         let end = s[..cut].rfind('\n').map_or(0, |p| p + 1);
         s.truncate(end);
-        let _ = writeln!(s, "```\n→ truncated: output over 32 KiB · next: --depth 0, --limit or --all");
+        let _ = writeln!(s, "{fence}\n→ truncated: output over 32 KiB · next: --depth 0, --limit or --all");
     }
     s
 }
