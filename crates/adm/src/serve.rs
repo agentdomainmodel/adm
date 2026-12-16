@@ -237,7 +237,7 @@ fn call(method: &str, p: &Value, home: Option<PathBuf>) -> Result<Value, CmdErro
             match s(p, "out")? {
                 Some(out) => {
                     let path = rel(&out);
-                    std::fs::write(&path, &text).map_err(|e| CmdError::failed("io-error", format!("{}: {e}", path.display())))?;
+                    std::fs::write(&path, &text).map_err(|e| CmdError::cannot_run("io-error", format!("{}: {e}", path.display())))?;
                     Ok(json!({ "root": root, "anchor": "explicit", "out": path, "count": count }))
                 }
                 None => {

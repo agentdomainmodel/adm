@@ -283,7 +283,7 @@ fn run(cmd: &Cmd, ctx: &Context) -> Result<Outcome, CmdError> {
             let (text, n) = command::transfer::export(ctx, entity)?;
             match out {
                 Some(path) => {
-                    std::fs::write(path, &text).map_err(|e| CmdError::failed("io-error", format!("{}: {e}", path.display())))?;
+                    std::fs::write(path, &text).map_err(|e| CmdError::cannot_run("io-error", format!("{}: {e}", path.display())))?;
                     let msg = format!("→ exported {n} instances of {entity} to {}\n", path.display());
                     Ok(Outcome { text: msg, raw: None, json: serde_json::Value::Null, exit: 0, own_header: false })
                 }

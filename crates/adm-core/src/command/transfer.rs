@@ -274,7 +274,7 @@ fn existing_on_disk<'a>(m: &'a Model, e: &'a ir::Entity) -> OnDisk<'a> {
 fn write(m: &Model, e: &ir::Entity, batch: &[(String, CEnt, u32)], report: &mut ImportReport) -> Result<(), CmdError> {
     let Some(r) = &e.repository else { return Ok(()) };
     let Some(place) = &r.resolved_path else { return Ok(()) };
-    let io = |rel: &str, x: std::io::Error| CmdError::failed("io-error", format!("{rel}: {x}"));
+    let io = |rel: &str, x: std::io::Error| CmdError::cannot_run("io-error", format!("{rel}: {x}"));
     let stage_rel = format!(".adm/import-{}", std::process::id());
     let stage = m.root.join(&stage_rel);
     std::fs::create_dir_all(&stage).map_err(|x| io(&stage_rel, x))?;
