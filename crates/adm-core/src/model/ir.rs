@@ -69,6 +69,24 @@ pub enum Element {
     Use(UseElement),
 }
 
+/// An Entity's place: an Aggregate root, or an Entity inside the boundary.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, JsonSchema)]
+#[serde(rename_all = "snake_case")]
+pub enum Role {
+    Root,
+    Child,
+}
+
+/// What a top-level `use` names in its upstream.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, JsonSchema)]
+#[serde(rename_all = "snake_case")]
+pub enum UseKind {
+    Entity,
+    Service,
+    /// The upstream element could not be found (or the upstream read).
+    Unknown,
+}
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, JsonSchema)]
 #[serde(rename_all = "snake_case")]
 pub enum PolicyScope {
@@ -100,8 +118,7 @@ pub struct Entity {
     pub title: String,
     pub summary: String,
     pub identity: String,
-    /// `root` for an Aggregate root, `child` for an Entity inside the boundary.
-    pub role: String,
+    pub role: Role,
     pub span: Span,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub repository: Option<Repository>,
@@ -240,8 +257,7 @@ pub struct UseElement {
     pub target: String,
     pub alias: String,
     pub name: String,
-    /// `entity`, `service`, or `unknown` when the upstream element could not be found.
-    pub element: String,
+    pub element: UseKind,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub title: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]

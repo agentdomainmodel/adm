@@ -371,7 +371,7 @@ impl Model {
             title: e.title.value.clone(),
             summary: first(&e.summary),
             identity: first(&e.identity),
-            role: if root { "root" } else { "child" }.into(),
+            role: if root { ir::Role::Root } else { ir::Role::Child },
             span: self.span(e.lines),
             repository: if root { e.repositories.first().map(|r| self.repository_ir(&e.name.value, r)) } else { None },
             fields: e.fields.iter().map(|f| self.field_ir(f)).collect(),
@@ -485,21 +485,21 @@ impl Model {
         let (element, title, summary) = match up {
             Some(m) => {
                 if let Some(e) = m.entity(&name) {
-                    ("entity", Some(e.title.clone()), Some(e.summary.clone()))
+                    (ir::UseKind::Entity, Some(e.title.clone()), Some(e.summary.clone()))
                 } else if let Some(s) = m.services().find(|s| s.name == name) {
-                    ("service", Some(s.title.clone()), None)
+                    (ir::UseKind::Service, Some(s.title.clone()), None)
                 } else {
-                    ("unknown", None, None)
+                    (ir::UseKind::Unknown, None, None)
                 }
             }
-            None => ("unknown", None, None),
+            None => (ir::UseKind::Unknown, None, None),
         };
         let b = u.block.clone().unwrap_or_default();
         ir::UseElement {
             target: u.target.value.clone(),
             alias,
             name,
-            element: element.into(),
+            element,
             title,
             summary,
             span: self.span(u.lines),

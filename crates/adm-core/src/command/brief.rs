@@ -252,7 +252,7 @@ pub fn run(ctx: &Context) -> Result<BriefReport, CmdError> {
 
 fn use_item(model: &Model, world: Option<&World>, u: &ir::UseElement) -> MapItem {
     let mut item = MapItem {
-        kind: if u.element == "service" { MapKind::UseService } else { MapKind::UseEntity },
+        kind: if u.element == ir::UseKind::Service { MapKind::UseService } else { MapKind::UseEntity },
         source: head(model, u.span.start_line),
         span: line_span(model, u.span.start_line),
         name: u.target.clone(),

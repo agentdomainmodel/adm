@@ -316,6 +316,14 @@
         }
       ]
     },
+    "Role": {
+      "description": "An Entity's place: an Aggregate root, or an Entity inside the boundary.",
+      "type": "string",
+      "enum": [
+        "root",
+        "child"
+      ]
+    },
     "Repository": {
       "type": "object",
       "properties": {
@@ -628,8 +636,7 @@
           "type": "string"
         },
         "role": {
-          "description": "`root` for an Aggregate root, `child` for an Entity inside the boundary.",
-          "type": "string"
+          "$ref": "#/$defs/Role"
         },
         "span": {
           "$ref": "#/$defs/Span"
@@ -735,6 +742,23 @@
         "span"
       ]
     },
+    "UseKind": {
+      "description": "What a top-level `use` names in its upstream.",
+      "oneOf": [
+        {
+          "type": "string",
+          "enum": [
+            "entity",
+            "service"
+          ]
+        },
+        {
+          "description": "The upstream element could not be found (or the upstream read).",
+          "type": "string",
+          "const": "unknown"
+        }
+      ]
+    },
     "UseElement": {
       "type": "object",
       "properties": {
@@ -749,8 +773,7 @@
           "type": "string"
         },
         "element": {
-          "description": "`entity`, `service`, or `unknown` when the upstream element could not be found.",
-          "type": "string"
+          "$ref": "#/$defs/UseKind"
         },
         "title": {
           "type": [

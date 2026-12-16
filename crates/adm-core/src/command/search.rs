@@ -147,7 +147,7 @@ fn targets<'w>(world: &'w World<'w>, names: &[String], notes: &mut Vec<super::No
         for e in world.model.root_entities().filter(|e| is_file(e)) {
             out.push(Target { decl: e, index: &world.own, alias: None });
         }
-        for u in world.model.uses().filter(|u| u.element == "entity") {
+        for u in world.model.uses().filter(|u| u.element == crate::model::ir::UseKind::Entity) {
             match world.upstream_model(&u.alias) {
                 Ok(up) => {
                     let Some(e) = up.entity(&u.name) else { continue };
