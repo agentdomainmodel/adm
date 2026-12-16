@@ -175,6 +175,17 @@ fn outcome<T: Serialize>(report: &T, text: String, failed: bool) -> Outcome {
     Outcome { text, raw: None, json, exit: u8::from(failed), own_header: false }
 }
 
+/// Whether `dir` holds a `.adm/` folder. One that cannot be looked at (permission denied, a sandbox)
+/// is not "none": the error names it and why (`D117`).
+pub(crate) fn has_model_dir(dir: &std::path::Path) -> Result<bool, String> {
+    let p = dir.join(".adm");
+    match std::fs::metadata(&p) {
+        Ok(md) => Ok(md.is_dir()),
+        Err(e) if adm_core::layout::absent(&e) => Ok(false),
+        Err(e) => Err(format!("{} cannot be read: {e}", p.display())),
+    }
+}
+
 fn find_root() -> Result<(PathBuf, Anchor), CmdError> {
     let home = std::env::var_os("HOME").map(PathBuf::from);
     let cwd = std::env::current_dir().map_err(|e| CmdError::cannot_run("io-error", format!("cannot read the working directory: {e}")))?;
@@ -182,13 +193,16 @@ fn find_root() -> Result<(PathBuf, Anchor), CmdError> {
         let v = v.to_string_lossy().into_owned();
         let p = adm_core::layout::expand_home(&v, home.as_deref());
         let p = adm_core::layout::clean(&cwd.join(p));
-        if !p.join(".adm").is_dir() {
+        if !has_model_dir(&p).map_err(|e| CmdError::cannot_run("io-error", format!("ADM_ROOT points at {}, but {e}", p.display())))? {
             return Err(CmdError::cannot_run("no-model-root", format!("ADM_ROOT points at {}, which has no .adm/", p.display())));
         }
         return Ok((p, Anchor::AdmRoot));
     }
     for dir in cwd.ancestors() {
-        if dir.join(".adm").is_dir() {
+        // A folder that cannot be looked at may be the model root: stop there rather than climb past it.
+        if has_model_dir(dir)
+            .map_err(|e| CmdError::cannot_run("io-error", format!("looking for a model root from {}, {e}", cwd.display())))?
+        {
             return Ok((dir.to_path_buf(), Anchor::Cwd));
         }
     }

@@ -177,7 +177,7 @@ fn call(method: &str, p: &Value, home: Option<PathBuf>, path: Option<std::ffi::O
     let root = s(p, "root")?.ok_or_else(|| bad("every method takes `root`: the model root"))?;
     let cwd = std::env::current_dir().map_err(|e| CmdError::cannot_run("io-error", e.to_string()))?;
     let root = adm_core::layout::clean(&cwd.join(adm_core::layout::expand_home(&root, home.as_deref())));
-    if !root.join(".adm").is_dir() {
+    if !crate::has_model_dir(&root).map_err(|e| CmdError::cannot_run("io-error", e))? {
         return Err(CmdError::cannot_run("no-model-root", format!("no model root at {}", root.display())));
     }
     let ctx = Context::new(root.clone(), Anchor::Explicit, home).with_path(path);

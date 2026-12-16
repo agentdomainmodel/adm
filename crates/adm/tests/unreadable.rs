@@ -72,3 +72,28 @@ fn unreadable_files_and_folders_are_reported() {
     assert!(rd.is_err_and(|e| e.message.contains("parse error")), "read says it cannot read the file");
     assert!(imp.failed(), "import cannot tell whether Card/c exists: {:?}", imp.diagnostics);
 }
+
+/// A model root whose `.adm/` cannot be looked at is not "no model root": the CLI and `adm serve`
+/// say what blocked it, as an `io-error`.
+#[test]
+fn an_anchor_that_cannot_be_looked_at_is_not_missing() {
+    if std::env::var("USER").as_deref() == Ok("root") {
+        return;
+    }
+    let s = common::Scratch::new("anchor");
+    let root = s.path().join("m");
+    model(&root);
+    // Without search permission on the root, `<root>/.adm` cannot even be stat-ed.
+    chmod(&root, 0o600);
+    let cli = std::process::Command::new(env!("CARGO_BIN_EXE_adm"))
+        .arg("check")
+        .env("ADM_ROOT", &root)
+        .current_dir(s.path())
+        .output()
+        .expect("cli");
+    chmod(&root, 0o755);
+    let err = String::from_utf8_lossy(&cli.stderr);
+    assert_eq!(cli.status.code(), Some(2), "{err}");
+    assert!(err.starts_with("error io-error ADM_ROOT points at "), "{err}");
+    assert!(err.contains(".adm cannot be read: Permission denied"), "{err}");
+}
