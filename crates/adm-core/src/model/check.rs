@@ -637,27 +637,97 @@ impl<'a> Ck<'a> {
                 graph.insert(e.name.value.clone(), edges);
             }
         }
-        // Report each cycle once, at the edge that closes it.
-        let mut reported: BTreeSet<Vec<String>> = BTreeSet::new();
-        for start in graph.keys() {
-            let mut stack: Vec<(String, Vec<String>)> = vec![(start.clone(), vec![start.clone()])];
-            while let Some((node, trail)) = stack.pop() {
-                for (next, pos) in graph.get(&node).into_iter().flatten() {
+        // One report per group of Entities that reach each other (strongly connected component), in
+        // O(V + E): a cycle through its first member, at the edge that closes it (`D120`).
+        for group in strong_components(&graph) {
+            if group.len() < 2 {
+                continue;
+            }
+            let start = &group[0];
+            let inside: BTreeSet<&String> = group.iter().collect();
+            // Shortest path from `start` back to itself inside the group (breadth first).
+            let mut parent: BTreeMap<&String, &String> = BTreeMap::new();
+            let mut queue = std::collections::VecDeque::from([start]);
+            let mut closing: Option<(&String, Pos)> = None;
+            'search: while let Some(node) = queue.pop_front() {
+                for (next, pos) in graph.get(node).into_iter().flatten() {
                     if next == start {
-                        let mut key = trail.clone();
-                        key.sort();
-                        if reported.insert(key) {
-                            let mut shown = trail.clone();
-                            shown.push(start.clone());
-                            self.err(codes::REF_CYCLE, *pos, format!("references form a cycle: {}", shown.join(" → ")));
-                        }
-                    } else if !trail.contains(next) && next > start {
-                        let mut t = trail.clone();
-                        t.push(next.clone());
-                        stack.push((next.clone(), t));
+                        closing = Some((node, *pos));
+                        break 'search;
+                    }
+                    if inside.contains(next) && !parent.contains_key(next) {
+                        parent.insert(next, node);
+                        queue.push_back(next);
                     }
                 }
             }
+            let Some((last, pos)) = closing else { continue };
+            let mut path = vec![last.clone()];
+            let mut cur = last;
+            while cur != start {
+                let Some(p) = parent.get(cur) else { break };
+                cur = p;
+                path.push(cur.clone());
+            }
+            path.reverse();
+            path.push(start.clone());
+            self.err(codes::REF_CYCLE, pos, format!("references form a cycle: {}", path.join(" → ")));
         }
     }
+}
+
+/// Strongly connected components (Tarjan, without recursion). Each component lists its members in name
+/// order; components come in the order of their first member.
+fn strong_components(graph: &BTreeMap<String, Vec<(String, Pos)>>) -> Vec<Vec<String>> {
+    let names: Vec<&String> = graph.keys().collect();
+    let index_of: BTreeMap<&String, usize> = names.iter().enumerate().map(|(i, n)| (*n, i)).collect();
+    let succ: Vec<Vec<usize>> = names.iter().map(|n| graph[*n].iter().filter_map(|(t, _)| index_of.get(t).copied()).collect()).collect();
+    let n = names.len();
+    let (mut index, mut low, mut on_stack) = (vec![usize::MAX; n], vec![0; n], vec![false; n]);
+    let (mut stack, mut out, mut next) = (Vec::new(), Vec::new(), 0);
+    for root in 0..n {
+        if index[root] != usize::MAX {
+            continue;
+        }
+        let mut work: Vec<(usize, usize)> = vec![(root, 0)];
+        index[root] = next;
+        low[root] = next;
+        next += 1;
+        stack.push(root);
+        on_stack[root] = true;
+        while let Some(&mut (v, ref mut k)) = work.last_mut() {
+            if let Some(&w) = succ[v].get(*k) {
+                *k += 1;
+                if index[w] == usize::MAX {
+                    index[w] = next;
+                    low[w] = next;
+                    next += 1;
+                    stack.push(w);
+                    on_stack[w] = true;
+                    work.push((w, 0));
+                } else if on_stack[w] {
+                    low[v] = low[v].min(index[w]);
+                }
+                continue;
+            }
+            work.pop();
+            if let Some(&(parent, _)) = work.last() {
+                low[parent] = low[parent].min(low[v]);
+            }
+            if low[v] == index[v] {
+                let mut group = Vec::new();
+                while let Some(w) = stack.pop() {
+                    on_stack[w] = false;
+                    group.push(names[w].clone());
+                    if w == v {
+                        break;
+                    }
+                }
+                group.sort();
+                out.push(group);
+            }
+        }
+    }
+    out.sort();
+    out
 }

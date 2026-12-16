@@ -1,0 +1,48 @@
+model cycles (순환) {
+  summary 순환은 서로 닿는 Entity 묶음마다 하나만 알린다.
+}
+
+entity A (a) {
+  summary A 하나
+  identity A 하나
+  repository yaml
+  r0 (참조) ref B
+}
+
+entity B (b) {
+  summary B 하나
+  identity B 하나
+  repository yaml
+  r0 (참조) ref C
+  r1 (참조) ref A
+}
+
+entity C (c) {
+  summary C 하나
+  identity C 하나
+  repository yaml
+  r0 (참조) ref A
+}
+
+entity D (d) {
+  summary D 하나
+  identity D 하나
+  repository yaml
+  r0 (참조) ref E
+}
+
+entity E (e) {
+  summary E 하나
+  identity E 하나
+  repository yaml
+  r0 (참조) ref D
+  r1 (참조) ref E
+}
+
+entity F (f) {
+  summary F 하나
+  identity F 하나
+  repository yaml
+  r0 (참조) ref A
+}
+
