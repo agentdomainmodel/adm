@@ -46,9 +46,17 @@ pub fn parse_number(s: &str) -> Option<f64> {
     s.parse::<f64>().ok().filter(|v| v.is_finite())
 }
 
+/// The largest integer every JSON reader holds exactly (2^53, `D119`).
+pub const MAX_EXACT_INTEGER: f64 = 9_007_199_254_740_992.0;
+
+/// Whether a number literal is an integer too large to hold exactly (`D119`): `type-mismatch`.
+pub fn integer_too_large(text: &str, v: f64) -> bool {
+    !text.contains(['.', 'e', 'E']) && v.abs() > MAX_EXACT_INTEGER
+}
+
 /// A JSON number for a parsed `number` value: integers stay integers.
 pub fn number_json(v: f64) -> serde_json::Value {
-    if v.fract() == 0.0 && v.abs() < 9.007_199_254_740_992e15 {
+    if v.fract() == 0.0 && v.abs() <= MAX_EXACT_INTEGER {
         serde_json::Value::from(v as i64)
     } else {
         serde_json::Number::from_f64(v).map(serde_json::Value::Number).unwrap_or(serde_json::Value::Null)

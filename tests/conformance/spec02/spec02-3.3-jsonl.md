@@ -14,7 +14,19 @@ error adm_instances/Booking.jsonl:5:1 parse-error a jsonl line holds one JSON ob
 error adm_instances/Booking.jsonl:6:23 parse-error JSON: unexpected end of the line
 error adm_instances/Booking.jsonl:7:28 duplicate-key JSON: duplicate key `trip`
 error adm_instances/Booking.jsonl:9:26 type-mismatch `trip` is text, not a boolean
-→ 7 errors, 0 warnings
+error adm_instances/Booking.jsonl:10:51 type-mismatch `nights` holds integers up to 2^53 (9007199254740992) exactly, not `12345678901234567890`
+→ 8 errors, 0 warnings
+
+$ adm read Booking/edge-int
+→ model root [CWD] (found from cwd)
+# Booking/edge-int · Booking (예약)
+→ adm_instances/Booking.jsonl:11 · depth 0 of 0
+```jsonc
+{
+  "trip": "Trip/osaka-2026",
+  "nights": 9007199254740992
+}
+```
 
 $ adm read Booking/namba-hotel
 → model root [CWD] (found from cwd)

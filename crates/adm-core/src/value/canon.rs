@@ -318,6 +318,11 @@ impl<'a> Interp<'a> {
             "number" => match raw {
                 Raw::Str { text, .. } if text.trim().is_empty() => None,
                 Raw::Str { text, plain: true, at } | Raw::Num { text, at } => match scalar::parse_number(text) {
+                    Some(n) if scalar::integer_too_large(text, n) => {
+                        let msg = format!("`{}` holds integers up to 2^53 (9007199254740992) exactly, not `{text}`", f.key);
+                        self.err(codes::TYPE_MISMATCH, *at, msg);
+                        None
+                    }
                     Some(n) => Some(CVal::Number(n)),
                     None => {
                         self.err(codes::TYPE_MISMATCH, *at, format!("`{}` is a number, not `{text}`", f.key));

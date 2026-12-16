@@ -7,3 +7,5 @@
 {"id":"dup-key","trip":"a","trip":"b"}
 {"id":"empty-choice","trip":"t","payment":{}}
 {"id":"true-text","trip":true}
+{"id":"big-int","trip":"Trip/osaka-2026","nights":12345678901234567890}
+{"id":"edge-int","trip":"Trip/osaka-2026","nights":9007199254740992}
