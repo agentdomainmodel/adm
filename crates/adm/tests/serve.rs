@@ -115,3 +115,50 @@ fn a_host_session() {
     assert!(status.success());
     let _ = std::fs::remove_dir_all(dir);
 }
+
+/// Run `adm serve` on raw input bytes; the answers as JSON values and whether the process ended well.
+fn serve_raw(input: &[u8]) -> (Vec<Value>, bool) {
+    let mut child = Command::new(env!("CARGO_BIN_EXE_adm"))
+        .arg("serve")
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::null())
+        .spawn()
+        .expect("spawn");
+    let mut stdin = child.stdin.take().expect("stdin");
+    let input = input.to_vec();
+    let writer = std::thread::spawn(move || {
+        let _ = stdin.write_all(&input);
+    });
+    let out = child.wait_with_output().expect("wait");
+    let _ = writer.join();
+    let text = String::from_utf8_lossy(&out.stdout).into_owned();
+    let mut answers = Vec::new();
+    let mut rest = text.as_str();
+    while let Some(at) = rest.find("Content-Length: ") {
+        rest = &rest[at + 16..];
+        let end = rest.find("\r\n\r\n").expect("header end");
+        let len: usize = rest[..end].parse().expect("length");
+        let body = &rest[end + 4..end + 4 + len];
+        answers.push(serde_json::from_str(body).expect("json"));
+        rest = &rest[end + 4 + len..];
+    }
+    (answers, out.status.success())
+}
+
+fn frame(body: &str) -> String {
+    format!("Content-Length: {}\r\n\r\n{body}", body.len())
+}
+
+#[test]
+fn an_oversized_body_is_a_frame_error_and_ends_the_session() {
+    // spec/05 1.1, D114: a body over 64 MiB is answered with -32700 and the process ends; it is never allocated.
+    let mut input = String::from("Content-Length: 99999999999999999\r\n\r\n{}");
+    input.push_str(&frame(r#"{"jsonrpc":"2.0","id":2,"method":"shutdown"}"#));
+    let (answers, _) = serve_raw(input.as_bytes());
+    assert_eq!(answers.len(), 1, "{answers:?}");
+    assert_eq!(answers[0]["error"]["code"], -32700);
+    let over = adm_core::limits::MAX_MESSAGE_BYTES + 1;
+    let (answers, _) = serve_raw(format!("Content-Length: {over}\r\n\r\n").as_bytes());
+    assert_eq!(answers[0]["error"]["code"], -32700);
+}

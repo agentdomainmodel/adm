@@ -38,6 +38,10 @@ fn read_message(r: &mut impl BufRead) -> Result<Option<String>, String> {
         }
     }
     let len = length.ok_or("a message needs a Content-Length header")?;
+    if len > adm_core::limits::MAX_MESSAGE_BYTES {
+        let max = adm_core::limits::MAX_MESSAGE_BYTES;
+        return Err(format!("the message body is {len} bytes, more than {max} (input safety limit)"));
+    }
     let mut buf = vec![0u8; len];
     r.read_exact(&mut buf).map_err(|e| e.to_string())?;
     String::from_utf8(buf).map(Some).map_err(|_| "the message body is not UTF-8".into())
