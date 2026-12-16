@@ -80,8 +80,12 @@ impl Model {
         if !file.is_file() {
             return Err(LoadError::NoModel(root.to_path_buf()));
         }
-        let source = std::fs::read_to_string(&file).map_err(|e| LoadError::Io { path: file.clone(), message: e.to_string() })?;
+        let bytes = std::fs::read(&file).map_err(|e| LoadError::Io { path: file.clone(), message: e.to_string() })?;
         let label = format!("{prefix}{MODEL_FILE}");
+        // Not UTF-8 is a declaration problem of the file, reported like a syntax error (`spec/01` 8.1, `D117`).
+        let source = crate::media::decode(bytes).map_err(|(at, msg)| {
+            LoadError::Syntax(crate::diag::Diagnostic::error(crate::diag::codes::SYNTAX_ERROR, label.clone(), at.line, Some(at.col), msg))
+        })?;
         let parsed = syntax::parse(&source, &label).map_err(LoadError::Syntax)?;
         let fingerprint = blake3::hash(source.as_bytes()).to_hex().to_string();
         let mut upstreams = Vec::new();
@@ -463,7 +467,11 @@ pub struct SkillInfo {
 pub fn read_skill(root: &Path, path: &str) -> Result<SkillInfo, String> {
     let rel = layout::normalize_rel(path)?;
     let file = root.join(&rel).join("SKILL.md");
-    let src = std::fs::read_to_string(&file).map_err(|_| format!("{rel}/SKILL.md does not exist"))?;
+    let src = match std::fs::read(&file) {
+        Ok(bytes) => crate::media::decode(bytes).map_err(|(at, m)| format!("{rel}/SKILL.md:{}:{}: {m}", at.line, at.col))?,
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Err(format!("{rel}/SKILL.md does not exist")),
+        Err(e) => return Err(format!("{rel}/SKILL.md cannot be read: {e}")),
+    };
     let split = crate::media::markdown::split(&src).map_err(|(_, m)| format!("{rel}/SKILL.md: {m}"))?;
     let Some(fm) = split.frontmatter else {
         return Err(format!("{rel}/SKILL.md has no frontmatter with name and description"));

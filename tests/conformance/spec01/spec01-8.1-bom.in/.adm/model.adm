@@ -1,0 +1,27 @@
+﻿model bom (BOM) {
+  summary 맨 앞 BOM은 걷어 읽는다.
+}
+
+entity Card (카드) {
+  summary 카드 하나
+  identity 카드 하나
+  repository yaml
+  t (글) text
+}
+
+entity Doc (문서) {
+  summary 문서 하나
+  identity 문서 하나
+  repository markdown {
+    body text
+  }
+  title (제목) text required
+  text (글) text
+}
+
+entity Line (줄) {
+  summary 줄 하나
+  identity 줄 하나
+  repository jsonl
+  t (글) text
+}

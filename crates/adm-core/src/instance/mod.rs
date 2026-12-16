@@ -50,17 +50,6 @@ pub struct Read {
     pub unread_lines: Vec<u32>,
 }
 
-/// Text of a file read as UTF-8. A file that is not UTF-8 is a parse error at its first bad byte (`D117`).
-pub fn utf8_text(bytes: Vec<u8>) -> Result<String, (At, String)> {
-    String::from_utf8(bytes).map_err(|e| {
-        let ok = &e.as_bytes()[..e.utf8_error().valid_up_to()];
-        let ok = std::str::from_utf8(ok).unwrap_or_default();
-        let line = ok.matches('\n').count() as u32 + 1;
-        let col = ok.rsplit('\n').next().map_or(0, |l| l.chars().count()) as u32 + 1;
-        (At { line, col }, "the file is not UTF-8".to_string())
-    })
-}
-
 /// Modification time in milliseconds since 1970, negative before it.
 pub fn mtime_ms(meta: &std::fs::Metadata) -> Option<i64> {
     meta.modified().ok().map(|t| crate::index::unix_ns(t).div_euclid(1_000_000))
@@ -101,7 +90,7 @@ pub fn read_card(m: &Model, e: &ir::Entity, rel: &str) -> Read {
             unparsed: true,
         });
     };
-    let src = match std::fs::read(&path).map(utf8_text) {
+    let src = match std::fs::read(&path).map(crate::media::decode) {
         Ok(Ok(s)) => s,
         Ok(Err((at, msg))) => {
             unread(at, msg, &mut out);
@@ -245,6 +234,8 @@ pub fn read_jsonl(m: &Model, e: &ir::Entity, rel: &str) -> Read {
         let len = raw_line.len() as u64;
         let start = offset;
         offset += len;
+        // A leading byte order mark is read past (`spec/02` 3).
+        let raw_line = if i == 0 { raw_line.strip_prefix("\u{feff}".as_bytes()).unwrap_or(raw_line) } else { raw_line };
         let line = match std::str::from_utf8(raw_line) {
             Ok(l) => l.trim_end_matches(['\n', '\r']),
             Err(err) => {
