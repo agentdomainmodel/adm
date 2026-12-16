@@ -4,9 +4,15 @@ use crate::command::read::{View, ViewChild};
 use crate::value::canon::CVal;
 use crate::value::scalar;
 
+/// Characters a YAML literal or plain scalar cannot carry as they are: line breaks other than `\n`,
+/// control characters, the byte order mark and the Unicode line separators.
+fn needs_escape(c: char) -> bool {
+    (c.is_control() && c != '\n' && c != '\t') || matches!(c, '\u{feff}' | '\u{2028}' | '\u{2029}' | '\u{85}')
+}
+
 /// Whether a text can be written as a plain YAML scalar and read back as the same text.
 fn plain_ok(s: &str) -> bool {
-    if s.is_empty() || s != s.trim() || s.contains('\n') {
+    if s.is_empty() || s != s.trim() || s.contains('\n') || s.chars().any(needs_escape) {
         return false;
     }
     if matches!(s, "null" | "Null" | "NULL" | "~") {
@@ -22,9 +28,33 @@ fn plain_ok(s: &str) -> bool {
     !(s.contains(": ") || s.contains(" #") || s.ends_with(':') || s.contains('\t'))
 }
 
-/// A YAML scalar for a text value.
+/// A YAML scalar for a text value: plain when it reads back the same, otherwise double-quoted with escapes.
 pub fn yaml_text(s: &str) -> String {
-    if plain_ok(s) { s.to_string() } else { serde_json::to_string(s).unwrap_or_default() }
+    if plain_ok(s) { s.to_string() } else { quoted(s) }
+}
+
+/// A double-quoted YAML scalar: every text fits, escapes included (`spec/02` 6.1, `D119`).
+fn quoted(s: &str) -> String {
+    let mut out = String::with_capacity(s.len() + 2);
+    out.push('"');
+    for c in s.chars() {
+        match c {
+            '"' => out.push_str("\\\""),
+            '\\' => out.push_str("\\\\"),
+            '\n' => out.push_str("\\n"),
+            '\r' => out.push_str("\\r"),
+            '\t' => out.push_str("\\t"),
+            c if needs_escape(c) => out.push_str(&format!("\\u{:04X}", c as u32)),
+            c => out.push(c),
+        }
+    }
+    out.push('"');
+    out
+}
+
+/// Whether a multi-line text can be a literal block (`|`) and read back the same.
+fn block_ok(s: &str) -> bool {
+    !s.chars().any(needs_escape) && !s.trim_end_matches('\n').is_empty()
 }
 
 fn scalar_yaml(v: &CVal) -> String {
@@ -44,7 +74,9 @@ fn block(out: &mut String, key_prefix: &str, text: &str, indent: usize) {
         1 => "",
         _ => "+",
     };
-    let ind = if text.starts_with(' ') { "2" } else { "" };
+    // The indentation is stated when the first content line could not show it (`\n  indented`).
+    let first = text.split('\n').find(|l| !l.is_empty()).unwrap_or("");
+    let ind = if first.starts_with(' ') || text.starts_with('\n') { "2" } else { "" };
     out.push_str(&format!("{key_prefix}|{ind}{chomp}\n"));
     for l in text.trim_end_matches('\n').split('\n') {
         if l.is_empty() {
@@ -61,7 +93,7 @@ fn block(out: &mut String, key_prefix: &str, text: &str, indent: usize) {
 fn yaml_value(out: &mut String, key: &str, v: &CVal, indent: usize) {
     let pad = " ".repeat(indent);
     match v {
-        CVal::Text(s) if s.contains('\n') => block(out, &format!("{pad}{key}: "), s, indent),
+        CVal::Text(s) if s.contains('\n') && block_ok(s) => block(out, &format!("{pad}{key}: "), s, indent),
         CVal::Group(fields) => {
             out.push_str(&format!("{pad}{key}:\n"));
             for f in fields {
@@ -88,7 +120,7 @@ fn list_item(out: &mut String, v: &CVal, indent: usize) {
     let pad = " ".repeat(indent);
     let mut sub = String::new();
     match v {
-        CVal::Text(s) if s.contains('\n') => {
+        CVal::Text(s) if s.contains('\n') && block_ok(s) => {
             block(out, &format!("{pad}- "), s, indent);
             return;
         }

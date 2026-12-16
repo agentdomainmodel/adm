@@ -35,8 +35,16 @@ $ adm import Booking input/bookings.jsonl
 $ adm import Note input/notes.jsonl
 ? 1
 → model root [CWD] (found from cwd)
-input/notes.jsonl:1 medium-unfit Note/weather cannot be written as markdown without change (a `##` or `#` heading line or leading blank lines in a body text)
+input/notes.jsonl:1 medium-unfit Note/weather: `text` cannot be a markdown `## text` section as it is: the line `## 아닌 제목` would start a new section
 → 1 error: nothing imported
+
+$ adm import Note input/notes-more.jsonl
+? 1
+→ model root [CWD] (found from cwd)
+input/notes-more.jsonl:1 medium-unfit Note/lead: `text` cannot be a markdown `## text` section as it is: a section does not keep blank lines or spaces at its start
+input/notes-more.jsonl:2 medium-unfit Note/setext: `text` cannot be a markdown `## text` section as it is: `---` under `제목처럼` would make a heading
+input/notes-more.jsonl:3 medium-unfit Note/h1: `text` cannot be a markdown `## text` section as it is: the line `# 큰 제목` would start a new section
+→ 3 errors: nothing imported
 
 $ adm import Note input/notes-ok.jsonl
 → model root [CWD] (found from cwd)

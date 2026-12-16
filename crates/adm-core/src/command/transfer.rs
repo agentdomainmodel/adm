@@ -193,25 +193,44 @@ pub fn import(ctx: &Context, entity: &str, input: &str, label: &str, dry_run: bo
             }
         }
     }
-    // Every instance must come back unchanged from the medium it is written in.
+    // Every instance must come back unchanged from the medium it is written in. `yaml` holds every
+    // canonical value; only a `markdown` body section can fail to (`spec/02` 6.1, `D119`). A problem the
+    // re-read finds that has nothing to do with the medium keeps its own code.
     if let Some(r) = &e.repository
         && r.medium != "jsonl"
     {
-        for (id, data, line_no) in &batch {
+        // Lines already wrong are not written anyway: the re-read would only repeat their problems.
+        let wrong: BTreeSet<u32> = diags.iter().filter(|d| d.is_error()).map(|d| d.line).collect();
+        for (id, data, line_no) in batch.iter().filter(|(_, _, l)| !wrong.contains(l)) {
             let text = render_card(e, data);
             let mut back_diags = Vec::new();
             let (back, _) = crate::instance::card_from_text(e, &text, "", &mut back_diags);
-            if !back_diags.is_empty() || back.to_json() != data.to_json() {
-                diags.push(Diagnostic::error(
-                    codes::MEDIUM_UNFIT,
-                    label,
-                    *line_no,
-                    Some(1),
-                    format!(
-                        "{}/{id} cannot be written as {} without change (a `##` or `#` heading line or leading blank lines in a body text)",
-                        e.name, r.medium
-                    ),
-                ));
+            let same = back_diags.is_empty() && back.to_json() == data.to_json();
+            if same {
+                continue;
+            }
+            match unfit_reason(e, data, &back, &r.body) {
+                Some(why) => {
+                    diags.push(Diagnostic::error(codes::MEDIUM_UNFIT, label, *line_no, Some(1), format!("{}/{id}: {why}", e.name)));
+                }
+                None if !back_diags.is_empty() => {
+                    for d in &back_diags {
+                        let msg = format!("{}/{id}: {}", e.name, d.message);
+                        let line = *line_no;
+                        diags.push(Diagnostic {
+                            severity: d.severity,
+                            code: d.code.clone(),
+                            file: label.into(),
+                            line,
+                            col: Some(1),
+                            message: msg,
+                        });
+                    }
+                }
+                None => {
+                    let msg = format!("{}/{id}: cannot be written as {} without change", e.name, r.medium);
+                    diags.push(Diagnostic::error(codes::MEDIUM_UNFIT, label, *line_no, Some(1), msg));
+                }
             }
         }
     }
@@ -304,6 +323,43 @@ fn old_files(m: &Model, e: &ir::Entity) -> Vec<String> {
         notes.push(format!("old files remain: {jsonl} · remove it, then run adm check"));
     }
     notes
+}
+
+/// Why a value does not come back the same from its medium: a `markdown` body section, named with the
+/// real cause (`D119`).
+fn unfit_reason(e: &ir::Entity, data: &CEnt, back: &CEnt, body: &[String]) -> Option<String> {
+    if e.repository.as_ref().is_none_or(|r| r.medium != "markdown") {
+        return None;
+    }
+    for key in body {
+        let Some(canon::CVal::Text(text)) = data.field(key).map(|f| &f.val) else { continue };
+        let changed = data.field(key).map(|f| f.val.to_json()) != back.field(key).map(|f| f.val.to_json());
+        if let Some(why) = section_trouble(text).or_else(|| changed.then(|| "it does not read back the same from a section".into())) {
+            return Some(format!("`{key}` cannot be a markdown `## {key}` section as it is: {why}"));
+        }
+    }
+    None
+}
+
+/// What in a text would change it in a `## <key>` section: a heading line, a setext underline, or blank
+/// lines and spaces at its start.
+fn section_trouble(text: &str) -> Option<String> {
+    let lines: Vec<&str> = text.split('\n').collect();
+    let heading = lines.iter().find(|l| {
+        let hashes = l.chars().take_while(|c| *c == '#').count();
+        (1..=2).contains(&hashes) && l[hashes..].chars().next().is_none_or(|c| c == ' ' || c == '\t')
+    });
+    if let Some(h) = heading {
+        return Some(format!("the line `{}` would start a new section", h.trim_end()));
+    }
+    let underline = lines.windows(2).find(|w| {
+        let u = w[1].trim();
+        !w[0].trim().is_empty() && !u.is_empty() && (u.chars().all(|c| c == '-') || u.chars().all(|c| c == '='))
+    });
+    if let Some(w) = underline {
+        return Some(format!("`{}` under `{}` would make a heading", w[1].trim(), w[0].trim_end()));
+    }
+    text.starts_with(['\n', ' ', '\t']).then(|| "a section does not keep blank lines or spaces at its start".to_string())
 }
 
 /// The file text of a `yaml` or `markdown` instance.

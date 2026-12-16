@@ -1,7 +1,7 @@
 # spec02 3.1 (D119): a required group whose sub-fields are all empty has no value
 
 `info: {x: "", y: ~}` normalizes to nothing, so the required `info` is missing, as the canonical form
-(and an export → import round trip) says. A choice option with empty sub-fields is still a picked option.
+(and an export → import round trip) says; import reports it as `required-missing`, not as a medium problem. A choice option with empty sub-fields is still a picked option.
 
 `````console
 $ adm check
@@ -33,5 +33,11 @@ $ adm read Form/blank --json
   "truncated": [],
   "problems": 1
 }
+
+$ adm import Form input/blank.jsonl
+? 1
+→ model root [CWD] (found from cwd)
+input/blank.jsonl:1 required-missing required field `info` of Form has no value
+→ 1 error: nothing imported
 
 `````

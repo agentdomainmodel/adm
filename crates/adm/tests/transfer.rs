@@ -50,3 +50,47 @@ fn every_medium_round_trips() {
         assert_eq!(first, last, "{entity}: canonical data changed on the way");
     }
 }
+
+/// `yaml` and `jsonl` hold every canonical value (texts are canonical: no trailing line break, `D111`) (`spec/02` 6.1, `D119`): texts with carriage returns, a
+/// leading blank line before an indented line, a byte order mark, control characters and big numbers.
+#[test]
+fn yaml_holds_every_text() {
+    let s = common::Scratch::new("yaml-texts");
+    let root = s.path().join("m");
+    std::fs::create_dir_all(root.join(".adm")).expect("dir");
+    std::fs::write(
+        root.join(".adm/model.adm"),
+        "model m (모델) {\n  summary s\n}\n\nentity Note (메모) {\n  summary s\n  identity i\n  repository yaml\n  t (글) text\n  l (목록) text many\n}\n",
+    )
+    .expect("model");
+    let texts = [
+        "a\rb",
+        "a\r\nb",
+        "\n  들여쓴 줄",
+        "\u{feff}BOM으로 시작",
+        "  앞 공백\n둘째 줄",
+        "끝 공백  ",
+        "탭\t사이",
+        "제어\u{1}문자",
+        "줄\u{2028}구분",
+        "\"따옴표\" 'single'",
+        "# 글 속의 #",
+        "- 목록처럼",
+        "null",
+        "여러 줄\n\n\n넷째 줄",
+    ];
+    let mut input = String::new();
+    for (i, t) in texts.iter().enumerate() {
+        let v = serde_json::json!({ "id": format!("n-{i}"), "t": t, "l": [t, "x"] });
+        input.push_str(&v.to_string());
+        input.push('\n');
+    }
+    let ctx = Context::new(root.clone(), Anchor::Explicit, None);
+    let r = transfer::import(&ctx, "Note", &input, "-", false).expect("import");
+    assert!(!r.failed(), "{:?}", r.diagnostics.iter().map(|d| d.line_text()).collect::<Vec<_>>());
+    let (out, n) = transfer::export(&ctx, "Note").expect("export");
+    assert_eq!(n, texts.len());
+    let mut expected: Vec<&str> = input.lines().collect();
+    expected.sort_by_key(|l| serde_json::from_str::<serde_json::Value>(l).expect("json")["id"].as_str().map(str::to_string));
+    assert_eq!(out.lines().collect::<Vec<_>>(), expected);
+}
