@@ -45,6 +45,20 @@ impl Instance {
 pub struct Read {
     pub instances: Vec<Instance>,
     pub diags: Vec<Diagnostic>,
+    /// `jsonl` lines that gave no instance (not UTF-8, not parsed, no usable id): each one is
+    /// "not indexed", never "nothing" (`D117`, `spec/03` 2.3).
+    pub unread_lines: Vec<u32>,
+}
+
+/// Text of a file read as UTF-8. A file that is not UTF-8 is a parse error at its first bad byte (`D117`).
+pub fn utf8_text(bytes: Vec<u8>) -> Result<String, (At, String)> {
+    String::from_utf8(bytes).map_err(|e| {
+        let ok = &e.as_bytes()[..e.utf8_error().valid_up_to()];
+        let ok = std::str::from_utf8(ok).unwrap_or_default();
+        let line = ok.matches('\n').count() as u32 + 1;
+        let col = ok.rsplit('\n').next().map_or(0, |l| l.chars().count()) as u32 + 1;
+        (At { line, col }, "the file is not UTF-8".to_string())
+    })
 }
 
 pub fn mtime_ms(meta: &std::fs::Metadata) -> Option<i64> {
@@ -72,10 +86,30 @@ pub fn read_card(m: &Model, e: &ir::Entity, rel: &str) -> Read {
     let id = Path::new(rel).file_stem().map(|s| s.to_string_lossy().into_owned()).unwrap_or_default();
     let mut out = Read::default();
     let meta = std::fs::metadata(&path).ok();
-    let src = match std::fs::read_to_string(&path) {
-        Ok(s) => s,
+    let unread = |at: At, msg: String, out: &mut Read| {
+        // The file is there but cannot be read: an unparsed instance, not a missing one (`D117`).
+        out.diags.push(parse_error(&file, at, codes::PARSE_ERROR, msg));
+        out.instances.push(Instance {
+            entity: e.name.clone(),
+            id: id.clone(),
+            rel: rel.to_string(),
+            file: file.clone(),
+            line: None,
+            offset: None,
+            mtime_ms: meta.as_ref().and_then(mtime_ms),
+            data: CEnt::default(),
+            broken: true,
+            unparsed: true,
+        });
+    };
+    let src = match std::fs::read(&path).map(utf8_text) {
+        Ok(Ok(s)) => s,
+        Ok(Err((at, msg))) => {
+            unread(at, msg, &mut out);
+            return out;
+        }
         Err(err) => {
-            out.diags.push(parse_error(&file, At { line: 1, col: 1 }, codes::PARSE_ERROR, format!("cannot read the file: {err}")));
+            unread(At { line: 1, col: 1 }, format!("cannot read the file: {err}"), &mut out);
             return out;
         }
     };
@@ -196,22 +230,38 @@ fn markdown_raw(e: &ir::Entity, src: &str, file: &str, diags: &mut Vec<Diagnosti
 pub fn read_jsonl(m: &Model, e: &ir::Entity, rel: &str) -> Read {
     let file = format!("{}{rel}", m.prefix);
     let mut out = Read::default();
-    let Ok(src) = std::fs::read_to_string(m.root.join(rel)) else {
-        return out; // no file: no instances
+    let src = match std::fs::read(m.root.join(rel)) {
+        Ok(b) => b,
+        Err(err) if err.kind() == std::io::ErrorKind::NotFound => return out, // no file: no instances
+        Err(err) => {
+            out.diags.push(parse_error(&file, At { line: 1, col: 1 }, codes::PARSE_ERROR, format!("cannot read the file: {err}")));
+            out.unread_lines.push(1);
+            return out;
+        }
     };
     let mut seen: BTreeMap<String, u32> = BTreeMap::new();
     let mut offset = 0u64;
-    for (i, raw_line) in src.split_inclusive('\n').enumerate() {
+    for (i, raw_line) in src.split_inclusive(|b| *b == b'\n').enumerate() {
         let line_no = i as u32 + 1;
         let len = raw_line.len() as u64;
         let start = offset;
         offset += len;
-        let line = raw_line.trim_end_matches(['\n', '\r']);
+        let line = match std::str::from_utf8(raw_line) {
+            Ok(l) => l.trim_end_matches(['\n', '\r']),
+            Err(err) => {
+                let ok = std::str::from_utf8(&raw_line[..err.valid_up_to()]).unwrap_or_default();
+                let at = At { line: line_no, col: ok.chars().count() as u32 + 1 };
+                out.diags.push(parse_error(&file, at, codes::PARSE_ERROR, "the line is not UTF-8"));
+                out.unread_lines.push(line_no);
+                continue;
+            }
+        };
         if line.trim().is_empty() {
             continue;
         }
-        if let Some(inst) = jsonl_line(e, line, line_no, &file, &mut out.diags, &mut seen) {
-            out.instances.push(Instance { rel: rel.to_string(), offset: Some((start, len)), ..inst });
+        match jsonl_line(e, line, line_no, &file, &mut out.diags, &mut seen) {
+            Some(inst) => out.instances.push(Instance { rel: rel.to_string(), offset: Some((start, len)), ..inst }),
+            None => out.unread_lines.push(line_no),
         }
     }
     out
@@ -328,7 +378,7 @@ pub fn find(m: &Model, e: &ir::Entity, id: &str) -> Option<Read> {
             let inst = all.instances.into_iter().find(|i| i.id == id)?;
             let line = inst.line;
             let diags = all.diags.into_iter().filter(|d| Some(d.line) == line).collect();
-            Some(Read { instances: vec![inst], diags })
+            Some(Read { instances: vec![inst], diags, unread_lines: vec![] })
         }
         medium => {
             let rel = format!("{place}/{id}.{}", extension(medium));
@@ -348,14 +398,27 @@ pub fn read_row(m: &Model, e: &ir::Entity, row: &crate::index::Row) -> Read {
             use std::io::{Read as _, Seek, SeekFrom};
             let file = format!("{}{}", m.prefix, row.path);
             let mut buf = vec![0u8; len as usize];
-            let ok = std::fs::File::open(m.root.join(&row.path))
-                .and_then(|mut f| f.seek(SeekFrom::Start(off)).and_then(|_| f.read_exact(&mut buf)))
-                .is_ok();
-            let text = String::from_utf8_lossy(&buf);
             let mut out = Read::default();
+            let read = std::fs::File::open(m.root.join(&row.path))
+                .and_then(|mut f| f.seek(SeekFrom::Start(off)).and_then(|_| f.read_exact(&mut buf)));
+            let text = match read.map(|_| String::from_utf8(buf)) {
+                Ok(Ok(t)) => t,
+                Ok(Err(_)) => {
+                    out.diags.push(parse_error(&file, At { line: line_no, col: 1 }, codes::PARSE_ERROR, "the line is not UTF-8"));
+                    out.unread_lines.push(line_no);
+                    return out;
+                }
+                Err(err) => {
+                    let msg = format!("cannot read the line: {err}");
+                    out.diags.push(parse_error(&file, At { line: line_no, col: 1 }, codes::PARSE_ERROR, msg));
+                    out.unread_lines.push(line_no);
+                    return out;
+                }
+            };
             let mut seen = BTreeMap::new();
-            if ok && let Some(i) = jsonl_line(e, text.trim_end_matches(['\n', '\r']), line_no, &file, &mut out.diags, &mut seen) {
-                out.instances.push(Instance { rel: row.path.clone(), offset: Some((off, len)), ..i });
+            match jsonl_line(e, text.trim_end_matches(['\n', '\r']), line_no, &file, &mut out.diags, &mut seen) {
+                Some(i) => out.instances.push(Instance { rel: row.path.clone(), offset: Some((off, len)), ..i }),
+                None => out.unread_lines.push(line_no),
             }
             out
         }

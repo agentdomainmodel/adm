@@ -1,0 +1,17 @@
+model unreadable (읽지 못함) {
+  summary 읽지 못한 파일과 줄은 없음이 아니라 진단이다.
+}
+
+entity J (줄) {
+  summary 줄 하나
+  identity 줄 하나
+  repository jsonl
+  t (글) text
+}
+
+entity Y (카드) {
+  summary 카드 하나
+  identity 카드 하나
+  repository yaml
+  t (글) text
+}

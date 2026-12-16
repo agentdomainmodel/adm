@@ -97,8 +97,6 @@ pub fn import(ctx: &Context, entity: &str, input: &str, label: &str, dry_run: bo
     let model = ctx.open_strict()?;
     let e = file_entity(&model, entity)?;
     let world = World::open(&model)?;
-    let ix_err = |x: crate::index::IndexError| CmdError::cannot_run("index-error", x.to_string());
-    let existing = world.own.ids(&e.name).map_err(ix_err)?;
     let mut report = ImportReport {
         root: ctx.root_str(),
         anchor: ctx.anchor,
@@ -112,6 +110,10 @@ pub fn import(ctx: &Context, entity: &str, input: &str, label: &str, dry_run: bo
         notes: vec![],
     };
     let mut diags: Vec<Diagnostic> = Vec::new();
+    // What already exists is judged on disk, not by the index (`spec/04` 3.2, `D117`).
+    let on_disk = existing_on_disk(&model, e);
+    diags.extend(on_disk.unreadable);
+    let existing = on_disk.ids;
     let mut seen: BTreeMap<String, u32> = BTreeMap::new();
     let mut batch: Vec<(String, CEnt, u32)> = Vec::new();
     for (i, text) in input.split('\n').enumerate() {
@@ -154,7 +156,7 @@ pub fn import(ctx: &Context, entity: &str, input: &str, label: &str, dry_run: bo
             continue;
         }
         seen.insert(id.clone(), line_no);
-        if existing.contains(&id) {
+        if existing(&id) {
             diags.push(err(codes::ID_EXISTS, at, format!("{}/{id} already exists: import does not overwrite", e.name)));
             continue;
         }
@@ -222,6 +224,30 @@ pub fn import(ctx: &Context, entity: &str, input: &str, label: &str, dry_run: bo
     write(&model, e, &batch, &mut report)?;
     report.notes.extend(old_files(&model, e));
     Ok(report)
+}
+
+struct OnDisk<'a> {
+    ids: Box<dyn Fn(&str) -> bool + 'a>,
+    /// Problems of a `jsonl` file that cannot be read whole: import writes nothing into it.
+    unreadable: Vec<Diagnostic>,
+}
+
+/// Ids already in the Entity's place: a `yaml`·`markdown` file `<id>` exists whether it parses or not;
+/// a `jsonl` file is read to its end.
+fn existing_on_disk<'a>(m: &'a Model, e: &'a ir::Entity) -> OnDisk<'a> {
+    let Some(place) = e.repository.as_ref().and_then(|r| r.resolved_path.clone()) else {
+        return OnDisk { ids: Box::new(|_| false), unreadable: vec![] };
+    };
+    let medium = e.repository.as_ref().map(|r| r.medium.as_str()).unwrap_or("yaml");
+    if medium == "jsonl" {
+        let read = crate::instance::read_jsonl(m, e, &place);
+        let unread: BTreeSet<u32> = read.unread_lines.iter().copied().collect();
+        let unreadable = read.diags.into_iter().filter(|d| unread.contains(&d.line)).collect();
+        let ids: BTreeSet<String> = read.instances.into_iter().map(|i| i.id).collect();
+        return OnDisk { ids: Box::new(move |id| ids.contains(id)), unreadable };
+    }
+    let ext = crate::instance::extension(medium);
+    OnDisk { ids: Box::new(move |id| std::fs::symlink_metadata(m.root.join(format!("{place}/{id}.{ext}"))).is_ok()), unreadable: vec![] }
 }
 
 fn write(m: &Model, e: &ir::Entity, batch: &[(String, CEnt, u32)], report: &mut ImportReport) -> Result<(), CmdError> {
