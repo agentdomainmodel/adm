@@ -16,7 +16,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
 
 /// Bump when the tables or what goes in them change: every index rebuilds itself.
-pub const FORMAT_VERSION: &str = "4";
+pub const FORMAT_VERSION: &str = "5";
 
 #[derive(Debug, thiserror::Error)]
 #[error("index: {message}")]
@@ -47,7 +47,7 @@ const SCHEMA: &str = "
 CREATE TABLE IF NOT EXISTS meta(key TEXT PRIMARY KEY, value TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS files(path TEXT PRIMARY KEY, entity TEXT NOT NULL, medium TEXT NOT NULL,
   mtime_ns INTEGER NOT NULL, size INTEGER NOT NULL, ino INTEGER NOT NULL, errors INTEGER NOT NULL,
-  indexed_ns INTEGER NOT NULL);
+  indexed_ns INTEGER NOT NULL, unindexed INTEGER NOT NULL);
 CREATE TABLE IF NOT EXISTS instances(entity TEXT NOT NULL, id TEXT NOT NULL, path TEXT NOT NULL,
   line_no INTEGER, byte_offset INTEGER, byte_len INTEGER, mtime_ms INTEGER, broken INTEGER NOT NULL,
   data TEXT NOT NULL, unparsed INTEGER NOT NULL, PRIMARY KEY(entity, id));
@@ -181,6 +181,8 @@ struct Parsed {
     problems: Vec<Diagnostic>,
     /// When the file was read: before this, its fingerprint described what was read.
     indexed_ns: i64,
+    /// What could not be indexed: the file (unparsed card), or each `jsonl` line that gave no instance.
+    unindexed: usize,
 }
 
 /// The time unit within which a same-size edit cannot be told apart by the fingerprint (`D115`).
@@ -189,10 +191,11 @@ const RACY_UNIT_NS: i64 = 1_000_000_000;
 fn parse_file(m: &Model, t: &Tracked) -> Parsed {
     let indexed_ns = unix_ns(std::time::SystemTime::now());
     let Some(e) = m.entity(&t.entity) else {
-        return Parsed { file: t.clone(), instances: vec![], problems: vec![], indexed_ns };
+        return Parsed { file: t.clone(), instances: vec![], problems: vec![], indexed_ns, unindexed: 0 };
     };
     let read = if t.medium == "jsonl" { instance::read_jsonl(m, e, &t.rel) } else { instance::read_card(m, e, &t.rel) };
-    Parsed { file: t.clone(), instances: read.instances, problems: read.diags, indexed_ns }
+    let unindexed = read.unread_lines.len() + read.instances.iter().filter(|i| i.unparsed).count();
+    Parsed { file: t.clone(), instances: read.instances, problems: read.diags, indexed_ns, unindexed }
 }
 
 /// An opened, fresh index of one model.
@@ -402,7 +405,7 @@ impl Index {
                 del_refs.execute([p])?;
                 del_probs.execute([p])?;
             }
-            let mut ins_file = tx.prepare("INSERT OR REPLACE INTO files VALUES (?, ?, ?, ?, ?, ?, ?, ?)")?;
+            let mut ins_file = tx.prepare("INSERT OR REPLACE INTO files VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)")?;
             let mut ins_inst = tx.prepare("INSERT OR IGNORE INTO instances VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)")?;
             let mut ins_val = tx.prepare("INSERT INTO field_values VALUES (?, ?, ?, ?, ?, ?, ?)")?;
             let mut ins_ref = tx.prepare("INSERT INTO refs VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)")?;
@@ -418,7 +421,8 @@ impl Index {
                     t.stat.size,
                     t.stat.ino,
                     p.problems.len() as i64,
-                    p.indexed_ns
+                    p.indexed_ns,
+                    p.unindexed as i64
                 ])?;
                 for d in &p.problems {
                     ins_prob.execute(params![t.rel, d.line, d.col, d.severity.as_str(), d.code, d.message])?;
@@ -559,12 +563,10 @@ impl Index {
     }
 
     /// How many instance files could not be read whole (parse errors, `spec/03` 2.3).
-    pub fn files_with_parse_errors(&self, entities: &[String]) -> Result<usize, IndexError> {
+    /// Files and `jsonl` lines that could not be indexed (`spec/03` 2.3): each counts once.
+    pub fn not_indexed(&self, entities: &[String]) -> Result<usize, IndexError> {
         let mut n = 0;
-        let mut st = self.conn.prepare(
-            "SELECT count(DISTINCT p.path) FROM problems p JOIN files f ON f.path=p.path
-             WHERE f.entity=? AND p.code IN ('parse-error', 'duplicate-key')",
-        )?;
+        let mut st = self.conn.prepare("SELECT coalesce(sum(unindexed), 0) FROM files WHERE entity=?")?;
         for e in entities {
             n += st.query_row([e], |r| r.get::<_, i64>(0))? as usize;
         }

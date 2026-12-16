@@ -384,7 +384,7 @@ pub fn search(ctx: &Context, world: &World, args: &SearchArgs) -> Result<SearchR
     let mut not_indexed = 0;
     let mut skipped = 0;
     for t in &targets {
-        not_indexed += t.index.files_with_parse_errors(std::slice::from_ref(&t.decl.name)).map_err(ix_err)?;
+        not_indexed += t.index.not_indexed(std::slice::from_ref(&t.decl.name)).map_err(ix_err)?;
         let rows = candidates(t, &conds, args, regex.as_ref(), allowed.as_ref())?;
         let prefix = t.index.prefix().to_string();
         let decl = t.decl;

@@ -190,7 +190,7 @@ pub fn search(r: &crate::command::search::SearchReport) -> String {
 
 fn notes(s: &mut String, r: &crate::command::search::SearchReport) {
     if r.not_indexed > 0 {
-        let _ = writeln!(s, "→ {} not indexed (parse errors) · run adm check", plural(r.not_indexed, "file", "files"));
+        let _ = writeln!(s, "→ {} not indexed (parse errors) · run adm check", r.not_indexed);
     }
     if r.skipped > 0 {
         let _ = writeln!(s, "→ {} instances skipped (date offset mismatch)", r.skipped);

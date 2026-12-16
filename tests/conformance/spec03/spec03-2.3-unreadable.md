@@ -10,10 +10,11 @@ $ adm check
 ? 1
 → model root [CWD] (found from cwd)
 error adm_instances/J.jsonl:2:20 parse-error the line is not UTF-8
+error adm_instances/J.jsonl:4:15 parse-error JSON: unexpected end of the line
 error adm_instances/Y/b.yaml:2:1 parse-error YAML: while parsing a flow sequence, expected ',' or ']'
 error adm_instances/Y/c.yaml:1:7 parse-error the file is not UTF-8
 error adm_instances/Y/d.yaml:2:1 undeclared-key `zz` is not a field or an Entity of Y
-→ 4 errors, 0 warnings
+→ 5 errors, 0 warnings
 
 $ adm read J/a
 → model root [CWD] (found from cwd)
@@ -38,17 +39,18 @@ $ adm read J/c
 $ adm search J --count
 → model root [CWD] (found from cwd)
 → 2 matches
-→ 1 file not indexed (parse errors) · run adm check
+→ 2 not indexed (parse errors) · run adm check
 
 $ adm export J
 ? 1
-error export-blocked J has 1 format errors, which would be lost in export (first: error adm_instances/J.jsonl:2:20 parse-error the line is not UTF-8) · run adm check
+error export-blocked J has 2 format errors, which would be lost in export (first: error adm_instances/J.jsonl:2:20 parse-error the line is not UTF-8) · run adm check
 
 $ adm import J input/new.jsonl
 ? 1
 → model root [CWD] (found from cwd)
 adm_instances/J.jsonl:2 parse-error the line is not UTF-8
-→ 1 error: nothing imported
+adm_instances/J.jsonl:4 parse-error JSON: unexpected end of the line
+→ 2 errors: nothing imported
 
 $ adm read J/c
 → model root [CWD] (found from cwd)

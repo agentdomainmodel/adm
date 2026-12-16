@@ -8,7 +8,7 @@ and the used upstream ones. Files that failed to parse are reported, not hidden.
 $ adm search --where "status = planning" --sort id
 → model root [CWD] (found from cwd)
 → 2 matches
-→ 1 file not indexed (parse errors) · run adm check
+→ 1 not indexed (parse errors) · run adm check
 Trip/jeju · adm_instances/Trip/jeju.yaml
   status: planning
 Trip/osaka-2026 · adm_instances/Trip/osaka-2026.yaml
@@ -17,7 +17,7 @@ Trip/osaka-2026 · adm_instances/Trip/osaka-2026.yaml
 $ adm search Trip --where "Day.date >= 2026-05-04" --where "Day.plan exists"
 → model root [CWD] (found from cwd)
 → 1 match
-→ 1 file not indexed (parse errors) · run adm check
+→ 1 not indexed (parse errors) · run adm check
 Trip/jeju › Day/day-1 · adm_instances/Trip/jeju.yaml
   Day/day-1 › date: 2026-05-05
   Day/day-1 › plan: 한라산
@@ -25,7 +25,7 @@ Trip/jeju › Day/day-1 · adm_instances/Trip/jeju.yaml
 $ adm search Trip --where "travelers.name = 박둘" --where "travelers.age < 10"
 → model root [CWD] (found from cwd)
 → 1 match
-→ 1 file not indexed (parse errors) · run adm check
+→ 1 not indexed (parse errors) · run adm check
 Trip/osaka-2026 › travelers[1] · adm_instances/Trip/osaka-2026.yaml
   travelers[1] › name: 박둘
   travelers[1] › age: 7
@@ -33,7 +33,7 @@ Trip/osaka-2026 › travelers[1] · adm_instances/Trip/osaka-2026.yaml
 $ adm search Trip --where "payments = card" --where "payments.card.amount >= 10000"
 → model root [CWD] (found from cwd)
 → 1 match
-→ 1 file not indexed (parse errors) · run adm check
+→ 1 not indexed (parse errors) · run adm check
 Trip/osaka-2026 › payments[0] · adm_instances/Trip/osaka-2026.yaml
   payments[0]: card
   payments[0] › card.amount: 50000
@@ -41,7 +41,7 @@ Trip/osaka-2026 › payments[0] · adm_instances/Trip/osaka-2026.yaml
 $ adm search Trip --where "payments != card" --sort id
 → model root [CWD] (found from cwd)
 → 2 matches
-→ 1 file not indexed (parse errors) · run adm check
+→ 1 not indexed (parse errors) · run adm check
 Trip/jeju · adm_instances/Trip/jeju.yaml
   payments: (absent)
 Trip/tokyo-2025 · adm_instances/Trip/tokyo-2025.yaml
@@ -50,7 +50,7 @@ Trip/tokyo-2025 · adm_instances/Trip/tokyo-2025.yaml
 $ adm search Trip --where "tags != 업무" --sort id
 → model root [CWD] (found from cwd)
 → 2 matches
-→ 1 file not indexed (parse errors) · run adm check
+→ 1 not indexed (parse errors) · run adm check
 Trip/jeju · adm_instances/Trip/jeju.yaml
   tags: (absent)
 Trip/osaka-2026 · adm_instances/Trip/osaka-2026.yaml
@@ -60,7 +60,7 @@ Trip/osaka-2026 · adm_instances/Trip/osaka-2026.yaml
 $ adm search Trip --where "status != done" --where "budget absent"
 → model root [CWD] (found from cwd)
 → 1 match
-→ 1 file not indexed (parse errors) · run adm check
+→ 1 not indexed (parse errors) · run adm check
 Trip/jeju · adm_instances/Trip/jeju.yaml
   status: planning
   budget: (absent)
@@ -68,7 +68,7 @@ Trip/jeju · adm_instances/Trip/jeju.yaml
 $ adm search Trip --where "Day.date < 2026-01-01T00:00+09:00"
 → model root [CWD] (found from cwd)
 → 1 match
-→ 1 file not indexed (parse errors) · run adm check
+→ 1 not indexed (parse errors) · run adm check
 → 1 instances skipped (date offset mismatch)
 Trip/tokyo-2025 › Day/day-1 · adm_instances/Trip/tokyo-2025.yaml
   Day/day-1 › date: 2025-11-02T09:00+09:00
@@ -76,7 +76,7 @@ Trip/tokyo-2025 › Day/day-1 · adm_instances/Trip/tokyo-2025.yaml
 $ adm search --spec Upcoming
 → model root [CWD] (found from cwd)
 → 2 matches
-→ 1 file not indexed (parse errors) · run adm check
+→ 1 not indexed (parse errors) · run adm check
 Trip/jeju › Day/day-1 · adm_instances/Trip/jeju.yaml
   Day/day-1 › date: 2026-05-05
 Trip/osaka-2026 › Day/day-1 · adm_instances/Trip/osaka-2026.yaml
@@ -117,7 +117,7 @@ $ adm search --spec Pleasant
 $ adm search --pattern 측 --sort id
 → model root [CWD] (found from cwd)
 → 2 matches
-→ 1 file not indexed (parse errors) · run adm check
+→ 1 not indexed (parse errors) · run adm check
 Note/weather · adm_instances/Note/weather.md
   text: 오사카에서 측정한 날씨 메모. Osaka Weather
 Trip/tokyo-2025 › Day/day-1 · adm_instances/Trip/tokyo-2025.yaml
@@ -126,19 +126,19 @@ Trip/tokyo-2025 › Day/day-1 · adm_instances/Trip/tokyo-2025.yaml
 $ adm search --pattern "osaka weather" --sort id
 → model root [CWD] (found from cwd)
 → 1 match
-→ 1 file not indexed (parse errors) · run adm check
+→ 1 not indexed (parse errors) · run adm check
 Note/weather · adm_instances/Note/weather.md
   text: 오사카에서 측정한 날씨 메모. Osaka Weather
 
 $ adm search --pattern "osaka weather" --case-sensitive
 → model root [CWD] (found from cwd)
 → 0 matches
-→ 1 file not indexed (parse errors) · run adm check
+→ 1 not indexed (parse errors) · run adm check
 
 $ adm search --pattern 김하 --field travelers.name --sort id
 → model root [CWD] (found from cwd)
 → 2 matches
-→ 1 file not indexed (parse errors) · run adm check
+→ 1 not indexed (parse errors) · run adm check
 Trip/osaka-2026 › travelers[0] · adm_instances/Trip/osaka-2026.yaml
   travelers[0] › name: 김하나
 Trip/tokyo-2025 › travelers[0] · adm_instances/Trip/tokyo-2025.yaml
@@ -147,7 +147,7 @@ Trip/tokyo-2025 › travelers[0] · adm_instances/Trip/tokyo-2025.yaml
 $ adm search --pattern "도착|공유" --sort id
 → model root [CWD] (found from cwd)
 → 2 matches
-→ 1 file not indexed (parse errors) · run adm check
+→ 1 not indexed (parse errors) · run adm check
 Trip/osaka-2026 › Day/day-1 · adm_instances/Trip/osaka-2026.yaml
   Day/day-1 › plan: 간사이 공항 도착 후 난바로 이동
 Trip/tokyo-2025 › Day/day-1 · adm_instances/Trip/tokyo-2025.yaml
@@ -156,7 +156,7 @@ Trip/tokyo-2025 › Day/day-1 · adm_instances/Trip/tokyo-2025.yaml
 $ adm search --ref-to Trip/osaka-2026 --sort id
 → model root [CWD] (found from cwd)
 → 3 matches
-→ 1 file not indexed (parse errors) · run adm check
+→ 1 not indexed (parse errors) · run adm check
 → incoming refs from external Entity Mail are not indexed
 Booking/kyoto-ryokan · adm_instances/Booking.jsonl:2
   trip: Trip/osaka-2026
@@ -168,14 +168,14 @@ Note/weather · adm_instances/Note/weather.md
 $ adm search --ref-to home.Contact/kim
 → model root [CWD] (found from cwd)
 → 1 match
-→ 1 file not indexed (parse errors) · run adm check
+→ 1 not indexed (parse errors) · run adm check
 Trip/osaka-2026 · adm_instances/Trip/osaka-2026.yaml
   guide: home.Contact/kim
 
 $ adm search --ref-to home.Place/seoul --sort id
 → model root [CWD] (found from cwd)
 → 2 matches
-→ 1 file not indexed (parse errors) · run adm check
+→ 1 not indexed (parse errors) · run adm check
 home.Contact/kim · home/adm_instances/Contact/kim.yaml
   lives: Place/seoul
 home.Contact/park · home/adm_instances/Contact/park.yaml
@@ -196,7 +196,7 @@ error invalid-argument --values: `travelers` is a group: name one of its sub-fie
 $ adm search --related-to home.Contact/kim --sort id
 → model root [CWD] (found from cwd)
 → 2 matches
-→ 1 file not indexed (parse errors) · run adm check
+→ 1 not indexed (parse errors) · run adm check
 Trip/osaka-2026 · adm_instances/Trip/osaka-2026.yaml
   guide: home.Contact/kim
 home.Place/seoul · home/adm_instances/Place/seoul.yaml
@@ -205,7 +205,7 @@ home.Place/seoul · home/adm_instances/Place/seoul.yaml
 $ adm search --related-to Trip/osaka-2026 --sort id
 → model root [CWD] (found from cwd)
 → 4 matches
-→ 1 file not indexed (parse errors) · run adm check
+→ 1 not indexed (parse errors) · run adm check
 → incoming refs from external Entity Mail are not indexed
 Booking/kyoto-ryokan · adm_instances/Booking.jsonl:2
   trip: Trip/osaka-2026
@@ -219,7 +219,7 @@ home.Contact/kim · home/adm_instances/Contact/kim.yaml
 $ adm search Trip --values tags
 → model root [CWD] (found from cwd)
 → values of tags in 3 matches
-→ 1 file not indexed (parse errors) · run adm check
+→ 1 not indexed (parse errors) · run adm check
 - 가족 · 1
 - 봄 · 1
 - 업무 · 1
@@ -258,7 +258,7 @@ home.Contact/park · home/adm_instances/Contact/park.yaml
 $ adm search --sort id --limit 2
 → model root [CWD] (found from cwd)
 → 9 matches · showing 1-2 · next: --offset 2
-→ 1 file not indexed (parse errors) · run adm check
+→ 1 not indexed (parse errors) · run adm check
 Booking/kyoto-ryokan · adm_instances/Booking.jsonl:2
 Booking/namba-hotel · adm_instances/Booking.jsonl:1
 
