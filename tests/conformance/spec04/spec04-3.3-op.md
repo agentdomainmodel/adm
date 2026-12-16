@@ -180,6 +180,33 @@ argc=3
 [two words]
 [--json]
 
+$ adm op Mail.args --json
+argc=3
+[fixed]
+[two words]
+[--json]
+
+$ adm op Mail.args -h
+argc=3
+[fixed]
+[two words]
+[-h]
+
+$ adm op Mail.args -- -- x
+argc=4
+[fixed]
+[two words]
+[--]
+[x]
+
+$ adm op Mail.args -- -- -- x
+argc=5
+[fixed]
+[two words]
+[--]
+[--]
+[x]
+
 $ adm op Mail.search
 ? 1
 → model root [CWD] (found from cwd)

@@ -1,0 +1,5 @@
+# spec04 3.3: with --json before the target, arguments after it (even --json) still go to the command.
+args = ["op", "--json", "Mail.args", "--", "--json"]
+fs.base = "spec04-3.3-op.in"
+fs.cwd = "spec04-3.3-op.in"
+fs.sandbox = true

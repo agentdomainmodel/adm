@@ -45,6 +45,9 @@ enum Cmd {
         json: bool,
     },
     /// Run a Repository op: `adm op [--json] <Entity>.<op> [--] [args…]`
+    ///
+    /// Everything after `<Entity>.<op>` goes to the command as it is; one `--` right after the target
+    /// only marks the end of adm's own arguments (`spec/04` 3.3).
     Op {
         #[arg(long)]
         json: bool,
@@ -215,8 +218,7 @@ fn run(cmd: &Cmd, ctx: &Context) -> Result<Outcome, CmdError> {
             Ok(outcome(&r, render::model(&r), false))
         }
         Cmd::Op { json, target, args } => {
-            let args: Vec<String> = args.iter().skip_while(|a| a.as_str() == "--").cloned().collect();
-            let r = command::op::run(ctx, target, &args, *json)?;
+            let r = command::op::run(ctx, target, args, *json)?;
             let mut o = outcome(&r, r.stdout.clone(), false);
             o.exit = u8::try_from(r.exit_code).unwrap_or(1);
             o.own_header = true;
@@ -329,8 +331,29 @@ fn json_flag(cmd: &Cmd) -> bool {
     }
 }
 
+/// `adm op` takes its arguments before clap sees them: `[--json] <Entity>.<op> [--] [args…]`, and
+/// nothing after the target is an adm flag (`spec/04` 3.3). `None` when the line is not an `op` call
+/// with a target (help and missing targets go through clap).
+fn parse_op(argv: &[String]) -> Option<Cmd> {
+    let rest = argv.get(1).filter(|a| a.as_str() == "op").map(|_| &argv[2..])?;
+    let (json, rest) = match rest.first().map(String::as_str) {
+        Some("--json") => (true, &rest[1..]),
+        _ => (false, rest),
+    };
+    let target = rest.first().filter(|t| !t.starts_with('-'))?.clone();
+    let mut args = &rest[1..];
+    if args.first().is_some_and(|a| a == "--") {
+        args = &args[1..];
+    }
+    Some(Cmd::Op { json, target, args: args.to_vec() })
+}
+
 fn main() -> ExitCode {
-    let cli = Cli::parse();
+    let argv: Vec<String> = std::env::args().collect();
+    let cli = match parse_op(&argv) {
+        Some(command) => Cli { command },
+        None => Cli::parse(),
+    };
     if let Cmd::Serve = cli.command {
         return ExitCode::from(serve::serve(std::env::var_os("HOME").map(PathBuf::from)));
     }

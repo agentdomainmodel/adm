@@ -1,0 +1,7 @@
+{
+  "root": "[CWD]",
+  "anchor": "cwd",
+  "exit_code": 0,
+  "stdout": "argc=3\n[fixed]\n[two words]\n[--json]\n",
+  "stderr": ""
+}
