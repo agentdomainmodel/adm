@@ -7,6 +7,8 @@
   → yaml · adm_instances/Trip/ · 2 instances
 - `entity LodgingBooking (숙소 예약)` 숙소와 실제로 맺은 약속 하나
   → yaml · adm_instances/LodgingBooking/ · 1 instance
+  → policies: 예산 우선 · 무료 취소 원칙
+  → methods: 예약 취소
 - `entity MailLog (메일 기록)` 보낸 메일 한 통의 기록
   → jsonl · adm_instances/MailLog.jsonl · 2 instances
 - `entity Decision (결정)` 여행 계획에서 내린 결정 하나
@@ -15,8 +17,10 @@
   → yaml · adm_instances/ReplyTask/ · 0 instances
 - `use home.Email` (메일) 사용자의 Gmail 메일 한 통
   → external · from upstream home
+  → policies: 지우기 전 확인
 - `use home.Contact` (연락처) 사용자가 연락하는 사람 하나
   → yaml · home/adm_instances/Contact/ · 3 instances · from upstream home
+  → policies: 지우기 전 확인
 - `service plan-route (동선 짜기) skill .adm/skills/plan-route`
   → SKILL.md: 여행의 일차별 동선을 짠다.
 - `use home.backup` (백업)

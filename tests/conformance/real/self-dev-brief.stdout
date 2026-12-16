@@ -5,16 +5,24 @@ agent-home 시스템 안에 존재하며, 직접 agent-home의 기획·개발을
 ## Map
 - `entity Codebase (코드 저장소)` self-dev가 개발하는 제품의 코드와 공식 문서 사본을 담은 실행·검증 대상 저장소
   → external
+  → policies: 계약 문서와 코드의 동시 정합 · 코어 런타임 비의존 · 프로바이더 특이점은 프로바이더 모듈에 · 구현 세부는 코드에 둔다 · 연동 파일 변경 시 전체 sync · 실행 지침의 응축과 시야 예산 · 커밋은 로컬까지, push는 요청 시
+  → methods: 타입검사와 테스트 실행
 - `entity DocSet (문서 세트)` 한 흐름으로 함께 읽히는 agent-home 공식 문서 묶음. 원본과 판을 self-dev가 보관하고 코드베이스 docs/에는 사본으로 반영한다
   → yaml · adm_instances/DocSet/ · 2 instances
+  → policies: 계약 문서와 코드의 동시 정합 · 원본은 self-dev, 코드베이스는 사본 · 세션을 넘길 수 있는 수정은 초안에서 · 사본 반영은 기본 체크아웃에서 · 흐름 문서는 전체를 알고 고친다 · 다른 세트에 미치는 영향
+  → methods: 문서 세트 개정 · 사본 반영
 - `entity FrictionCase (마찰 사례)` agent-home 안에서 일하다 드러난, agent-home을 고칠 근거가 되는 구조적 어긋남 기록
   → markdown · adm_instances/FrictionCase/ · 10 instances
+  → policies: 마찰의 사례화
 - `entity Observation (관측)` 외부 시스템이 한 주제를 어떻게 다루는지 확인한 사실 하나
   → jsonl · adm_instances/Observation.jsonl · 67 instances
+  → policies: 주제어 재사용
 - `entity Provider (외부 프로바이더)` agent-home이 에이전트 세션을 올리는 외부 에이전트 런타임
   → yaml · adm_instances/Provider/ · 3 instances
 - `entity ReferenceSystem (참고 시스템)` agent-home이 설계를 견주려고 조사 대상으로 등록한 외부 에이전트 시스템
   → yaml · adm_instances/ReferenceSystem/ · 7 instances
+  → policies: 최신 코드 조사 · 필요한 만큼의 이력
+  → methods: 최신으로 올리기
 - `entity Survey (조사)` 질문 하나와 여러 관측을 견줘 얻은 종합적인 답
   → yaml · adm_instances/Survey/ · 4 instances
 - `service observe (관측) skill .adm/skills/observe`

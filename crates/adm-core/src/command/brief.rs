@@ -46,6 +46,13 @@ impl MapNote {
     }
 }
 
+/// A named element shown by its title.
+#[derive(Debug, Clone, Serialize, JsonSchema)]
+pub struct Titled {
+    pub name: String,
+    pub title: String,
+}
+
 #[derive(Debug, Clone, Serialize, JsonSchema)]
 pub struct MapItem {
     pub kind: MapKind,
@@ -71,6 +78,13 @@ pub struct MapItem {
     /// `SKILL.md` description of a Service.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub skill: Option<String>,
+    /// Policies that apply to an Entity (shared ones it uses, then its own), by title: signposts
+    /// that `adm model` unfolds in full (`spec/04` 1.2).
+    #[serde(skip_serializing_if = "Vec::is_empty", default)]
+    pub policies: Vec<Titled>,
+    /// Methods of an Entity, by title.
+    #[serde(skip_serializing_if = "Vec::is_empty", default)]
+    pub methods: Vec<Titled>,
     /// Why something could not be shown.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub note: Option<MapNote>,
@@ -206,6 +220,8 @@ pub fn run(ctx: &Context) -> Result<BriefReport, CmdError> {
                     },
                     upstream: None,
                     skill: None,
+                    policies: titles(e.applied_policies.iter().chain(&e.policies)),
+                    methods: method_titles(e.methods.iter()),
                     note: None,
                 });
             }
@@ -222,6 +238,8 @@ pub fn run(ctx: &Context) -> Result<BriefReport, CmdError> {
                 count: None,
                 upstream: None,
                 skill: s.skill.description.clone(),
+                policies: vec![],
+                methods: vec![],
                 note: None,
             }),
             ir::Element::Use(u) => r.map.push(use_item(&model, world.as_ref(), u)),
@@ -270,6 +288,8 @@ fn use_item(model: &Model, world: Option<&World>, u: &ir::UseElement) -> MapItem
         count: None,
         upstream: Some(u.alias.clone()),
         skill: None,
+        policies: vec![],
+        methods: vec![],
         note: None,
     };
     let up = match model.upstream(&u.alias).map(|s| &s.model) {
@@ -281,6 +301,9 @@ fn use_item(model: &Model, world: Option<&World>, u: &ir::UseElement) -> MapItem
         None => return item,
     };
     if let Some(e) = up.entity(&u.name) {
+        // The upstream's own, then what this model adds in its `use` block (`spec/01` 6).
+        item.policies = titles(e.applied_policies.iter().chain(&e.policies).chain(&u.applied_policies).chain(&u.policies));
+        item.methods = method_titles(e.methods.iter().chain(&u.methods));
         item.medium = e.repository.as_ref().map(|x| x.medium.clone());
         if item.medium.as_deref().is_some_and(|m| m != "external") {
             item.place = place_text(e).map(|p| format!("{}/{p}", u_location(model, &u.alias)));
@@ -298,6 +321,14 @@ fn use_item(model: &Model, world: Option<&World>, u: &ir::UseElement) -> MapItem
         item.skill = s.skill.description.clone();
     }
     item
+}
+
+fn titles<'a>(policies: impl Iterator<Item = &'a ir::Policy>) -> Vec<Titled> {
+    policies.map(|p| Titled { name: p.name.clone(), title: p.title.clone() }).collect()
+}
+
+fn method_titles<'a>(methods: impl Iterator<Item = &'a ir::Method>) -> Vec<Titled> {
+    methods.map(|m| Titled { name: m.name.clone(), title: m.title.clone() }).collect()
 }
 
 fn u_location(model: &Model, alias: &str) -> String {

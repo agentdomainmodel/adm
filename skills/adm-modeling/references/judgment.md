@@ -162,6 +162,8 @@ Every `policy` requires three distinct fields—do not repeat the same text acro
 - **`rule`**: Concrete criterion—what to do, when, and how.
 - **`rationale`**: Why this rule exists, so the agent can judge unstated edge cases.
 
+The `(title)` of a Policy on an Entity is all the brief shows of it, as a signpost under that Entity on the map. Phrase it as the gist of the rule (`병합 직후 전역 반영`), not a bare topic (`배포`), so a task that touches the rule catches the eye.
+
 **Keep Model Policies sparse**: Policies inside `model { … }` are injected in full into **every session brief** (and into downstream models that register this model as `upstream`). If a policy only applies to one Entity or a subset of Entities, put it inside that Entity or as a top-level shared Policy attached via `use`.
 
 ### `Specification` `where` Block

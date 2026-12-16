@@ -15,16 +15,16 @@ You are working inside a domain model managed by `adm`. The model defines the cl
 
 At session start, you receive (or can run `adm brief` to get) the **Brief**—the entry-level map of this model.
 
-- **`## Map`** is your **closed-world reality**: every top-level root Entity, Service, and `use`-imported upstream element, in declaration order.
+- **`## Map`** is your **closed-world reality**: every top-level root Entity, Service, and `use`-imported upstream element, in declaration order. Under an Entity, `→ policies:` and `→ methods:` name the rules and activities that come with it—signposts only; their full text is in `adm model`.
 - **`## Model Policies`** are rules that apply across the entire model at all times.
 - **`## Upstream`** lists external models registered by alias. Upstream elements are **latent** by default (not part of your map unless imported with `use`), except each upstream's **Model Policies**, which apply here automatically.
 - **Declaration vs computed lines**: Code blocks and inline declarations in `adm` output are verbatim `.adm` source. Lines starting with `→` are computed by `adm` (resolved paths, counts, guidance, origins).
 - **Root anchor**: `adm` resolves your model from `ADM_ROOT`, or searches upward from `cwd`. If an output starts with `→ model root <path> (found from cwd)`, verify you are still addressing the intended model.
-- **Progressive depth**: The brief shows depth 0 only (no fields, child Entities, or methods). Drill down on demand with `adm model` and `adm read`. If the brief reports declaration errors, fix them before relying on instance data.
+- **Progressive depth**: The brief shows depth 0 only (no fields or child Entities, and rules and activities by title alone). Drill down on demand with `adm model` and `adm read`. If the brief reports declaration errors, fix them before relying on instance data.
 
 ## Reading Declarations (`adm model`)
 
-Before creating, editing, or making judgment calls about an Entity, call `adm model <Entity>` (or `adm model <alias>.<Entity>` for an upstream Entity) unless you already read its current declaration in this session.
+The first time in a session that you deal with an Entity, call `adm model <Entity>` (or `adm model <alias>.<Entity>` for an upstream Entity) before acting. Dealing with it means creating or editing its instances, making judgment calls about it, **or working on the real thing an instance stands for**—a code repository, a server, an account, an external system. Its Policies and activities govern that work too, and nothing else brings them into view: opening the instance file alone does not show them. Once you have read the current declaration in this session, you need not read it again.
 
 - Code blocks under `## Declaration` and `## Applied Policies` are verbatim `.adm` source—the header gives the exact `<file>:<lines>` if you need to edit the declaration.
 - `## References`, `## Methods`, `## Repository`, and `## Instance Template` are computed by `adm`.

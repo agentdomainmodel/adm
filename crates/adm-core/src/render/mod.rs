@@ -304,6 +304,12 @@ pub fn brief(r: &crate::command::brief::BriefReport) -> String {
         if !parts.is_empty() {
             let _ = writeln!(s, "  → {}", parts.join(" · "));
         }
+        for (label, list) in [("policies", &m.policies), ("methods", &m.methods)] {
+            if !list.is_empty() {
+                let titles: Vec<&str> = list.iter().map(|t| t.title.as_str()).collect();
+                let _ = writeln!(s, "  → {label}: {}", titles.join(" · "));
+            }
+        }
     }
     if !r.policies.is_empty() {
         let _ = writeln!(s, "\n## Model Policies");

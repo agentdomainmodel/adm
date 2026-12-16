@@ -37,7 +37,23 @@
       "medium": "yaml",
       "place": "adm_instances/LodgingBooking/",
       "path": "[CWD]/adm_instances/LodgingBooking",
-      "count": 1
+      "count": 1,
+      "policies": [
+        {
+          "name": "BudgetFirst",
+          "title": "예산 우선"
+        },
+        {
+          "name": "FreeCancelOnly",
+          "title": "무료 취소 원칙"
+        }
+      ],
+      "methods": [
+        {
+          "name": "cancel",
+          "title": "예약 취소"
+        }
+      ]
     },
     {
       "kind": "entity",
@@ -99,7 +115,13 @@
       "title": "메일",
       "summary": "사용자의 Gmail 메일 한 통",
       "medium": "external",
-      "upstream": "home"
+      "upstream": "home",
+      "policies": [
+        {
+          "name": "AskBeforeDelete",
+          "title": "지우기 전 확인"
+        }
+      ]
     },
     {
       "kind": "use_entity",
@@ -116,7 +138,13 @@
       "place": "home/adm_instances/Contact/",
       "path": "[CWD]/home/adm_instances/Contact",
       "count": 3,
-      "upstream": "home"
+      "upstream": "home",
+      "policies": [
+        {
+          "name": "AskBeforeDelete",
+          "title": "지우기 전 확인"
+        }
+      ]
     },
     {
       "kind": "service",
