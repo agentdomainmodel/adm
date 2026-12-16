@@ -1,0 +1,35 @@
+model paths (경로) {
+  summary .adm/ 침범은 경로 조각 단위로 대소문자를 무시해 판정한다.
+}
+
+entity A (가) {
+  summary 가 하나
+  identity 가 하나
+  repository yaml {
+    path .Adm/a
+  }
+}
+
+entity B (나) {
+  summary 나 하나
+  identity 나 하나
+  repository yaml {
+    path .admin/b
+  }
+}
+
+entity C (다) {
+  summary 다 하나
+  identity 다 하나
+  repository yaml {
+    path .admin/b/c
+  }
+}
+
+entity D (라) {
+  summary 라 하나
+  identity 라 하나
+  repository jsonl {
+    path .ADM/d.jsonl
+  }
+}

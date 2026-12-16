@@ -1,0 +1,17 @@
+model hidden (숨김) {
+  summary 닫힌 자리 안의 숨김 파일과 링크는 오류다.
+}
+
+entity Note (메모) {
+  summary 메모 하나
+  identity 메모 하나
+  repository yaml
+  t (글) text
+}
+
+entity Log (기록) {
+  summary 기록 하나
+  identity 기록 하나
+  repository jsonl
+  t (글) text
+}

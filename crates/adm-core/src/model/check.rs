@@ -379,7 +379,7 @@ impl<'a> Ck<'a> {
 
     fn place_path(&self, medium: ast::Medium, p: &str) -> Result<(), String> {
         let n = layout::normalize_rel(p)?;
-        if n == ".adm" || n.starts_with(".adm/") {
+        if in_adm(&n) {
             return Err("an instance place cannot be inside .adm/".into());
         }
         if medium == ast::Medium::Jsonl && !n.ends_with(".jsonl") {
@@ -394,7 +394,7 @@ impl<'a> Ck<'a> {
         for e in self.m.root_entities() {
             let Some(r) = &e.repository else { continue };
             let Some(place) = &r.resolved_path else { continue };
-            if layout::normalize_rel(place).is_err() || place.starts_with(".adm") {
+            if layout::normalize_rel(place).is_err() || in_adm(place) {
                 continue;
             }
             let line = r.span.start_line;
@@ -743,4 +743,10 @@ fn strong_components(graph: &BTreeMap<String, Vec<(String, Pos)>>) -> Vec<Vec<St
     }
     out.sort();
     out
+}
+
+/// Whether a model-relative path lies in `.adm/`: its first segment, ignoring case (`.Adm/x` is,
+/// `.admin/x` is not; `spec/02` 1.2, `D118`).
+fn in_adm(rel: &str) -> bool {
+    rel.split('/').next().is_some_and(|first| first.eq_ignore_ascii_case(".adm"))
 }

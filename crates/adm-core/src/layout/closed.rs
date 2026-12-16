@@ -13,6 +13,9 @@ pub fn is_meta(name: &str) -> bool {
 struct Entry {
     name: String,
     dir: bool,
+    /// Why the entry can never be part of a closed place, whatever the place: a hidden name, a symbolic
+    /// link (adm does not follow them), a name that is not UTF-8 (`spec/02` 1.3, `D118`).
+    refused: Option<&'static str>,
 }
 
 fn list(m: &Model, rel: &str) -> Option<Vec<Entry>> {
@@ -20,9 +23,24 @@ fn list(m: &Model, rel: &str) -> Option<Vec<Entry>> {
     let mut out: Vec<Entry> = rd
         .flatten()
         .filter_map(|d| {
-            let name = d.file_name().to_str()?.to_string();
-            let dir = d.path().is_dir();
-            (!is_meta(&name)).then_some(Entry { name, dir })
+            let raw = d.file_name();
+            let name = raw.to_string_lossy().into_owned();
+            if is_meta(&name) {
+                return None;
+            }
+            let ft = d.file_type().ok();
+            let link = ft.is_some_and(|t| t.is_symlink());
+            let dir = ft.is_some_and(|t| t.is_dir());
+            let refused = if link {
+                Some("a symbolic link: adm does not follow links in closed places")
+            } else if raw.to_str().is_none() {
+                Some("a name that is not UTF-8")
+            } else if name.starts_with('.') {
+                Some("a hidden name (only OS and git meta files are ignored)")
+            } else {
+                None
+            };
+            Some(Entry { name, dir, refused })
         })
         .collect();
     out.sort_by(|a, b| a.name.cmp(&b.name));
@@ -50,8 +68,16 @@ pub fn check(m: &Model, jsonl_ids: &dyn Fn(&str) -> BTreeSet<String>) -> Vec<Dia
             }
         }
     }
+    let refuse = |rel: &str, en: &Entry, out: &mut Vec<Diagnostic>| -> bool {
+        let Some(why) = en.refused else { return false };
+        out.push(undeclared(rel, format!("`{}` is {why}", en.name)));
+        true
+    };
     if let Some(entries) = list(m, "adm_instances") {
         for en in entries {
+            if refuse(&format!("adm_instances/{}", en.name), &en, &mut out) {
+                continue;
+            }
             let ok = if en.dir { allowed_dirs.contains(&en.name) } else { allowed_files.contains(&en.name) };
             if !ok {
                 let what = if en.dir { "folder" } else { "file" };
@@ -71,11 +97,14 @@ pub fn check(m: &Model, jsonl_ids: &dyn Fn(&str) -> BTreeSet<String>) -> Vec<Dia
                 let Some(entries) = list(m, place) else { continue };
                 let bodies: BTreeSet<String> = entries
                     .iter()
-                    .filter(|en| !en.dir)
+                    .filter(|en| !en.dir && en.refused.is_none())
                     .filter_map(|en| en.name.strip_suffix(&format!(".{ext}")).map(str::to_string))
                     .collect();
                 for en in &entries {
                     let rel = format!("{place}/{}", en.name);
+                    if refuse(&rel, en, &mut out) {
+                        continue;
+                    }
                     if en.dir {
                         if !is_instance_name(&en.name) {
                             out.push(undeclared(&rel, format!("`{}/` is not an attachment folder `<id>/` of {}", en.name, e.name)));
@@ -100,6 +129,9 @@ pub fn check(m: &Model, jsonl_ids: &dyn Fn(&str) -> BTreeSet<String>) -> Vec<Dia
                 let ids = jsonl_ids(&e.name);
                 for en in &entries {
                     let rel = format!("{base}/{}", en.name);
+                    if refuse(&rel, en, &mut out) {
+                        continue;
+                    }
                     if !en.dir || !is_instance_name(&en.name) {
                         out.push(undeclared(&rel, format!("{base}/ holds only `<id>/` attachment folders of {}", e.name)));
                     } else if !ids.contains(&en.name) {
