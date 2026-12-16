@@ -19,12 +19,27 @@ use std::path::Path;
 pub const FORMAT_VERSION: &str = "3";
 
 #[derive(Debug, thiserror::Error)]
-#[error("index: {0}")]
-pub struct IndexError(String);
+#[error("index: {message}")]
+pub struct IndexError {
+    message: String,
+    code: Option<rusqlite::ErrorCode>,
+}
 
 impl From<rusqlite::Error> for IndexError {
     fn from(e: rusqlite::Error) -> Self {
-        IndexError(e.to_string())
+        IndexError { code: e.sqlite_error_code(), message: e.to_string() }
+    }
+}
+
+impl IndexError {
+    /// The file is not an SQLite database or is damaged: remove it and build it again (`spec/03` 0).
+    fn is_broken(&self) -> bool {
+        matches!(self.code, Some(rusqlite::ErrorCode::NotADatabase | rusqlite::ErrorCode::DatabaseCorrupt))
+    }
+
+    /// The index cannot be written here (a read-only upstream): an in-memory index serves (`spec/03` 3).
+    fn is_unwritable(&self) -> bool {
+        matches!(self.code, Some(rusqlite::ErrorCode::ReadOnly | rusqlite::ErrorCode::CannotOpen | rusqlite::ErrorCode::PermissionDenied))
     }
 }
 
@@ -228,34 +243,57 @@ fn ensure_gitignore(root: &Path) {
 }
 
 impl Index {
-    /// Open (or create) the model's index and bring it up to date. A read-only model root gets an
-    /// in-memory index built from its files (`spec/03` 3).
+    /// Open (or create) the model's index and bring it up to date. A broken `index.db` is removed and built
+    /// again; a model root where the index cannot be written gets an in-memory index (`spec/03` 0·3, `D117`).
     pub fn open(m: &Model) -> Result<Index, IndexError> {
         let path = m.root.join(".adm/index.db");
-        let conn = match Connection::open(&path) {
-            Ok(c) if c.execute_batch("PRAGMA journal_mode=WAL;").is_ok() => {
-                ensure_gitignore(&m.root);
-                c
+        let mut rebuilt = false;
+        loop {
+            let attempt = Connection::open(&path).map_err(IndexError::from).and_then(|c| Self::start(c, m, true));
+            match attempt {
+                Ok(ix) => return Ok(ix),
+                Err(e) if e.is_broken() && !rebuilt => {
+                    for f in ["index.db", "index.db-wal", "index.db-shm"] {
+                        let _ = std::fs::remove_file(m.root.join(".adm").join(f));
+                    }
+                    rebuilt = true;
+                }
+                Err(e) if e.is_unwritable() => return Self::start(Connection::open_in_memory()?, m, false),
+                Err(e) => return Err(e),
             }
-            _ => Connection::open_in_memory()?,
-        };
+        }
+    }
+
+    fn start(conn: Connection, m: &Model, on_disk: bool) -> Result<Index, IndexError> {
+        if on_disk {
+            conn.execute_batch("PRAGMA journal_mode=WAL;")?;
+            ensure_gitignore(&m.root);
+        }
         conn.busy_timeout(std::time::Duration::from_secs(10))?;
         conn.execute_batch("PRAGMA synchronous=NORMAL; PRAGMA temp_store=MEMORY;")?;
         // Schema set-up and format changes happen under the write lock: other callers may be here too.
         {
             conn.execute_batch("BEGIN IMMEDIATE")?;
             let tx = &conn;
-            tx.execute_batch("CREATE TABLE IF NOT EXISTS meta(key TEXT PRIMARY KEY, value TEXT NOT NULL);")?;
-            let format: Option<String> = tx.query_row("SELECT value FROM meta WHERE key='format_version'", [], |r| r.get(0)).optional()?;
-            if format.as_deref() != Some(FORMAT_VERSION) {
-                // Another format: drop everything; the tables are rebuilt from the files (`spec/03` 0).
-                tx.execute_batch(
-                    "DROP TABLE IF EXISTS files; DROP TABLE IF EXISTS instances; DROP TABLE IF EXISTS field_values;
-                     DROP TABLE IF EXISTS refs; DROP TABLE IF EXISTS problems; DROP TABLE IF EXISTS fts; DELETE FROM meta;",
-                )?;
+            let set_up = (|| -> Result<(), IndexError> {
+                tx.execute_batch("CREATE TABLE IF NOT EXISTS meta(key TEXT PRIMARY KEY, value TEXT NOT NULL);")?;
+                let format: Option<String> =
+                    tx.query_row("SELECT value FROM meta WHERE key='format_version'", [], |r| r.get(0)).optional()?;
+                if format.as_deref() != Some(FORMAT_VERSION) {
+                    // Another format: drop everything; the tables are rebuilt from the files (`spec/03` 0).
+                    tx.execute_batch(
+                        "DROP TABLE IF EXISTS files; DROP TABLE IF EXISTS instances; DROP TABLE IF EXISTS field_values;
+                         DROP TABLE IF EXISTS refs; DROP TABLE IF EXISTS problems; DROP TABLE IF EXISTS fts; DELETE FROM meta;",
+                    )?;
+                }
+                tx.execute_batch(SCHEMA)?;
+                tx.execute_batch(INDEXES)?;
+                Ok(())
+            })();
+            if let Err(e) = set_up {
+                let _ = tx.execute_batch("ROLLBACK");
+                return Err(e);
             }
-            tx.execute_batch(SCHEMA)?;
-            tx.execute_batch(INDEXES)?;
             tx.execute_batch("COMMIT")?;
         }
         let mut ix = Index { conn, prefix: m.prefix.clone(), reparsed: 0 };

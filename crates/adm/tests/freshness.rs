@@ -103,3 +103,30 @@ fn concurrent_callers_do_not_duplicate_rows() {
     assert_eq!(r.values.expect("values").iter().map(|v| v.count).sum::<usize>(), 200, "each value once");
     let _ = std::fs::remove_dir_all(p);
 }
+
+/// A broken `index.db` is removed and built again, not replaced by an in-memory index on every call
+/// (`spec/03` 0, `D117`).
+#[test]
+fn a_broken_index_is_rebuilt_on_disk() {
+    let p = root("broken");
+    write(&p, ".adm/model.adm", MODEL);
+    for i in 0..300 {
+        write(&p, &format!("adm_instances/Note/n-{i}.yaml"), &format!("text: 메모 {i} 관측\n"));
+    }
+    let ctx = Context::new(p.clone(), Anchor::Explicit, None);
+    let model = || adm_core::model::Model::load(&p, &Default::default()).expect("model");
+    assert_eq!(find(&ctx, "메모 7 ").len(), 1);
+    let db = p.join(".adm/index.db");
+    // Garbage bytes, then a file cut to a third: each time the next call rebuilds the file once.
+    let full = std::fs::read(&db).expect("db");
+    for broken in [b"not a database at all, just bytes".repeat(200), full[..full.len() / 3].to_vec()] {
+        let _ = std::fs::remove_file(p.join(".adm/index.db-wal"));
+        let _ = std::fs::remove_file(p.join(".adm/index.db-shm"));
+        std::fs::write(&db, &broken).expect("break");
+        assert_eq!(find(&ctx, "메모 7 ").len(), 1);
+        let again = adm_core::index::Index::open(&model()).expect("open");
+        assert_eq!(again.reparsed, 0, "the rebuilt index is on disk and fresh");
+        assert!(std::fs::read(&db).expect("db").starts_with(b"SQLite format 3\0"));
+    }
+    let _ = std::fs::remove_dir_all(p);
+}
