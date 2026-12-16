@@ -559,7 +559,7 @@ pub fn literals(pattern: &str, case_insensitive: bool) -> Option<Vec<String>> {
     let seq = ex.extract(&hir);
     let mut out: Vec<String> = Vec::new();
     for lit in seq.literals()? {
-        let s = std::str::from_utf8(lit.as_bytes()).ok()?.to_lowercase();
+        let s = crate::index::fold(std::str::from_utf8(lit.as_bytes()).ok()?);
         crate::index::fts_query(&s)?;
         if !out.contains(&s) {
             out.push(s);

@@ -16,7 +16,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
 
 /// Bump when the tables or what goes in them change: every index rebuilds itself.
-pub const FORMAT_VERSION: &str = "5";
+pub const FORMAT_VERSION: &str = "6";
 
 #[derive(Debug, thiserror::Error)]
 #[error("index: {message}")]
@@ -79,7 +79,13 @@ DROP INDEX IF EXISTS field_values_num; DROP INDEX IF EXISTS refs_to; DROP INDEX 
 DROP INDEX IF EXISTS refs_path; DROP INDEX IF EXISTS problems_path;
 ";
 
-/// Overlapping two-character pieces of each letter-or-digit word, lowercased, each once (spike S3).
+/// Lowercase letter by letter, without the context rules of whole strings (a word-final `Σ` stays `σ`), and
+/// `ς` as `σ`: the folding case-insensitive matching uses, so narrowing never drops a match (`spec/04` 2.4).
+pub fn fold(s: &str) -> String {
+    s.chars().flat_map(char::to_lowercase).map(|c| if c == 'ς' { 'σ' } else { c }).collect()
+}
+
+/// Overlapping two-character pieces of each letter-or-digit word, folded, each once (spike S3).
 /// The index only narrows candidates, so presence is enough.
 pub fn bigrams(s: &str) -> Vec<String> {
     let mut seen = std::collections::HashSet::new();
@@ -88,7 +94,7 @@ pub fn bigrams(s: &str) -> Vec<String> {
 
 fn bigrams_all(s: &str) -> Vec<String> {
     let mut out = Vec::new();
-    for word in s.to_lowercase().split(|c: char| !c.is_alphanumeric()) {
+    for word in fold(s).split(|c: char| !c.is_alphanumeric()) {
         let cs: Vec<char> = word.chars().collect();
         if cs.len() == 1 {
             out.push(cs[0].to_string());
@@ -103,7 +109,7 @@ fn bigrams_all(s: &str) -> Vec<String> {
 /// An FTS query for a literal: every two-character piece of its words; `None` when there is none.
 pub fn fts_query(literal: &str) -> Option<String> {
     let mut toks = BTreeSet::new();
-    for word in literal.to_lowercase().split(|c: char| !c.is_alphanumeric()) {
+    for word in fold(literal).split(|c: char| !c.is_alphanumeric()) {
         let cs: Vec<char> = word.chars().collect();
         for w in cs.windows(2) {
             toks.insert(format!("\"{}\"", w.iter().collect::<String>()));
