@@ -162,3 +162,39 @@ fn an_oversized_body_is_a_frame_error_and_ends_the_session() {
     let (answers, _) = serve_raw(format!("Content-Length: {over}\r\n\r\n").as_bytes());
     assert_eq!(answers[0]["error"]["code"], -32700);
 }
+
+#[test]
+fn request_and_argument_errors_have_their_codes() {
+    // spec/05 1.1, D121: request shape errors -32600, wrong argument types and core invalid-argument -32602;
+    // a wrongly typed argument is never replaced by a default.
+    let s = std::env::temp_dir().join(format!("adm-serve-args-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&s);
+    let root = model(&s, "one", "첫째");
+    let r = root.to_string_lossy().into_owned();
+    let mut input = String::new();
+    input.push_str(&frame(r#"[{"jsonrpc":"2.0","id":1,"method":"brief","params":{}}]"#));
+    input.push_str(&frame(r#"{"jsonrpc":"2.0","id":2}"#));
+    input.push_str(&frame(r#"{"jsonrpc":"2.0","id":3,"method":5}"#));
+    let call = |id: u32, method: &str, params: Value| json!({"jsonrpc":"2.0","id":id,"method":method,"params":params}).to_string();
+    input.push_str(&frame(&call(4, "search", json!({"root": r, "limit": -5}))));
+    input.push_str(&frame(&call(5, "search", json!({"root": r, "count": "yes"}))));
+    input.push_str(&frame(&call(6, "read", json!({"root": r, "address": "Note/a", "depth": 4294967296u64}))));
+    input.push_str(&frame(&call(7, "search", json!({"root": r, "where": ["nope = 1"]}))));
+    input.push_str(&frame(&call(8, "search", json!({"root": r, "entities": 5}))));
+    input.push_str(&frame(&call(9, "read", json!({"root": r, "address": "Note/a"}))));
+    let (answers, ok) = serve_raw(input.as_bytes());
+    assert!(ok);
+    let code = |i: usize| answers.get(i).map(|a| a["error"]["code"].clone()).unwrap_or(Value::Null);
+    assert_eq!(answers.len(), 9, "{answers:#?}");
+    assert_eq!((code(0), answers[0]["id"].clone()), (json!(-32600), Value::Null), "batch");
+    assert_eq!(code(1), json!(-32600), "no method");
+    assert_eq!(code(2), json!(-32600), "method not a string");
+    assert_eq!(code(3), json!(-32602), "limit -5");
+    assert_eq!(code(4), json!(-32602), "count \"yes\"");
+    assert_eq!(code(5), json!(-32602), "depth out of range");
+    assert_eq!(code(6), json!(-32602), "core invalid-argument");
+    assert_eq!(answers[6]["error"]["data"]["code"], "invalid-argument");
+    assert_eq!(code(7), json!(-32602), "entities not strings");
+    assert_eq!(answers[8]["result"]["data"]["text"], "첫째");
+    let _ = std::fs::remove_dir_all(s);
+}

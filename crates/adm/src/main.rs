@@ -348,11 +348,44 @@ fn parse_op(argv: &[String]) -> Option<Cmd> {
     Some(Cmd::Op { json, target, args: args.to_vec() })
 }
 
+/// An argument the command line cannot take. With `--json` it is an `invalid-argument` error document,
+/// like every other error (`spec/04` 0.3, `D121`); otherwise clap's own message and usage.
+fn argument_error(e: clap::Error, argv: &[String]) -> ExitCode {
+    use clap::error::ErrorKind;
+    let json = argv.iter().skip(1).take_while(|a| a.as_str() != "--").any(|a| a == "--json");
+    if !json || matches!(e.kind(), ErrorKind::DisplayHelp | ErrorKind::DisplayVersion | ErrorKind::DisplayHelpOnMissingArgumentOrSubcommand)
+    {
+        e.exit();
+    }
+    let text = e.render().to_string();
+    let message = text
+        .split("\n\n")
+        .next()
+        .unwrap_or_default()
+        .trim_start_matches("error: ")
+        .lines()
+        .map(str::trim)
+        .filter(|l| !l.is_empty())
+        .collect::<Vec<_>>()
+        .join(" ");
+    let (root, anchor) = match find_root() {
+        Ok((r, a)) => (Some(r.to_string_lossy().into_owned()), Some(a)),
+        Err(_) => (None, None),
+    };
+    let report = ErrorReport { root, anchor, error: CmdError::cannot_run("invalid-argument", message) };
+    let mut stdout = std::io::stdout().lock();
+    let _ = writeln!(stdout, "{}", serde_json::to_string_pretty(&report).unwrap_or_default());
+    ExitCode::from(2)
+}
+
 fn main() -> ExitCode {
     let argv: Vec<String> = std::env::args().collect();
     let cli = match parse_op(&argv) {
         Some(command) => Cli { command },
-        None => Cli::parse(),
+        None => match Cli::try_parse_from(&argv) {
+            Ok(cli) => cli,
+            Err(e) => return argument_error(e, &argv),
+        },
     };
     if let Cmd::Serve = cli.command {
         return ExitCode::from(serve::serve(std::env::var_os("HOME").map(PathBuf::from)));

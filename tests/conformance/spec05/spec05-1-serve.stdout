@@ -8,6 +8,6 @@ Content-Length: [..]
 
 {"jsonrpc":"2.0","id":4,"error":{"code":-32601,"message":"method not found: watch is not available in this version"}}Content-Length: [..]
 
-{"jsonrpc":"2.0","id":5,"error":{"code":-32602,"message":"every method takes `root`: the model root","data":{"code":"invalid-params","message":"every method takes `root`: the model root"}}}Content-Length: [..]
+{"jsonrpc":"2.0","id":5,"error":{"code":-32602,"message":"every method takes `root`: the model root","data":{"code":"invalid-argument","message":"every method takes `root`: the model root"}}}Content-Length: [..]
 
 {"jsonrpc":"2.0","id":6,"result":null}
