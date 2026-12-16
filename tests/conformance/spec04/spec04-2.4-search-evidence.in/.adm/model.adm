@@ -1,0 +1,18 @@
+model trips (여행) {
+  summary 검색 근거를 시험한다.
+}
+
+entity Trip (여행) {
+  summary 여행 하나
+  identity 여행 하나
+  repository yaml
+  name (이름) text
+  travelers (여행자) group many {
+    name (이름) text
+  }
+  entity Day (일차) {
+    summary 하루
+    identity 하루
+    plan (계획) text
+  }
+}

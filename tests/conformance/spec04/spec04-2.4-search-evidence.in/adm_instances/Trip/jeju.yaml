@@ -1,0 +1,9 @@
+name: 제주
+travelers:
+  - name: 김하나
+  - name: 박둘
+Day:
+  day-1:
+    plan: 한라산
+  day-10:
+    plan: 한라산 둘레길

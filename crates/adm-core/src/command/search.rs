@@ -360,7 +360,7 @@ pub fn search(ctx: &Context, world: &World, args: &SearchArgs) -> Result<SearchR
                     if !j.matched {
                         return (None, j.incomparable, vec![]);
                     }
-                    inside = j.witness.clone();
+                    inside = j.witness.first().cloned().unwrap_or_default();
                     evidence.extend(where_evidence(&ent, &conds, &j.witness));
                 }
                 let mut relevance = 0;
@@ -522,7 +522,7 @@ pub fn literals(pattern: &str, case_insensitive: bool) -> Option<Vec<String>> {
 }
 
 /// Values of the condition fields, at the matched element when there is one.
-fn where_evidence(ent: &CEnt, conds: &[Cond], witness: &str) -> Vec<Evidence> {
+fn where_evidence(ent: &CEnt, conds: &[Cond], witness: &[String]) -> Vec<Evidence> {
     let mut out: Vec<Evidence> = Vec::new();
     let mut seen = BTreeSet::new();
     for c in conds {
@@ -533,9 +533,7 @@ fn where_evidence(ent: &CEnt, conds: &[Cond], witness: &str) -> Vec<Evidence> {
         let vals = query::values_at(ent, &p);
         let at_witness: Vec<&(String, String)> = vals
             .iter()
-            .filter(|(place, _)| {
-                witness.is_empty() || place.is_empty() || witness.starts_with(place.as_str()) || place.starts_with(witness)
-            })
+            .filter(|(place, _)| witness.is_empty() || place.is_empty() || witness.iter().any(|w| query::same_branch(w, place)))
             .collect();
         if at_witness.is_empty() {
             out.push(Evidence { field: p, inside: String::new(), text: "(absent)".into() });

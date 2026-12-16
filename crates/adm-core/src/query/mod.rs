@@ -45,8 +45,9 @@ pub struct Judgment {
     pub matched: bool,
     /// A date comparison could not be made (offset and local date-time): the instance does not match.
     pub incomparable: bool,
-    /// The place of the element that satisfied a structured condition (`Day/day-1`), if any.
-    pub witness: String,
+    /// The places of the elements that satisfied structured conditions (`Day/day-1`), one per group of
+    /// conditions on the same structured path, in condition order.
+    pub witness: Vec<String>,
 }
 
 struct Ctx {
@@ -56,9 +57,9 @@ struct Ctx {
 /// Judge an instance against conditions that all must hold (AND).
 pub fn judge(decl: &ir::Entity, e: &CEnt, conds: &[Cond]) -> Judgment {
     let mut ctx = Ctx { incomparable: false };
-    let mut witness = String::new();
+    let mut witness = Vec::new();
     let matched = eval_entity(&mut ctx, decl, e, conds, "", &mut witness);
-    Judgment { matched, incomparable: ctx.incomparable && !matched, witness: if matched { witness } else { String::new() } }
+    Judgment { matched, incomparable: ctx.incomparable && !matched, witness: if matched { witness } else { Vec::new() } }
 }
 
 fn group_by_head(conds: &[Cond]) -> Vec<(String, Vec<Cond>)> {
@@ -73,7 +74,7 @@ fn group_by_head(conds: &[Cond]) -> Vec<(String, Vec<Cond>)> {
     out
 }
 
-fn eval_entity(ctx: &mut Ctx, decl: &ir::Entity, e: &CEnt, conds: &[Cond], place: &str, witness: &mut String) -> bool {
+fn eval_entity(ctx: &mut Ctx, decl: &ir::Entity, e: &CEnt, conds: &[Cond], place: &str, witness: &mut Vec<String>) -> bool {
     for (head, group) in group_by_head(conds) {
         if let Some(kind) = decl.entities.iter().find(|c| c.name == head) {
             let items = e.kind(&head).map(|k| k.items.as_slice()).unwrap_or_default();
@@ -95,11 +96,13 @@ fn eval_entity(ctx: &mut Ctx, decl: &ir::Entity, e: &CEnt, conds: &[Cond], place
             let mut found = false;
             for it in items {
                 let p = join(place, &format!("{head}/{}", it.id));
-                let mut w = String::new();
+                let mut w = Vec::new();
                 if eval_entity(ctx, kind, &it.ent, &rest, &p, &mut w) {
                     found = true;
-                    if witness.is_empty() {
-                        *witness = if w.is_empty() { p } else { w };
+                    if w.is_empty() {
+                        witness.push(p);
+                    } else {
+                        witness.extend(w);
                     }
                     break;
                 }
@@ -122,7 +125,7 @@ fn join(a: &str, b: &str) -> String {
     if a.is_empty() { b.to_string() } else { format!("{a}/{b}") }
 }
 
-fn eval_fields(ctx: &mut Ctx, decls: &[ir::Field], vals: &[CField], conds: &[Cond], place: &str, witness: &mut String) -> bool {
+fn eval_fields(ctx: &mut Ctx, decls: &[ir::Field], vals: &[CField], conds: &[Cond], place: &str, witness: &mut Vec<String>) -> bool {
     for (head, group) in group_by_head(conds) {
         let Some(f) = decls.iter().find(|f| f.key == head) else { return false };
         let v = vals.iter().find(|c| c.key == head).map(|c| &c.val);
@@ -134,7 +137,7 @@ fn eval_fields(ctx: &mut Ctx, decls: &[ir::Field], vals: &[CField], conds: &[Con
 }
 
 /// Conditions whose path starts at field `f` (with value `v`, `None` when absent).
-fn eval_field(ctx: &mut Ctx, f: &ir::Field, v: Option<&CVal>, conds: &[Cond], place: &str, witness: &mut String) -> bool {
+fn eval_field(ctx: &mut Ctx, f: &ir::Field, v: Option<&CVal>, conds: &[Cond], place: &str, witness: &mut Vec<String>) -> bool {
     let structured = f.kind == "group" || (f.kind == "choice" && f.options.iter().any(|o| !o.fields.is_empty()));
     if f.many {
         let items: Vec<&CVal> = match v {
@@ -174,10 +177,12 @@ fn eval_field(ctx: &mut Ctx, f: &ir::Field, v: Option<&CVal>, conds: &[Cond], pl
         }
         for (i, it) in items.iter().enumerate() {
             let p = join(place, &format!("{}[{i}]", f.key));
-            let mut w = String::new();
+            let mut w = Vec::new();
             if eval_element(ctx, f, it, &per_element, &p, &mut w) {
-                if witness.is_empty() {
-                    *witness = if w.is_empty() { p } else { w };
+                if w.is_empty() {
+                    witness.push(p);
+                } else {
+                    witness.extend(w);
                 }
                 return true;
             }
@@ -208,7 +213,7 @@ fn eval_field(ctx: &mut Ctx, f: &ir::Field, v: Option<&CVal>, conds: &[Cond], pl
 }
 
 /// Conditions inside one element of a structured `many` field.
-fn eval_element(ctx: &mut Ctx, f: &ir::Field, v: &CVal, conds: &[Cond], place: &str, witness: &mut String) -> bool {
+fn eval_element(ctx: &mut Ctx, f: &ir::Field, v: &CVal, conds: &[Cond], place: &str, witness: &mut Vec<String>) -> bool {
     let (here, inner): (Vec<&Cond>, Vec<&Cond>) = conds.iter().partition(|c| c.path.len() == 1);
     for c in here {
         if !compare(ctx, f, Some(v), c) {
@@ -227,7 +232,7 @@ fn eval_element(ctx: &mut Ctx, f: &ir::Field, v: &CVal, conds: &[Cond], place: &
 }
 
 /// `payment.card.last4 = 0482`: paths through an option's sub-fields.
-fn eval_option_paths(ctx: &mut Ctx, f: &ir::Field, v: Option<&CVal>, conds: &[Cond], place: &str, witness: &mut String) -> bool {
+fn eval_option_paths(ctx: &mut Ctx, f: &ir::Field, v: Option<&CVal>, conds: &[Cond], place: &str, witness: &mut Vec<String>) -> bool {
     for (opt_key, group) in group_by_head(conds) {
         let Some(opt) = f.options.iter().find(|o| o.key == opt_key) else { return false };
         let vals: &[CField] = match v {
@@ -291,6 +296,13 @@ fn compare(ctx: &mut Ctx, f: &ir::Field, v: Option<&CVal>, c: &Cond) -> bool {
 }
 
 /// The value at a kind path in an instance, for evidence lines: `(place, text)` pairs in written order.
+/// Whether one place (`Day/day-1`) lies inside or around another, by whole path segments.
+pub fn same_branch(a: &str, b: &str) -> bool {
+    let (sa, sb): (Vec<&str>, Vec<&str>) = (a.split('/').collect(), b.split('/').collect());
+    let n = sa.len().min(sb.len());
+    sa[..n] == sb[..n]
+}
+
 pub fn values_at(e: &CEnt, path: &str) -> Vec<(String, String)> {
     crate::value::canon::leaves(e).into_iter().filter(|l| l.field_path == path).map(|l| (l.child_path, l.text)).collect()
 }
