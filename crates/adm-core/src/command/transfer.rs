@@ -269,38 +269,71 @@ fn existing_on_disk<'a>(m: &'a Model, e: &'a ir::Entity) -> OnDisk<'a> {
     OnDisk { ids: Box::new(move |id| std::fs::symlink_metadata(m.root.join(format!("{place}/{id}.{ext}"))).is_ok()), unreadable: vec![] }
 }
 
+/// Write the batch: every file goes to a staging folder under `.adm/` first and is renamed into place
+/// only when all were written, so a failure before the renames changes nothing (`spec/04` 3.2, `D117`).
 fn write(m: &Model, e: &ir::Entity, batch: &[(String, CEnt, u32)], report: &mut ImportReport) -> Result<(), CmdError> {
-    let io = |x: std::io::Error| CmdError::failed("io-error", x.to_string());
     let Some(r) = &e.repository else { return Ok(()) };
     let Some(place) = &r.resolved_path else { return Ok(()) };
-    match r.medium.as_str() {
-        "jsonl" => {
-            let path = m.root.join(place);
-            if let Some(dir) = path.parent() {
-                std::fs::create_dir_all(dir).map_err(io)?;
+    let io = |rel: &str, x: std::io::Error| CmdError::failed("io-error", format!("{rel}: {x}"));
+    let stage_rel = format!(".adm/import-{}", std::process::id());
+    let stage = m.root.join(&stage_rel);
+    std::fs::create_dir_all(&stage).map_err(|x| io(&stage_rel, x))?;
+    let staged = (|| -> Result<Vec<(std::path::PathBuf, String)>, CmdError> {
+        let mut planned = Vec::new();
+        let mut put = |rel: String, bytes: &[u8], n: usize| -> Result<(), CmdError> {
+            let tmp = stage.join(format!("{n}"));
+            std::fs::write(&tmp, bytes).map_err(|x| io(&format!("{stage_rel}/{n}"), x))?;
+            planned.push((tmp, rel));
+            Ok(())
+        };
+        match r.medium.as_str() {
+            "jsonl" => {
+                let path = m.root.join(place);
+                if let Some(dir) = path.parent() {
+                    let dir_rel = std::path::Path::new(place).parent().map(|p| p.to_string_lossy().into_owned()).unwrap_or_default();
+                    std::fs::create_dir_all(dir).map_err(|x| io(&dir_rel, x))?;
+                }
+                let mut bytes = match std::fs::read(&path) {
+                    Ok(b) => b,
+                    Err(x) if x.kind() == std::io::ErrorKind::NotFound => Vec::new(),
+                    Err(x) => return Err(io(place, x)),
+                };
+                if !bytes.is_empty() && !bytes.ends_with(b"\n") {
+                    bytes.push(b'\n');
+                }
+                for (id, data, _) in batch {
+                    bytes.extend_from_slice(line(id, &data.to_json()).as_bytes());
+                    bytes.push(b'\n');
+                }
+                put(place.clone(), &bytes, 0)?;
             }
-            let mut text = std::fs::read_to_string(&path).unwrap_or_default();
-            if !text.is_empty() && !text.ends_with('\n') {
-                text.push('\n');
+            medium => {
+                std::fs::create_dir_all(m.root.join(place)).map_err(|x| io(place, x))?;
+                let ext = crate::instance::extension(medium);
+                for (n, (id, data, _)) in batch.iter().enumerate() {
+                    put(format!("{place}/{id}.{ext}"), render_card(e, data).as_bytes(), n)?;
+                }
             }
-            for (id, data, _) in batch {
-                text.push_str(&line(id, &data.to_json()));
-                text.push('\n');
-            }
-            std::fs::write(&path, text).map_err(io)?;
-            report.files.push(place.clone());
         }
-        medium => {
-            std::fs::create_dir_all(m.root.join(place)).map_err(io)?;
-            let ext = crate::instance::extension(medium);
-            for (id, data, _) in batch {
-                let rel = format!("{place}/{id}.{ext}");
-                let text = render_card(e, data);
-                std::fs::write(m.root.join(&rel), text).map_err(io)?;
-                report.files.push(rel);
-            }
+        Ok(planned)
+    })();
+    let planned = match staged {
+        Ok(p) => p,
+        Err(err) => {
+            let _ = std::fs::remove_dir_all(&stage);
+            return Err(err);
+        }
+    };
+    for (tmp, rel) in planned {
+        if let Err(x) = std::fs::rename(&tmp, m.root.join(&rel)) {
+            let _ = std::fs::remove_dir_all(&stage);
+            return Err(io(&rel, x));
+        }
+        if r.medium == "jsonl" || !report.files.contains(&rel) {
+            report.files.push(rel);
         }
     }
+    let _ = std::fs::remove_dir_all(&stage);
     report.imported = batch.len();
     Ok(())
 }
