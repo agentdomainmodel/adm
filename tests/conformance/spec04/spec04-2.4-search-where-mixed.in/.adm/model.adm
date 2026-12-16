@@ -1,0 +1,23 @@
+model trips (여행) {
+  summary Entity를 생략한 조건을 시험한다.
+}
+
+entity Trip (여행) {
+  summary 여행 하나
+  identity 여행 하나
+  repository yaml
+  status (상태) choice {
+    planning (계획 중)
+    done (끝남)
+  }
+}
+
+entity Booking (예약) {
+  summary 예약 하나
+  identity 예약 하나
+  repository jsonl
+  status (상태) choice {
+    confirmed (확정)
+    cancelled (취소)
+  }
+}

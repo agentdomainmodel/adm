@@ -289,22 +289,23 @@ pub fn search(ctx: &Context, world: &World, args: &SearchArgs) -> Result<SearchR
         }
     }
     let mut targets = targets(world, &names, &mut notes)?;
-    // A condition path must exist in some target; Entities without it never match (`spec/04` 2.4).
-    for c in &conds {
+    // A condition path must exist in some target and its value must fit some target; Entities without
+    // the path, or that cannot take the value (another choice, another type), never match (`spec/04` 2.4, `D116`).
+    let fits = |decl: &ir::Entity, c: &Cond| -> Option<Result<(), String>> {
         let p = c.path.join(".");
-        let mut any = false;
-        for t in &targets {
-            if path::resolve(t.decl, &p).is_ok() {
-                any = true;
-                path::check_condition(t.decl, &p, c.op, c.value.as_deref())
-                    .map_err(|m| arg_error(format!("--where `{}`: {m}", c.text())))?;
-            }
+        path::resolve(decl, &p).ok()?;
+        Some(path::check_condition(decl, &p, c.op, c.value.as_deref()))
+    };
+    for c in &conds {
+        let answers: Vec<Result<(), String>> = targets.iter().filter_map(|t| fits(t.decl, c)).collect();
+        if answers.is_empty() {
+            return Err(arg_error(format!("no Entity searched has the field path `{}`", c.path.join("."))));
         }
-        if !any {
-            return Err(arg_error(format!("no Entity searched has the field path `{p}`")));
+        if let Some(Err(m)) = answers.iter().find(|a| a.is_err()).filter(|_| answers.iter().all(Result::is_err)) {
+            return Err(arg_error(format!("--where `{}`: {m}", c.text())));
         }
     }
-    targets.retain(|t| conds.iter().all(|c| path::resolve(t.decl, &c.path.join(".")).is_ok()));
+    targets.retain(|t| conds.iter().all(|c| matches!(fits(t.decl, c), Some(Ok(())))));
     if let Some(v) = &args.values
         && !targets.iter().any(|t| path::resolve(t.decl, v).is_ok())
     {
