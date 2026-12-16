@@ -5,7 +5,9 @@
   "kind": "upstream_element",
   "title": "메일",
   "notes": [
-    "models that use this one as upstream are not known to adm"
+    {
+      "kind": "downstream_unknown"
+    }
   ],
   "declarations": [
     {
@@ -26,12 +28,16 @@
   ],
   "instances": [
     {
-      "label": "references to home.Email",
+      "list": {
+        "kind": "references",
+        "target": "home.Email"
+      },
       "total": 2,
       "addresses": [
         {
           "address": "LodgingBooking/namba-hotel",
-          "detail": "confirmation → home.Email/abc123",
+          "field": "confirmation",
+          "to": "home.Email/abc123",
           "location": {
             "file": "adm_instances/LodgingBooking/namba-hotel.yaml",
             "line": 3
@@ -39,7 +45,8 @@
         },
         {
           "address": "ReplyTask/r-1",
-          "detail": "mail → home.Email/abc123",
+          "field": "mail",
+          "to": "home.Email/abc123",
           "location": {
             "file": "adm_instances/ReplyTask/r-1.yaml",
             "line": 1

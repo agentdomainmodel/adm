@@ -20,18 +20,104 @@ pub struct Mention {
 
 #[derive(Debug, Clone, Serialize, JsonSchema)]
 pub struct AddressList {
-    /// What the addresses are (`instances of Trip`, `references to Trip`, `instances with a value at Trip.status`).
-    pub label: String,
+    /// What the addresses are.
+    pub list: ListKind,
     pub total: usize,
     pub addresses: Vec<AddressLine>,
+}
+
+/// What an address list holds.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, JsonSchema)]
+#[serde(tag = "kind", rename_all = "snake_case")]
+pub enum ListKind {
+    /// Every instance of the Entity.
+    Instances { entity: String },
+    /// Instances whose `ref` points at the target (`Trip`, `home.Email`).
+    References { target: String },
+    /// Instances with a value (or child instances) at `entity.path`.
+    Holders { entity: String, path: String },
+    /// Instances that chose `option` at `entity.path`.
+    Choosing { entity: String, path: String, option: String },
+    /// `ref` values written with the upstream alias.
+    UpstreamRefs { alias: String },
+}
+
+impl ListKind {
+    /// The text output's words after the count, singular or plural.
+    pub fn text(&self, total: usize) -> String {
+        let one = total == 1;
+        let (instances, references, values) =
+            if one { ("instance", "reference", "ref value") } else { ("instances", "references", "ref values") };
+        match self {
+            ListKind::Instances { entity } => format!("{instances} of {entity}"),
+            ListKind::References { target } => format!("{references} to {target}"),
+            ListKind::Holders { entity, path } => format!("{instances} with {entity}.{path}"),
+            ListKind::Choosing { entity, path, option } => format!("{instances} choosing {entity}.{path} = {option}"),
+            ListKind::UpstreamRefs { alias } => format!("{values} written with {alias}."),
+        }
+    }
 }
 
 #[derive(Debug, Clone, Serialize, JsonSchema)]
 pub struct AddressLine {
     pub address: String,
+    /// The place inside the instance (`Day/day-1`), if any.
     #[serde(default, skip_serializing_if = "String::is_empty")]
-    pub detail: String,
+    pub inside: String,
+    /// The `ref` field path and its target (reference lists).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub field: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub to: Option<String>,
+    /// The first value found at the path (holder lists).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub value: Option<String>,
     pub location: super::Location,
+}
+
+impl AddressLine {
+    /// The text after the address: `Day/day-1 › stay → Lodging/x`, `Day/day-1 › 한라산`.
+    pub fn detail(&self) -> String {
+        let inside = if self.inside.is_empty() { String::new() } else { format!("{} › ", self.inside) };
+        match (&self.field, &self.to, &self.value) {
+            (Some(f), Some(t), _) => format!("{inside}{f} → {t}"),
+            (_, _, Some(v)) => format!("{inside}{v}"),
+            _ => String::new(),
+        }
+    }
+}
+
+/// What kind of element an impact is about.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, JsonSchema)]
+#[serde(rename_all = "snake_case")]
+pub enum ImpactKind {
+    Entity,
+    EntityInside,
+    Field,
+    Option,
+    Policy,
+    Spec,
+    Method,
+    Service,
+    Upstream,
+    UpstreamElement,
+}
+
+impl ImpactKind {
+    pub fn text(self) -> &'static str {
+        match self {
+            ImpactKind::Entity => "entity",
+            ImpactKind::EntityInside => "entity inside",
+            ImpactKind::Field => "field",
+            ImpactKind::Option => "option",
+            ImpactKind::Policy => "policy",
+            ImpactKind::Spec => "spec",
+            ImpactKind::Method => "method",
+            ImpactKind::Service => "service",
+            ImpactKind::Upstream => "upstream",
+            ImpactKind::UpstreamElement => "upstream element",
+        }
+    }
 }
 
 #[derive(Debug, Clone, Serialize, JsonSchema)]
@@ -39,10 +125,9 @@ pub struct ImpactReport {
     pub root: String,
     pub anchor: Anchor,
     pub target: String,
-    /// `entity`, `entity_inside`, `field`, `option`, `policy`, `spec`, `method`, `service`, `upstream`, `upstream_element`.
-    pub kind: String,
+    pub kind: ImpactKind,
     pub title: String,
-    pub notes: Vec<String>,
+    pub notes: Vec<super::Note>,
     /// Structural mentions in declarations (`ref` types, `use` lines, `body` lists, `where` paths).
     pub declarations: Vec<Mention>,
     /// Instance data: `None` when declaration errors keep it out (`spec/03` 0).
@@ -61,7 +146,7 @@ enum Target<'m> {
     Field { root: &'m ir::Entity, path: String },
     Option { root: &'m ir::Entity, field: String, option: String },
     Policy(&'m ir::Policy),
-    EntityPart { root: &'m ir::Entity, kind: &'static str, name: String, title: String },
+    EntityPart { root: &'m ir::Entity, kind: ImpactKind, name: String, title: String },
     Service(&'m ir::Service),
     Upstream(String),
     UpstreamElement { alias: String, name: String, title: String, entity: bool },
@@ -106,13 +191,13 @@ fn resolve<'m>(m: &'m Model, t: &str) -> Result<Target<'m>, CmdError> {
     if parts.len() == 2 {
         let n = parts[1];
         if let Some(p) = root.policies.iter().find(|p| p.name == n) {
-            return Ok(Target::EntityPart { root, kind: "policy", name: n.into(), title: p.title.clone() });
+            return Ok(Target::EntityPart { root, kind: ImpactKind::Policy, name: n.into(), title: p.title.clone() });
         }
         if let Some(s) = root.specs.iter().find(|s| s.name == n) {
-            return Ok(Target::EntityPart { root, kind: "spec", name: n.into(), title: s.title.clone() });
+            return Ok(Target::EntityPart { root, kind: ImpactKind::Spec, name: n.into(), title: s.title.clone() });
         }
         if let Some(x) = root.methods.iter().find(|x| x.name == n) {
-            return Ok(Target::EntityPart { root, kind: "method", name: n.into(), title: x.title.clone() });
+            return Ok(Target::EntityPart { root, kind: ImpactKind::Method, name: n.into(), title: x.title.clone() });
         }
     }
     // A path inside the Entity: a child Entity, a field, or an option.
@@ -226,16 +311,16 @@ pub fn run(ctx: &Context, target: &str, all: bool) -> Result<ImpactReport, CmdEr
         root: ctx.root_str(),
         anchor: ctx.anchor,
         target: target.into(),
-        kind: String::new(),
+        kind: ImpactKind::Entity,
         title: String::new(),
-        notes: vec!["models that use this one as upstream are not known to adm".into()],
+        notes: vec![super::Note::DownstreamUnknown],
         declarations: vec![],
         instances: None,
         candidates: vec![],
         guard: !all,
     };
     let world = if model.has_errors() {
-        r.notes.push("instance data skipped: declaration errors".into());
+        r.notes.push(super::Note::InstanceDataSkipped);
         None
     } else {
         Some(World::open(&model)?)
@@ -252,20 +337,19 @@ pub fn run(ctx: &Context, target: &str, all: bool) -> Result<ImpactReport, CmdEr
             .filter(|x| x.to.alias.as_deref() == alias && x.to.entity == entity)
             .map(|x| AddressLine {
                 address: format!("{}/{}", x.from_entity, x.from_id),
-                detail: format!(
-                    "{} → {}",
-                    if x.from_path.is_empty() { x.field_path.clone() } else { format!("{} › {}", x.from_path, x.field_path) },
-                    x.to
-                ),
+                inside: x.from_path.clone(),
+                field: Some(x.field_path.clone()),
+                to: Some(x.to.to_string()),
+                value: None,
                 location: super::Location::line(x.path.clone(), x.line),
             })
             .collect();
-        lines.sort_by(|a, b| a.address.cmp(&b.address).then_with(|| a.detail.cmp(&b.detail)));
-        Ok(AddressList { label: format!("references to {label}"), total: lines.len(), addresses: lines })
+        lines.sort_by(|a, b| a.address.cmp(&b.address).then_with(|| a.detail().cmp(&b.detail())));
+        Ok(AddressList { list: ListKind::References { target: label }, total: lines.len(), addresses: lines })
     };
     match &t {
         Target::Entity(e) => {
-            r.kind = "entity".into();
+            r.kind = ImpactKind::Entity;
             r.title = e.title.clone();
             let name = e.name.clone();
             r.declarations = structural(&model, &|w| w == name);
@@ -279,18 +363,21 @@ pub fn run(ctx: &Context, target: &str, all: bool) -> Result<ImpactReport, CmdEr
                         .into_iter()
                         .map(|row| AddressLine {
                             address: format!("{}/{}", row.entity, row.id),
-                            detail: String::new(),
+                            inside: String::new(),
+                            field: None,
+                            to: None,
+                            value: None,
                             location: row.place(""),
                         })
                         .collect();
                     lines.sort_by(|a, b| a.address.cmp(&b.address));
-                    lists.push(AddressList { label: format!("instances of {}", e.name), total: lines.len(), addresses: lines });
+                    lists.push(AddressList { list: ListKind::Instances { entity: e.name.clone() }, total: lines.len(), addresses: lines });
                 }
                 lists.push(refs_to(w, None, &e.name)?);
             }
         }
         Target::Inside { root, path } => {
-            r.kind = "entity_inside".into();
+            r.kind = ImpactKind::EntityInside;
             let leaf = path.last().cloned().unwrap_or_default();
             let decl = crate::model::path::resolve(root, &path.join("."));
             r.title = match decl.map(|d| d.target) {
@@ -304,7 +391,7 @@ pub fn run(ctx: &Context, target: &str, all: bool) -> Result<ImpactReport, CmdEr
             }
         }
         Target::Field { root, path } => {
-            r.kind = "field".into();
+            r.kind = ImpactKind::Field;
             let f = match crate::model::path::resolve(root, path).map(|x| x.target) {
                 Ok(crate::model::path::Target::Field(f)) => Some(f),
                 _ => None,
@@ -319,7 +406,7 @@ pub fn run(ctx: &Context, target: &str, all: bool) -> Result<ImpactReport, CmdEr
             }
         }
         Target::Option { root, field, option } => {
-            r.kind = "option".into();
+            r.kind = ImpactKind::Option;
             r.title = match crate::model::path::resolve(root, field).map(|x| x.target) {
                 Ok(crate::model::path::Target::Field(f)) => {
                     f.options.iter().find(|o| o.key == *option).map(|o| o.title.clone()).unwrap_or_default()
@@ -347,25 +434,25 @@ pub fn run(ctx: &Context, target: &str, all: bool) -> Result<ImpactReport, CmdEr
             }
         }
         Target::Policy(p) => {
-            r.kind = "policy".into();
+            r.kind = ImpactKind::Policy;
             r.title = p.title.clone();
             let name = p.name.clone();
             r.declarations = structural(&model, &|w| w == name);
             r.candidates = text_candidates(&model, &p.name, &p.title);
         }
         Target::EntityPart { root, kind, name, title } => {
-            r.kind = (*kind).into();
+            r.kind = *kind;
             r.title = title.clone();
             r.candidates = text_candidates(&model, name, title);
             let _ = root;
         }
         Target::Service(s) => {
-            r.kind = "service".into();
+            r.kind = ImpactKind::Service;
             r.title = s.title.clone();
             r.candidates = text_candidates(&model, &s.name, &s.title);
         }
         Target::Upstream(alias) => {
-            r.kind = "upstream".into();
+            r.kind = ImpactKind::Upstream;
             let a = alias.clone();
             r.declarations = structural(&model, &|w| w == a || w.starts_with(&format!("{a}.")));
             if let Some(w) = &world {
@@ -377,16 +464,19 @@ pub fn run(ctx: &Context, target: &str, all: bool) -> Result<ImpactReport, CmdEr
                     .filter(|x| x.to.alias.as_deref() == Some(alias.as_str()))
                     .map(|x| AddressLine {
                         address: format!("{}/{}", x.from_entity, x.from_id),
-                        detail: format!("{} → {}", x.field_path, x.to),
+                        inside: String::new(),
+                        field: Some(x.field_path.clone()),
+                        to: Some(x.to.to_string()),
+                        value: None,
                         location: super::Location::line(x.path.clone(), x.line),
                     })
                     .collect();
-                lines.sort_by(|a, b| a.address.cmp(&b.address).then_with(|| a.detail.cmp(&b.detail)));
-                lists.push(AddressList { label: format!("ref values written with {alias}."), total: lines.len(), addresses: lines });
+                lines.sort_by(|a, b| a.address.cmp(&b.address).then_with(|| a.detail().cmp(&b.detail())));
+                lists.push(AddressList { list: ListKind::UpstreamRefs { alias: alias.clone() }, total: lines.len(), addresses: lines });
             }
         }
         Target::UpstreamElement { alias, name, title, entity } => {
-            r.kind = "upstream_element".into();
+            r.kind = ImpactKind::UpstreamElement;
             r.title = title.clone();
             let q = format!("{alias}.{name}");
             r.declarations = structural(&model, &|w| w == q);
@@ -418,18 +508,22 @@ fn holders(w: &World, root: &ir::Entity, path: &str, option: Option<&str>) -> Re
         if hit.is_empty() && !has_child {
             continue;
         }
-        let detail = hit
-            .first()
-            .map(|l| if l.child_path.is_empty() { l.text.clone() } else { format!("{} › {}", l.child_path, l.text) })
-            .unwrap_or_default();
-        lines.push(AddressLine { address: format!("{}/{}", row.entity, row.id), detail, location: row.place("") });
+        let first = hit.first();
+        lines.push(AddressLine {
+            address: format!("{}/{}", row.entity, row.id),
+            inside: first.map(|l| l.child_path.clone()).unwrap_or_default(),
+            field: None,
+            to: None,
+            value: first.map(|l| l.text.clone()),
+            location: row.place(""),
+        });
     }
     lines.sort_by(|a, b| a.address.cmp(&b.address));
-    let label = match option {
-        Some(o) => format!("instances choosing {}.{path} = {o}", root.name),
-        None => format!("instances with {}.{path}", root.name),
+    let list = match option {
+        Some(o) => ListKind::Choosing { entity: root.name.clone(), path: path.into(), option: o.into() },
+        None => ListKind::Holders { entity: root.name.clone(), path: path.into() },
     };
-    Ok(AddressList { label, total: lines.len(), addresses: lines })
+    Ok(AddressList { list, total: lines.len(), addresses: lines })
 }
 
 /// Whether an instance holds child instances along a kind path (`Day`, `Day.Stop`).

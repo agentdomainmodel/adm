@@ -13,8 +13,7 @@
       "type": "string"
     },
     "kind": {
-      "description": "`entity`, `entity_inside`, `field`, `option`, `policy`, `spec`, `method`, `service`, `upstream`, `upstream_element`.",
-      "type": "string"
+      "$ref": "#/$defs/ImpactKind"
     },
     "title": {
       "type": "string"
@@ -22,7 +21,7 @@
     "notes": {
       "type": "array",
       "items": {
-        "type": "string"
+        "$ref": "#/$defs/Note"
       }
     },
     "declarations": {
@@ -81,6 +80,155 @@
         }
       ]
     },
+    "ImpactKind": {
+      "description": "What kind of element an impact is about.",
+      "type": "string",
+      "enum": [
+        "entity",
+        "entity_inside",
+        "field",
+        "option",
+        "policy",
+        "spec",
+        "method",
+        "service",
+        "upstream",
+        "upstream_element"
+      ]
+    },
+    "Note": {
+      "description": "A computed fact a report adds to its result: the state behind a `→` line of the text output.",
+      "oneOf": [
+        {
+          "description": "Declaration errors: instance checks did not run (`spec/03` 0).",
+          "type": "object",
+          "properties": {
+            "kind": {
+              "type": "string",
+              "const": "instance_checks_skipped"
+            }
+          },
+          "required": [
+            "kind"
+          ]
+        },
+        {
+          "description": "Declaration errors: values computed from instances are left out (`spec/03` 0).",
+          "type": "object",
+          "properties": {
+            "kind": {
+              "type": "string",
+              "const": "instance_data_skipped"
+            }
+          },
+          "required": [
+            "kind"
+          ]
+        },
+        {
+          "description": "References from this `external` Entity are not in the index.",
+          "type": "object",
+          "properties": {
+            "kind": {
+              "type": "string",
+              "const": "external_incoming_not_indexed"
+            },
+            "entity": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind",
+            "entity"
+          ]
+        },
+        {
+          "description": "The target is `external`: its outgoing references are not known.",
+          "type": "object",
+          "properties": {
+            "kind": {
+              "type": "string",
+              "const": "external_outgoing_unknown"
+            },
+            "entity": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind",
+            "entity"
+          ]
+        },
+        {
+          "description": "A used upstream with declaration errors was left out of the search.",
+          "type": "object",
+          "properties": {
+            "kind": {
+              "type": "string",
+              "const": "upstream_skipped"
+            },
+            "alias": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind",
+            "alias"
+          ]
+        },
+        {
+          "description": "An `external` Entity named in a search: adm does not read its store.",
+          "type": "object",
+          "properties": {
+            "kind": {
+              "type": "string",
+              "const": "external_not_searched"
+            },
+            "entity": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind",
+            "entity"
+          ]
+        },
+        {
+          "description": "`adm impact` sees only this model: models that use it as an upstream are not known.",
+          "type": "object",
+          "properties": {
+            "kind": {
+              "type": "string",
+              "const": "downstream_unknown"
+            }
+          },
+          "required": [
+            "kind"
+          ]
+        },
+        {
+          "description": "Files of another medium left in the Entity's default place after a medium change (`spec/04` 3.2).",
+          "type": "object",
+          "properties": {
+            "kind": {
+              "type": "string",
+              "const": "old_files_remain"
+            },
+            "place": {
+              "type": "string"
+            },
+            "single_file": {
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "kind",
+            "place",
+            "single_file"
+          ]
+        }
+      ]
+    },
     "Mention": {
       "type": "object",
       "properties": {
@@ -106,9 +254,9 @@
     "AddressList": {
       "type": "object",
       "properties": {
-        "label": {
-          "description": "What the addresses are (`instances of Trip`, `references to Trip`, `instances with a value at Trip.status`).",
-          "type": "string"
+        "list": {
+          "description": "What the addresses are.",
+          "$ref": "#/$defs/ListKind"
         },
         "total": {
           "type": "integer",
@@ -123,9 +271,111 @@
         }
       },
       "required": [
-        "label",
+        "list",
         "total",
         "addresses"
+      ]
+    },
+    "ListKind": {
+      "description": "What an address list holds.",
+      "oneOf": [
+        {
+          "description": "Every instance of the Entity.",
+          "type": "object",
+          "properties": {
+            "kind": {
+              "type": "string",
+              "const": "instances"
+            },
+            "entity": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind",
+            "entity"
+          ]
+        },
+        {
+          "description": "Instances whose `ref` points at the target (`Trip`, `home.Email`).",
+          "type": "object",
+          "properties": {
+            "kind": {
+              "type": "string",
+              "const": "references"
+            },
+            "target": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind",
+            "target"
+          ]
+        },
+        {
+          "description": "Instances with a value (or child instances) at `entity.path`.",
+          "type": "object",
+          "properties": {
+            "kind": {
+              "type": "string",
+              "const": "holders"
+            },
+            "entity": {
+              "type": "string"
+            },
+            "path": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind",
+            "entity",
+            "path"
+          ]
+        },
+        {
+          "description": "Instances that chose `option` at `entity.path`.",
+          "type": "object",
+          "properties": {
+            "kind": {
+              "type": "string",
+              "const": "choosing"
+            },
+            "entity": {
+              "type": "string"
+            },
+            "path": {
+              "type": "string"
+            },
+            "option": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind",
+            "entity",
+            "path",
+            "option"
+          ]
+        },
+        {
+          "description": "`ref` values written with the upstream alias.",
+          "type": "object",
+          "properties": {
+            "kind": {
+              "type": "string",
+              "const": "upstream_refs"
+            },
+            "alias": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind",
+            "alias"
+          ]
+        }
       ]
     },
     "AddressLine": {
@@ -134,8 +384,29 @@
         "address": {
           "type": "string"
         },
-        "detail": {
+        "inside": {
+          "description": "The place inside the instance (`Day/day-1`), if any.",
           "type": "string"
+        },
+        "field": {
+          "description": "The `ref` field path and its target (reference lists).",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "to": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "value": {
+          "description": "The first value found at the path (holder lists).",
+          "type": [
+            "string",
+            "null"
+          ]
         },
         "location": {
           "$ref": "#/$defs/Location"

@@ -481,9 +481,9 @@ pub fn model(r: &crate::command::modelview::ModelReport) -> String {
 pub fn impact(r: &crate::command::impact::ImpactReport) -> String {
     let mut s = String::new();
     let title = if r.title.is_empty() { String::new() } else { format!(" ({})", r.title) };
-    let _ = writeln!(s, "# impact of {}{title} · {}", r.target, r.kind.replace('_', " "));
+    let _ = writeln!(s, "# impact of {}{title} · {}", r.target, r.kind.text());
     for n in &r.notes {
-        let _ = writeln!(s, "→ {n}");
+        let _ = writeln!(s, "→ {}", n.text());
     }
     let _ = writeln!(s, "\n## Declarations");
     if r.declarations.is_empty() {
@@ -496,18 +496,16 @@ pub fn impact(r: &crate::command::impact::ImpactReport) -> String {
         let _ = writeln!(s, "\n## Instances");
         for l in lists {
             let shown = if r.guard { l.addresses.len().min(crate::command::impact::GUARD) } else { l.addresses.len() };
-            let label = if l.total == 1 {
-                l.label.replacen("instances ", "instance ", 1).replacen("references ", "reference ", 1).replacen(
-                    "ref values ",
-                    "ref value ",
-                    1,
-                )
-            } else {
-                l.label.clone()
-            };
-            let _ = writeln!(s, "→ {} {label}", l.total);
+            let _ = writeln!(s, "→ {} {}", l.total, l.list.text(l.total));
             for a in &l.addresses[..shown] {
-                let detail = if a.detail.is_empty() { String::new() } else { format!(" › {}", a.detail) };
+                // Upstream ref lists show the field without the place inside, as before.
+                let detail = match &l.list {
+                    crate::command::impact::ListKind::UpstreamRefs { .. } => {
+                        crate::command::impact::AddressLine { inside: String::new(), ..a.clone() }.detail()
+                    }
+                    _ => a.detail(),
+                };
+                let detail = if detail.is_empty() { String::new() } else { format!(" › {detail}") };
                 let _ = writeln!(s, "- {}{detail} · {}", a.address, a.location.text());
             }
             if shown < l.addresses.len() {

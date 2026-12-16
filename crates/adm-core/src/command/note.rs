@@ -50,6 +50,8 @@ pub enum Note {
     UpstreamSkipped { alias: String },
     /// An `external` Entity named in a search: adm does not read its store.
     ExternalNotSearched { entity: String },
+    /// `adm impact` sees only this model: models that use it as an upstream are not known.
+    DownstreamUnknown,
     /// Files of another medium left in the Entity's default place after a medium change (`spec/04` 3.2).
     OldFilesRemain { place: String, single_file: bool },
 }
@@ -64,6 +66,7 @@ impl Note {
             Note::ExternalOutgoingUnknown { entity } => format!("{entity} is external: its outgoing refs are not known"),
             Note::UpstreamSkipped { alias } => format!("upstream {alias} skipped (declaration errors)"),
             Note::ExternalNotSearched { entity } => format!("{entity} is external: use its Repository ops (adm model {entity})"),
+            Note::DownstreamUnknown => "models that use this one as upstream are not known to adm".into(),
             Note::OldFilesRemain { place, single_file: false } => format!("old files remain: {place} · remove them, then run adm check"),
             Note::OldFilesRemain { place, single_file: true } => format!("old files remain: {place} · remove it, then run adm check"),
         }

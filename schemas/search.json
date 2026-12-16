@@ -290,6 +290,19 @@
           ]
         },
         {
+          "description": "`adm impact` sees only this model: models that use it as an upstream are not known.",
+          "type": "object",
+          "properties": {
+            "kind": {
+              "type": "string",
+              "const": "downstream_unknown"
+            }
+          },
+          "required": [
+            "kind"
+          ]
+        },
+        {
           "description": "Files of another medium left in the Entity's default place after a medium change (`spec/04` 3.2).",
           "type": "object",
           "properties": {
