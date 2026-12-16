@@ -233,17 +233,14 @@ fn call(method: &str, p: &Value, home: Option<PathBuf>, path: Option<std::ffi::O
         "impact" => to_value(&command::impact::run(&ctx, &s(p, "target")?.ok_or_else(|| bad("impact takes `target`"))?, b(p, "all")?)?),
         "export" => {
             let entity = s(p, "entity")?.ok_or_else(|| bad("export takes `entity`"))?;
-            let (text, count) = command::transfer::export(&ctx, &entity)?;
             match s(p, "out")? {
                 Some(out) => {
+                    let (text, count) = command::transfer::export(&ctx, &entity)?;
                     let path = rel(&out);
                     std::fs::write(&path, &text).map_err(|e| CmdError::cannot_run("io-error", format!("{}: {e}", path.display())))?;
                     Ok(json!({ "root": root, "anchor": "explicit", "out": path, "count": count }))
                 }
-                None => {
-                    let items: Vec<Value> = text.lines().filter_map(|l| serde_json::from_str(l).ok()).collect();
-                    Ok(Value::Array(items))
-                }
+                None => Ok(Value::Array(command::transfer::export_objects(&ctx, &entity)?)),
             }
         }
         "import" => {

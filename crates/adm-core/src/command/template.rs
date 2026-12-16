@@ -21,31 +21,32 @@ fn mods(f: &ir::Field, extra: &[&str]) -> String {
 }
 
 /// `<text>`, `Trip/<id> | home.Email/<id>`, `planning | done`.
-fn placeholder(f: &ir::Field, qualify: &dyn Fn(&str) -> String) -> String {
+fn placeholder(f: &ir::Field) -> String {
     match f.kind.as_str() {
-        "ref" => f.targets.iter().map(|t| format!("{}/<id>", qualify(t))).collect::<Vec<_>>().join(" | "),
+        "ref" => f.targets.iter().map(|t| format!("{t}/<id>")).collect::<Vec<_>>().join(" | "),
         "choice" => f.options.iter().map(|o| o.key.as_str()).collect::<Vec<_>>().join(" | "),
         k => format!("<{k}>"),
     }
 }
 
-fn yaml_fields(out: &mut Vec<L>, fields: &[ir::Field], indent: usize, qualify: &dyn Fn(&str) -> String) {
+fn yaml_fields(out: &mut Vec<L>, fields: &[ir::Field], indent: usize) {
     let pad = " ".repeat(indent);
     for f in fields {
-        let structured_choice = f.kind == "choice" && f.options.iter().any(|o| !o.fields.is_empty());
+        // The first option with sub-fields, when the field is a choice that has one.
+        let structured = f.options.iter().find(|o| !o.fields.is_empty()).filter(|_| f.kind == "choice");
         match f.kind.as_str() {
             "group" => {
                 out.push(L { text: format!("{pad}{}:", f.key), comment: mods(f, &[]) });
                 if f.many {
                     let mut sub = Vec::new();
-                    yaml_fields(&mut sub, &f.fields, indent + 4, qualify);
+                    yaml_fields(&mut sub, &f.fields, indent + 4);
                     dash(out, sub, indent + 2);
                 } else {
-                    yaml_fields(out, &f.fields, indent + 2, qualify);
+                    yaml_fields(out, &f.fields, indent + 2);
                 }
             }
-            "choice" if structured_choice => {
-                let opt = f.options.iter().find(|o| !o.fields.is_empty()).unwrap_or(&f.options[0]);
+            "choice" if structured.is_some() => {
+                let Some(opt) = structured else { continue };
                 let others: Vec<&str> = f.options.iter().filter(|o| o.key != opt.key).map(|o| o.key.as_str()).collect();
                 let or = if others.is_empty() { String::new() } else { format!("or: {}", others.join(" | ")) };
                 let comment = [mods(f, &[]), or].into_iter().filter(|s| !s.is_empty()).collect::<Vec<_>>().join(" · ");
@@ -54,7 +55,7 @@ fn yaml_fields(out: &mut Vec<L>, fields: &[ir::Field], indent: usize, qualify: &
                     text: format!("{}{}:", " ".repeat(indent + 2 + if f.many { 2 } else { 0 }), opt.key),
                     comment: String::new(),
                 }];
-                yaml_fields(&mut sub, &opt.fields, indent + 4 + if f.many { 2 } else { 0 }, qualify);
+                yaml_fields(&mut sub, &opt.fields, indent + 4 + if f.many { 2 } else { 0 });
                 if f.many {
                     dash(out, sub, indent + 2);
                 } else {
@@ -63,9 +64,9 @@ fn yaml_fields(out: &mut Vec<L>, fields: &[ir::Field], indent: usize, qualify: &
             }
             _ if f.many => {
                 out.push(L { text: format!("{pad}{}:", f.key), comment: mods(f, &[]) });
-                out.push(L { text: format!("{pad}  - {}", placeholder(f, qualify)), comment: String::new() });
+                out.push(L { text: format!("{pad}  - {}", placeholder(f)), comment: String::new() });
             }
-            _ => out.push(L { text: format!("{pad}{}: {}", f.key, placeholder(f, qualify)), comment: mods(f, &[]) }),
+            _ => out.push(L { text: format!("{pad}{}: {}", f.key, placeholder(f)), comment: mods(f, &[]) }),
         }
     }
 }
@@ -81,14 +82,14 @@ fn dash(out: &mut Vec<L>, mut sub: Vec<L>, indent: usize) {
     out.extend(sub);
 }
 
-fn yaml_entity(out: &mut Vec<L>, e: &ir::Entity, indent: usize, skip: &[String], qualify: &dyn Fn(&str) -> String) {
+fn yaml_entity(out: &mut Vec<L>, e: &ir::Entity, indent: usize, skip: &[String]) {
     let fields: Vec<ir::Field> = e.fields.iter().filter(|f| !skip.contains(&f.key)).cloned().collect();
-    yaml_fields(out, &fields, indent, qualify);
+    yaml_fields(out, &fields, indent);
     let pad = " ".repeat(indent);
     for c in &e.entities {
         out.push(L { text: format!("{pad}{}:", c.name), comment: String::new() });
         out.push(L { text: format!("{pad}  <id>:"), comment: String::new() });
-        yaml_entity(out, c, indent + 4, &[], qualify);
+        yaml_entity(out, c, indent + 4, &[]);
     }
 }
 
@@ -107,20 +108,21 @@ fn align(lines: Vec<L>, marker: &str) -> String {
     s
 }
 
-fn jsonc_fields(out: &mut Vec<L>, fields: &[ir::Field], indent: usize, qualify: &dyn Fn(&str) -> String) {
+fn jsonc_fields(out: &mut Vec<L>, fields: &[ir::Field], indent: usize) {
     let pad = " ".repeat(indent);
     for f in fields {
         let key = format!("{pad}\"{}\": ", f.key);
-        let structured_choice = f.kind == "choice" && f.options.iter().any(|o| !o.fields.is_empty());
+        // The first option with sub-fields, when the field is a choice that has one.
+        let structured = f.options.iter().find(|o| !o.fields.is_empty()).filter(|_| f.kind == "choice");
         let (open, close) = if f.many { ("[", "]") } else { ("", "") };
         match f.kind.as_str() {
             "group" => {
                 out.push(L { text: format!("{key}{open}{{"), comment: mods(f, &[]) });
-                jsonc_fields(out, &f.fields, indent + 2, qualify);
+                jsonc_fields(out, &f.fields, indent + 2);
                 out.push(L { text: format!("{pad}}}{close},"), comment: String::new() });
             }
-            "choice" if structured_choice => {
-                let opt = f.options.iter().find(|o| !o.fields.is_empty()).unwrap_or(&f.options[0]);
+            "choice" if structured.is_some() => {
+                let Some(opt) = structured else { continue };
                 let others: Vec<&str> = f.options.iter().filter(|o| o.key != opt.key).map(|o| o.key.as_str()).collect();
                 let or = if others.is_empty() {
                     String::new()
@@ -129,11 +131,11 @@ fn jsonc_fields(out: &mut Vec<L>, fields: &[ir::Field], indent: usize, qualify: 
                 };
                 let comment = [mods(f, &[]), or].into_iter().filter(|s| !s.is_empty()).collect::<Vec<_>>().join(" · ");
                 out.push(L { text: format!("{key}{open}{{ \"{}\": {{", opt.key), comment });
-                jsonc_fields(out, &opt.fields, indent + 2, qualify);
+                jsonc_fields(out, &opt.fields, indent + 2);
                 out.push(L { text: format!("{pad}}} }}{close},"), comment: String::new() });
             }
             _ => {
-                let p = placeholder(f, qualify);
+                let p = placeholder(f);
                 let v = if f.kind == "number" { p } else { format!("\"{}\"", p.replace(" | ", "\" | \"")) };
                 out.push(L { text: format!("{key}{open}{v}{close},"), comment: mods(f, &[]) });
             }
@@ -141,30 +143,30 @@ fn jsonc_fields(out: &mut Vec<L>, fields: &[ir::Field], indent: usize, qualify: 
     }
 }
 
-fn jsonc_entity(out: &mut Vec<L>, e: &ir::Entity, indent: usize, qualify: &dyn Fn(&str) -> String) {
-    jsonc_fields(out, &e.fields, indent, qualify);
+fn jsonc_entity(out: &mut Vec<L>, e: &ir::Entity, indent: usize) {
+    jsonc_fields(out, &e.fields, indent);
     let pad = " ".repeat(indent);
     for c in &e.entities {
         out.push(L { text: format!("{pad}\"{}\": {{", c.name), comment: String::new() });
         out.push(L { text: format!("{pad}  \"<id>\": {{"), comment: String::new() });
-        jsonc_entity(out, c, indent + 4, qualify);
+        jsonc_entity(out, c, indent + 4);
         out.push(L { text: format!("{pad}  }}"), comment: String::new() });
         out.push(L { text: format!("{pad}}},"), comment: String::new() });
     }
 }
 
 /// The template of a root Entity with a file medium: `(language, text, note)`.
-pub fn template(e: &ir::Entity, qualify: &dyn Fn(&str) -> String) -> Option<(String, String, Option<String>)> {
+pub fn template(e: &ir::Entity) -> Option<(String, String, Option<String>)> {
     let r = e.repository.as_ref()?;
     match r.medium.as_str() {
         "yaml" => {
             let mut lines = Vec::new();
-            yaml_entity(&mut lines, e, 0, &[], qualify);
+            yaml_entity(&mut lines, e, 0, &[]);
             Some(("yaml".into(), align(lines, "#"), None))
         }
         "markdown" => {
             let mut lines = Vec::new();
-            yaml_entity(&mut lines, e, 0, &r.body, qualify);
+            yaml_entity(&mut lines, e, 0, &r.body);
             let mut text = String::new();
             if !lines.is_empty() {
                 text.push_str("---\n");
@@ -177,7 +179,7 @@ pub fn template(e: &ir::Entity, qualify: &dyn Fn(&str) -> String) -> Option<(Str
         }
         "jsonl" => {
             let mut lines = vec![L { text: "  \"id\": \"<id>\",".into(), comment: "required: the instance name".into() }];
-            jsonc_entity(&mut lines, e, 2, qualify);
+            jsonc_entity(&mut lines, e, 2);
             // No comma before a closing bracket: the expanded JSON stays valid when joined into one line.
             for i in 0..lines.len() {
                 let closes = lines.get(i + 1).is_none_or(|n| n.text.trim_start().starts_with(['}', ']']));

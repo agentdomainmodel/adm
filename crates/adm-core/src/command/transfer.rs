@@ -27,8 +27,8 @@ fn file_entity<'m>(m: &'m Model, name: &str) -> Result<&'m ir::Entity, CmdError>
     Ok(e)
 }
 
-/// One canonical JSONL line: `"id"` first, then the canonical form (`spec/02` 3.3).
-fn line(id: &str, data: &serde_json::Value) -> String {
+/// One canonical object: `"id"` first, then the canonical form (`spec/02` 3.3).
+fn object(id: &str, data: &serde_json::Value) -> serde_json::Value {
     let mut m = serde_json::Map::new();
     m.insert("id".into(), serde_json::Value::String(id.into()));
     if let serde_json::Value::Object(o) = data {
@@ -36,12 +36,28 @@ fn line(id: &str, data: &serde_json::Value) -> String {
             m.insert(k.clone(), v.clone());
         }
     }
-    serde_json::Value::Object(m).to_string()
+    serde_json::Value::Object(m)
+}
+
+/// One canonical JSONL line.
+fn line(id: &str, data: &serde_json::Value) -> String {
+    object(id, data).to_string()
 }
 
 /// `adm export <Entity>`: every instance as canonical JSONL, ordered by name. Refuses while the
 /// Entity's files have format errors, which would drop data in the move.
 pub fn export(ctx: &Context, entity: &str) -> Result<(String, usize), CmdError> {
+    let objects = export_objects(ctx, entity)?;
+    let mut out = String::new();
+    for o in &objects {
+        out.push_str(&o.to_string());
+        out.push('\n');
+    }
+    Ok((out, objects.len()))
+}
+
+/// The canonical objects `adm export` writes, `"id"` first, ordered by name (`adm serve` returns them).
+pub fn export_objects(ctx: &Context, entity: &str) -> Result<Vec<serde_json::Value>, CmdError> {
     let model = ctx.open_strict()?;
     let e = file_entity(&model, entity)?;
     let world = World::open(&model)?;
@@ -60,13 +76,14 @@ pub fn export(ctx: &Context, entity: &str) -> Result<(String, usize), CmdError> 
     }
     let mut rows = world.own.rows(&e.name).map_err(ix_err)?;
     rows.sort_by(|a, b| a.id.cmp(&b.id));
-    let mut out = String::new();
-    for r in &rows {
-        let data: serde_json::Value = serde_json::from_str(&r.data).unwrap_or(serde_json::Value::Null);
-        out.push_str(&line(&r.id, &data));
-        out.push('\n');
-    }
-    Ok((out, rows.len()))
+    rows.iter()
+        .map(|r| {
+            // The index stores what it wrote itself: data it cannot read back is an index fault, not "nothing".
+            let data: serde_json::Value = serde_json::from_str(&r.data)
+                .map_err(|x| CmdError::cannot_run("index-error", format!("index: stored data of {}/{} is not JSON: {x}", e.name, r.id)))?;
+            Ok(object(&r.id, &data))
+        })
+        .collect()
 }
 
 #[derive(Debug, Clone, Serialize, JsonSchema)]

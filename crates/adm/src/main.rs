@@ -303,7 +303,7 @@ fn run(cmd: &Cmd, ctx: &Context) -> Result<Outcome, CmdError> {
             let r = command::transfer::import(ctx, entity, &input, &label, *dry_run)?;
             Ok(outcome(&r, render::import(&r), r.failed()))
         }
-        Cmd::Serve => Err(CmdError::cannot_run("invalid-argument", "serve runs on its own")),
+        Cmd::Serve => unreachable!("main runs serve before any other command"),
         Cmd::Ir { instance_schema: Some(entity), .. } => {
             let v = command::ir::instance_schema(ctx, entity)?;
             let text = serde_json::to_string_pretty(&v).unwrap_or_default() + "\n";

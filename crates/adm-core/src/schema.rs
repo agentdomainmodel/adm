@@ -35,17 +35,17 @@ fn annotate(mut v: Map<String, Value>, title: &str, description: Option<&str>) -
     Value::Object(v)
 }
 
-fn fields_object(fields: &[ir::Field], children: &[ir::Entity], qualify: &dyn Fn(&str) -> String) -> Map<String, Value> {
+fn fields_object(fields: &[ir::Field], children: &[ir::Entity]) -> Map<String, Value> {
     let mut props = Map::new();
     let mut required = Vec::new();
     for f in fields {
-        props.insert(f.key.clone(), field(f, qualify));
+        props.insert(f.key.clone(), field(f));
         if f.required {
             required.push(json!(f.key));
         }
     }
     for c in children {
-        let child = Value::Object(fields_object(&c.fields, &c.entities, qualify));
+        let child = Value::Object(fields_object(&c.fields, &c.entities));
         props.insert(
             c.name.clone(),
             annotate(
@@ -70,19 +70,19 @@ fn fields_object(fields: &[ir::Field], children: &[ir::Entity], qualify: &dyn Fn
     obj
 }
 
-fn scalar(f: &ir::Field, qualify: &dyn Fn(&str) -> String) -> Value {
+fn scalar(f: &ir::Field) -> Value {
     match f.kind.as_str() {
         "number" => json!({"type": "number"}),
         "date" => json!({"type": "string", "pattern": DATE}),
         "ref" => {
-            let alts: Vec<String> = f.targets.iter().map(|t| regex::escape(&qualify(t))).collect();
+            let alts: Vec<String> = f.targets.iter().map(|t| regex::escape(t)).collect();
             json!({"type": "string", "pattern": format!("^({})/.+$", alts.join("|"))})
         }
-        "group" => Value::Object(fields_object(&f.fields, &[], qualify)),
+        "group" => Value::Object(fields_object(&f.fields, &[])),
         "choice" => {
             let mut one_of = Vec::new();
             for o in &f.options {
-                let sub = fields_object(&o.fields, &[], qualify);
+                let sub = fields_object(&o.fields, &[]);
                 let needs = o.fields.iter().any(|x| x.required);
                 if !needs {
                     one_of.push(annotate(
@@ -113,19 +113,19 @@ fn scalar(f: &ir::Field, qualify: &dyn Fn(&str) -> String) -> Value {
     }
 }
 
-fn field(f: &ir::Field, qualify: &dyn Fn(&str) -> String) -> Value {
-    let one = scalar(f, qualify);
+fn field(f: &ir::Field) -> Value {
+    let one = scalar(f);
     let v = if f.many { json!({"type": "array", "minItems": 1, "items": one}) } else { one };
     annotate(v.as_object().cloned().unwrap_or_default(), &f.title, f.description.as_deref())
 }
 
 /// JSON Schema (Draft 2020-12) of an Entity's canonical form: closed objects, `title` and `description`
 /// from the declaration (`spec/04` 4). `"id"` is not part of the canonical form.
-pub fn instance_schema(e: &ir::Entity, qualify: &dyn Fn(&str) -> String) -> Value {
+pub fn instance_schema(e: &ir::Entity) -> Value {
     let mut obj = Map::new();
     obj.insert("$schema".into(), json!("https://json-schema.org/draft/2020-12/schema"));
     obj.insert("title".into(), json!(e.title));
     obj.insert("description".into(), json!(e.summary));
-    obj.extend(fields_object(&e.fields, &e.entities, qualify));
+    obj.extend(fields_object(&e.fields, &e.entities));
     Value::Object(obj)
 }

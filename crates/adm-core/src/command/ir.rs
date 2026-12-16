@@ -28,5 +28,5 @@ pub fn instance_schema(ctx: &Context, entity: &str) -> Result<serde_json::Value,
         None => (&m, entity),
     };
     let e = owner.entity(name).ok_or_else(|| CmdError::cannot_run("invalid-argument", format!("no root Entity `{entity}`")))?;
-    Ok(crate::schema::instance_schema(e, &|t| t.to_string()))
+    Ok(crate::schema::instance_schema(e))
 }

@@ -252,14 +252,12 @@ fn element(
         return Ok(());
     }
     let mut roots: Vec<&ir::Entity> = owner.roots_containing(name);
-    let mut what = "inside Aggregate";
     if roots.is_empty() {
         roots = roots_with_policy(owner, name);
-        what = "inside Aggregate";
     }
     if !roots.is_empty() {
         r.kind = "redirect".into();
-        let to: Vec<String> = roots.iter().map(|e| format!("{} {}: adm model {}", what, e.name, q(&e.name))).collect();
+        let to: Vec<String> = roots.iter().map(|e| format!("inside Aggregate {}: adm model {}", e.name, q(&e.name))).collect();
         r.notes.push(format!("{name} is {}", to.join("; ")));
         return Ok(());
     }
@@ -390,8 +388,7 @@ fn entity(model: &Model, world: Option<&World>, owner: &Model, alias: Option<&st
         }
         r.repository = Some(view);
     }
-    let qualify = |t: &str| t.to_string();
-    r.template = super::template::template(e, &qualify).map(|(language, text, note)| TemplateView { language, text, note });
+    r.template = super::template::template(e).map(|(language, text, note)| TemplateView { language, text, note });
 }
 
 /// Every `ref` field of an Entity at any depth: `(kind path, target as written)`.
