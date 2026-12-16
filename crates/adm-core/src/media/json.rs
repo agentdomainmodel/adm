@@ -11,7 +11,7 @@ pub struct JsonError {
 
 /// Parse one JSON value spanning the whole text. `line` is the line number to report.
 pub fn parse(src: &str, line: u32) -> Result<Raw, JsonError> {
-    let mut p = P { s: src.as_bytes(), src, i: 0, line, depth: 0 };
+    let mut p = P { s: src.as_bytes(), src, i: 0, line, depth: 0, mark: std::cell::Cell::new((0, line, 1)) };
     p.ws();
     let v = p.value()?;
     p.ws();
@@ -27,11 +27,28 @@ struct P<'a> {
     i: usize,
     line: u32,
     depth: usize,
+    /// The last position worked out: `(byte, line, column)`. Positions only move forward, so each is
+    /// found from the last one, in linear time over the whole text.
+    mark: std::cell::Cell<(usize, u32, u32)>,
 }
 
 impl<'a> P<'a> {
     fn at(&self) -> At {
-        At { line: self.line, col: self.src[..self.i.min(self.src.len())].chars().count() as u32 + 1 }
+        let target = self.i.min(self.src.len());
+        let (mut from, mut line, mut col) = self.mark.get();
+        if target < from {
+            (from, line, col) = (0, self.line, 1);
+        }
+        for c in self.src[from..target].chars() {
+            if c == '\n' {
+                line += 1;
+                col = 1;
+            } else {
+                col += 1;
+            }
+        }
+        self.mark.set((target, line, col));
+        At { line, col }
     }
 
     fn err(&self, m: &str) -> JsonError {
@@ -186,7 +203,10 @@ impl<'a> P<'a> {
                                 }
                                 self.i += 2;
                                 let lo = self.hex4()?;
-                                0x10000 + ((hi - 0xD800) << 10) + (lo.wrapping_sub(0xDC00) & 0x3FF)
+                                if !(0xDC00..0xE000).contains(&lo) {
+                                    return Err(self.err("invalid surrogate pair"));
+                                }
+                                0x10000 + ((hi - 0xD800) << 10) + (lo - 0xDC00)
                             } else {
                                 hi
                             };
@@ -208,6 +228,9 @@ impl<'a> P<'a> {
 
     fn hex4(&mut self) -> Result<u32, JsonError> {
         let h = self.src.get(self.i..self.i + 4).ok_or_else(|| self.err("invalid unicode escape"))?;
+        if !h.bytes().all(|b| b.is_ascii_hexdigit()) {
+            return Err(self.err("invalid unicode escape: \\u takes four hex digits"));
+        }
         let v = u32::from_str_radix(h, 16).map_err(|_| self.err("invalid unicode escape"))?;
         self.i += 4;
         Ok(v)
@@ -226,6 +249,29 @@ mod tests {
         assert!(matches!(&entries[1].2, Raw::Num { text, .. } if text == "12.5"));
         assert!(matches!(&entries[2].2, Raw::Str { text, .. } if text == "한글 \"q\" é"));
         assert_eq!(entries[3].1.col, 37);
+    }
+
+    #[test]
+    fn positions_across_lines() {
+        // A multi-line document (an `op get` output) reports the line and column of each value.
+        let v = parse("{\n  \"a\": 1,\n  \"b\": [\n    \"x\"\n  ]\n}", 1).expect("ok");
+        let Raw::Map { entries, .. } = v else { panic!() };
+        assert_eq!(entries[0].1, At { line: 2, col: 3 });
+        assert_eq!(entries[1].1, At { line: 3, col: 3 });
+        let Raw::Seq { items, .. } = &entries[1].2 else { panic!() };
+        assert_eq!(items[0].at(), At { line: 4, col: 5 });
+        let e = parse("{\n  \"a\": tru\n}", 1).expect_err("bad");
+        assert_eq!(e.at.line, 2);
+    }
+
+    #[test]
+    fn unicode_escapes_are_strict() {
+        assert!(parse(r#""\ud800\u0041""#, 1).is_err(), "a high surrogate needs a low one");
+        assert!(parse(r#""\ud800A""#, 1).is_err());
+        assert!(parse(r#""\udc00""#, 1).is_err(), "a lone low surrogate");
+        assert!(parse(r#""\u+041""#, 1).is_err(), "four hex digits");
+        assert!(parse(r#""\u-041""#, 1).is_err());
+        assert!(matches!(parse(r#""\ud83d\ude00""#, 1), Ok(Raw::Str { text, .. }) if text == "😀"));
     }
 
     #[test]

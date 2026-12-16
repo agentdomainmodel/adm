@@ -101,6 +101,23 @@ outgoing
 incoming
 → none
 
+$ adm check Mail/multi
+? 1
+→ model root [CWD] (found from cwd)
+# Mail/multi · Mail (메일)
+→ op get: sh .adm/scripts/get.sh multi
+error op get Mail/multi:4:3 undeclared-key `color` is not a field or an Entity of Mail
+→ 1 error, 0 warnings
+
+## Invariants
+→ no invariants declared
+
+## References
+outgoing
+→ none
+incoming
+→ none
+
 $ adm check Mail/extra
 ? 1
 → model root [CWD] (found from cwd)

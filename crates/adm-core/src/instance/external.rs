@@ -58,7 +58,8 @@ pub fn get(owner: &Model, decl: &ir::Entity, address: &str, id: &str, capture_st
     if text == "null" {
         return Got::Missing;
     }
-    let raw = match json::parse(text, 1) {
+    // Positions count from the first line of the output as written (`D110`).
+    let raw = match json::parse(&out.stdout, 1) {
         Ok(r) => r,
         Err(e) => return Got::Failed(format!("op get output is not JSON: {}", e.message)),
     };
