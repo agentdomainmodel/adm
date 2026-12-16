@@ -1,0 +1,16 @@
+model code (코드) {
+  summary 제목에 백틱이 든 요소도 지도 줄을 깨지 않는다.
+}
+
+entity Snippet (코드 `조각`) {
+  summary `run` 한 줄짜리 코드 조각
+  identity 조각 하나
+  repository yaml
+  body (본문) text
+}
+
+entity Tick (`) {
+  summary 백틱 하나가 제목이다
+  identity 하나
+  repository yaml
+}

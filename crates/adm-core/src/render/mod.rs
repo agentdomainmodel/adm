@@ -17,6 +17,20 @@ pub fn fence_for(text: &str) -> String {
     "`".repeat((longest + 1).max(3))
 }
 
+/// Inline code for `text`: opened and closed with more backticks than any run inside it, with a space
+/// inside when the text starts or ends with a backtick (`spec/04` 0.1, CommonMark).
+pub fn code(text: &str) -> String {
+    let mut longest = 0;
+    let mut run = 0;
+    for c in text.chars() {
+        run = if c == '`' { run + 1 } else { 0 };
+        longest = longest.max(run);
+    }
+    let ticks = "`".repeat(longest + 1);
+    let pad = if text.starts_with('`') || text.ends_with('`') { " " } else { "" };
+    format!("{ticks}{pad}{text}{pad}{ticks}")
+}
+
 /// The field path seen from a place inside the instance: `Day.stay` inside `Day/day-1` is `stay`.
 pub fn field_in(inside: &str, field: &str) -> String {
     let parts: Vec<&str> = inside.split('/').collect();
@@ -232,7 +246,7 @@ pub fn brief(r: &crate::command::brief::BriefReport) -> String {
     }
     let _ = writeln!(s, "\n## Map");
     for m in &r.map {
-        let mut top = format!("- `{}`", m.head);
+        let mut top = format!("- {}", code(&m.head));
         if m.kind.starts_with("use_") && !m.title.is_empty() {
             top.push_str(&format!(" ({})", m.title));
         }
@@ -273,9 +287,9 @@ pub fn brief(r: &crate::command::brief::BriefReport) -> String {
     if !r.upstreams.is_empty() {
         let _ = writeln!(s, "\n## Upstream");
         for u in &r.upstreams {
-            let _ = writeln!(s, "### `{}`", u.head);
+            let _ = writeln!(s, "### {}", code(&u.head));
             if let (Some(h), Some(sum)) = (&u.model_head, &u.summary) {
-                let _ = writeln!(s, "`{h}` {sum}");
+                let _ = writeln!(s, "{} {sum}", code(h));
             }
             if let Some(e) = &u.error {
                 let _ = writeln!(s, "→ upstream cannot be read: {e} · its model policies are not shown here");
@@ -318,7 +332,7 @@ pub fn model(r: &crate::command::modelview::ModelReport) -> String {
         let _ = writeln!(s, "\n## Map (latent unless used here)");
         for i in &r.map {
             let sum = i.summary.as_ref().map(|x| format!(" {x}")).unwrap_or_default();
-            let _ = writeln!(s, "- `{}`{sum}", i.head);
+            let _ = writeln!(s, "- {}{sum}", code(&i.head));
             let mut parts: Vec<String> = Vec::new();
             if let Some(m) = &i.medium {
                 parts.push(m.clone());
@@ -449,7 +463,7 @@ pub fn impact(r: &crate::command::impact::ImpactReport) -> String {
         let _ = writeln!(s, "→ none");
     }
     for m in &r.declarations {
-        let _ = writeln!(s, "- {}:{} `{}`", m.file, m.line, m.text);
+        let _ = writeln!(s, "- {}:{} {}", m.file, m.line, code(&m.text));
     }
     if let Some(lists) = &r.instances {
         let _ = writeln!(s, "\n## Instances");
