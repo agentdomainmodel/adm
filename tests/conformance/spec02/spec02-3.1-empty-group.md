@@ -30,7 +30,8 @@ $ adm read Form/blank --json
     "pay": "card"
   },
   "collapsed": {},
-  "truncated": []
+  "truncated": [],
+  "problems": 1
 }
 
 `````

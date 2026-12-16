@@ -1,6 +1,7 @@
 //! `adm read`: one instance in the Aggregate's view unit (`spec/04` 2.2, `spec/02` 0.1).
 
 use super::{Anchor, CmdError, Context, locate, not_found};
+use crate::diag::codes;
 use crate::instance;
 use crate::value::canon::{CEnt, CVal};
 use schemars::JsonSchema;
@@ -113,6 +114,10 @@ pub struct ReadReport {
     /// Notes about the data (an external `get` output that does not fit the declaration).
     #[serde(skip_serializing_if = "Vec::is_empty", default)]
     pub notes: Vec<String>,
+    /// Format problems of this instance's file or line: values the canonical form could not hold are not
+    /// in `data` (`D117`). `adm check <address>` lists them.
+    #[serde(skip_serializing_if = "is_zero", default)]
+    pub problems: usize,
     /// Body fields of a markdown instance, in declared order.
     #[serde(skip)]
     pub body: Vec<String>,
@@ -120,6 +125,10 @@ pub struct ReadReport {
     pub modified_local: Option<String>,
     #[serde(skip)]
     pub guard: bool,
+}
+
+fn is_zero(n: &usize) -> bool {
+    *n == 0
 }
 
 struct Builder<'a> {
@@ -235,6 +244,16 @@ pub fn run(ctx: &Context, args: &ReadArgs) -> Result<ReadReport, CmdError> {
     }
     let found = world.find(&loc.addr).map_err(|e| CmdError::cannot_run("upstream-unavailable", e))?.ok_or_else(|| not_found(&loc.addr))?;
     let read = instance::read_row(loc.owner, decl, &found.row);
+    // What could not be read is not "nothing" (`D117`): a file that does not parse has no body to show.
+    let parse_failed = read.instances.first().is_none_or(|i| i.unparsed);
+    if parse_failed && let Some(d) = read.diags.iter().find(|d| d.is_error()) {
+        let col = d.col.map(|c| format!(":{c}")).unwrap_or_default();
+        return Err(CmdError::result(
+            codes::PARSE_ERROR,
+            format!("parse error {}:{}{col} {} · fix the file first", d.file, d.line, d.message),
+        ));
+    }
+    let problems = read.diags.len();
     let Some(inst) = read.instances.into_iter().next() else { return Err(not_found(&loc.addr)) };
     // Where to start: the root, a child instance, or one kind of the root's children.
     let (start, kind_only): (CEnt, Option<String>) =
@@ -288,6 +307,7 @@ pub fn run(ctx: &Context, args: &ReadArgs) -> Result<ReadReport, CmdError> {
         truncated: b.truncated,
         view: Some(view),
         notes: vec![],
+        problems,
         body,
         modified_local: times.map(|t| t.0),
         guard: !args.all,
@@ -321,6 +341,7 @@ fn external(ctx: &Context, loc: &super::Located, address: &str, args: &ReadArgs)
         truncated: vec![],
         view: None,
         notes: vec![],
+        problems: problems.len(),
         body: vec![],
         modified_local: None,
         guard: !args.all,

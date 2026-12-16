@@ -63,6 +63,12 @@
       "items": {
         "type": "string"
       }
+    },
+    "problems": {
+      "description": "Format problems of this instance's file or line: values the canonical form could not hold are not\nin `data` (`D117`). `adm check <address>` lists them.",
+      "type": "integer",
+      "format": "uint",
+      "minimum": 0
     }
   },
   "required": [

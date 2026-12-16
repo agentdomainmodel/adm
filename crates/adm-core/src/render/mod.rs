@@ -111,6 +111,9 @@ pub fn read(r: &crate::command::read::ReadReport) -> String {
     }
     meta.push(format!("depth {} of {}", r.depth.shown, r.depth.max));
     let _ = writeln!(s, "→ {}", meta.join(" · "));
+    if r.problems > 0 && r.medium != "external" {
+        let _ = writeln!(s, "→ {} in this instance · adm check {}", plural(r.problems, "problem", "problems"), r.address);
+    }
     for t in r.truncated.iter().chain(&r.notes) {
         let _ = writeln!(s, "→ {t}");
     }
