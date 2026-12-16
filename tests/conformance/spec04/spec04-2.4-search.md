@@ -181,6 +181,18 @@ home.Contact/kim · home/adm_instances/Contact/kim.yaml
 home.Contact/park · home/adm_instances/Contact/park.yaml
   lives: Place/seoul
 
+$ adm search Trip --pattern 한 --field nope
+? 2
+error invalid-argument --field: no Entity searched has the field path `nope`
+
+$ adm search Trip --values Day
+? 2
+error invalid-argument --values: `Day` is an Entity, not a field: name one of its fields (`Day.date`)
+
+$ adm search Trip --values travelers
+? 2
+error invalid-argument --values: `travelers` is a group: name one of its sub-fields (`travelers.name`)
+
 $ adm search --related-to home.Contact/kim --sort id
 → model root [CWD] (found from cwd)
 → 2 matches

@@ -306,10 +306,34 @@ pub fn search(ctx: &Context, world: &World, args: &SearchArgs) -> Result<SearchR
         }
     }
     targets.retain(|t| conds.iter().all(|c| matches!(fits(t.decl, c), Some(Ok(())))));
-    if let Some(v) = &args.values
-        && !targets.iter().any(|t| path::resolve(t.decl, v).is_ok())
-    {
-        return Err(arg_error(format!("no Entity searched has the field path `{v}`")));
+    // --values and --field name a field that holds values in some target (`spec/04` 2.4).
+    let value_field = |decl: &ir::Entity, p: &str| -> Option<Result<(), String>> {
+        let r = path::resolve(decl, p).ok()?;
+        Some(match r.target {
+            path::Target::Field(f) if f.kind != "group" => Ok(()),
+            path::Target::Field(f) => {
+                Err(format!("`{p}` is a group: name one of its sub-fields (`{p}.{}`)", f.fields.first().map_or("…", |x| x.key.as_str())))
+            }
+            path::Target::Entity(e) => Err(format!(
+                "`{p}` is an Entity, not a field: name one of its fields (`{p}.{}`)",
+                e.fields.first().map_or("…", |x| x.key.as_str())
+            )),
+        })
+    };
+    for (flag, given) in [("--values", &args.values), ("--field", &args.field)] {
+        let Some(v) = given else { continue };
+        if flag == "--field" && v == "id" {
+            continue;
+        }
+        let answers: Vec<Result<(), String>> = targets.iter().filter_map(|t| value_field(t.decl, v)).collect();
+        if answers.is_empty() {
+            return Err(arg_error(format!("{flag}: no Entity searched has the field path `{v}`")));
+        }
+        if !answers.iter().any(Result::is_ok)
+            && let Some(Err(m)) = answers.into_iter().next()
+        {
+            return Err(arg_error(format!("{flag}: {m}")));
+        }
     }
     let regex = match &args.pattern {
         Some(p) => Some(
