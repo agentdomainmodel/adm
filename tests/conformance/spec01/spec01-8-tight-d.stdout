@@ -1,0 +1,10 @@
+→ model root [CWD] (found from cwd)
+error .adm/model.adm:3:17 upstream-invalid no model root at [CWD]/missing/home: .adm/model.adm is missing
+error .adm/model.adm:4:15 upstream-invalid a model cannot register itself as an upstream
+error .adm/model.adm:5:16 upstream-invalid a model cannot register itself as an upstream
+error .adm/model.adm:24:18 name-duplicate `B` is a ref candidate of `r` twice
+error .adm/model.adm:26:7 name-duplicate `use P` is written twice in entity `A`
+error .adm/model.adm:30:8 slot-missing spec `S` needs `criteria`
+error .adm/model.adm:35:8 name-duplicate `S` is declared twice in this use block
+→ instance checks skipped: declaration errors
+→ 7 errors, 0 warnings

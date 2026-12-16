@@ -1,0 +1,12 @@
+model t (조임) {
+  summary 토큰은 공백으로 가른다.
+}
+
+entity A (a) {
+  summary a
+  identity a
+  repository external {
+    id 바깥 id
+    op get (g)run ls
+  }
+}

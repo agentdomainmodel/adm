@@ -21,6 +21,17 @@ pub enum LoadError {
     Io { path: PathBuf, message: String },
     #[error("{}", .0.line_text())]
     Syntax(Diagnostic),
+    /// An `upstream` line that names the model itself, however the path is written.
+    #[error("{0} is this model itself")]
+    SelfUpstream(PathBuf),
+}
+
+/// Whether two paths name the same folder (resolved on disk when they exist).
+fn same_dir(a: &Path, b: &Path) -> bool {
+    match (a.canonicalize(), b.canonicalize()) {
+        (Ok(x), Ok(y)) => x == y,
+        _ => layout::clean(a) == layout::clean(b),
+    }
 }
 
 /// An upstream model as registered by `upstream <alias> <location>`.
@@ -93,7 +104,9 @@ impl Model {
             let loc = &u.location.value;
             let expanded = layout::expand_home(loc, opts.home.as_deref());
             let path = layout::clean(&if expanded.is_absolute() { expanded } else { root.join(expanded) });
-            let model = if open_upstreams {
+            let model = if same_dir(&path, root) {
+                Err(LoadError::SelfUpstream(path.clone()))
+            } else if open_upstreams {
                 let p = format!("{}/", loc.trim_end_matches('/'));
                 Self::load_inner(&path, p, opts, false).map(Box::new)
             } else {

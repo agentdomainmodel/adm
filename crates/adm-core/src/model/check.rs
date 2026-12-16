@@ -66,15 +66,15 @@ impl<'a> Ck<'a> {
             if !aliases.insert(u.alias.value.clone()) {
                 self.err(codes::NAME_DUPLICATE, u.alias.pos, format!("upstream alias `{}` is declared twice", u.alias.value));
             }
+            if let Err(super::LoadError::SelfUpstream(_)) = &slot.model {
+                self.err(codes::UPSTREAM_INVALID, u.location.pos, "a model cannot register itself as an upstream");
+                continue;
+            }
             if !self.with_upstreams {
                 continue;
             }
             match &slot.model {
-                Ok(up) => {
-                    if up.root == self.m.root {
-                        self.err(codes::UPSTREAM_INVALID, u.location.pos, "a model cannot register itself as an upstream");
-                    }
-                }
+                Ok(_) | Err(super::LoadError::SelfUpstream(_)) => {}
                 // An upstream that cannot be opened is isolated: shown by `adm check` at its line, never
                 // counted as a local declaration error (`spec/03` 0, `D117`).
                 Err(super::LoadError::NoModel(p)) => self.unopened.push(Diagnostic::error(
@@ -192,6 +192,12 @@ impl<'a> Ck<'a> {
                 seen.insert(w.value.clone(), kind);
             }
         }
+        let mut used = BTreeSet::new();
+        for w in &e.uses {
+            if !used.insert(w.value.clone()) {
+                self.err(codes::NAME_DUPLICATE, w.pos, format!("`use {}` is written twice in entity `{}`", w.value, e.name.value));
+            }
+        }
         for f in &e.fields {
             self.field(f);
         }
@@ -246,7 +252,12 @@ impl<'a> Ck<'a> {
                 }
             }
             ast::TypeExpr::Ref(targets) => {
+                let mut seen = BTreeSet::new();
                 for t in targets {
+                    if !seen.insert(t.value.clone()) {
+                        self.err(codes::NAME_DUPLICATE, t.pos, format!("`{}` is a ref candidate of `{}` twice", t.value, f.key.value));
+                        continue;
+                    }
                     self.ref_target(t);
                 }
             }
@@ -483,6 +494,24 @@ impl<'a> Ck<'a> {
                 self.method(m);
             }
         }
+        // What a use block holds is checked even when its upstream cannot be read (`D120`).
+        let local_only = |c: &mut Self| {
+            let Some(b) = &u.block else { return };
+            let mut seen: BTreeSet<String> = BTreeSet::new();
+            let mut names: Vec<&ast::Word> = Vec::new();
+            names.extend(b.policies.iter().map(|p| &p.name));
+            names.extend(b.specs.iter().map(|s| &s.name));
+            names.extend(b.methods.iter().map(|m| &m.name));
+            names.sort_by_key(|w| (w.pos.line, w.pos.col));
+            for w in names {
+                if !seen.insert(w.value.clone()) {
+                    c.err(codes::NAME_DUPLICATE, w.pos, format!("`{}` is declared twice in this use block", w.value));
+                }
+            }
+            for s in &b.specs {
+                c.spec(s, None);
+            }
+        };
         if !self.with_upstreams {
             return;
         }
@@ -492,9 +521,13 @@ impl<'a> Ck<'a> {
                 u.target.pos,
                 format!("no upstream `{alias}`: register it with `upstream {alias} <location>`"),
             );
+            local_only(self);
             return;
         };
-        let Ok(up) = &slot.model else { return };
+        let Ok(up) = &slot.model else {
+            local_only(self);
+            return;
+        };
         if let Some(e) = up.entity(name) {
             let Some(b) = &u.block else { return };
             let mut seen: BTreeSet<String> = BTreeSet::new();

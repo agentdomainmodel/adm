@@ -1,0 +1,8 @@
+# spec01 8 (D120): tokens are separated by whitespace; a use twice and a repeated ref candidate are
+# name-duplicate; a use block is checked even when its upstream cannot be read; a model that registers
+# itself (by any spelling of its path) is one local error.
+args = ["check"]
+fs.base = "spec01-8-tight.in"
+fs.cwd = "spec01-8-tight.in/a"
+fs.sandbox = true
+status.code = 1

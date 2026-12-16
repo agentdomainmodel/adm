@@ -1,0 +1,38 @@
+model d (중복) {
+  summary 중복 use와 ref 후보, 못 읽는 상류의 use 블록, 자기 등록.
+  upstream gone missing/home
+  upstream me ../d
+  upstream dot .
+}
+
+policy P (원칙) {
+  summary 원칙
+  rule 규칙
+  rationale 까닭
+}
+
+entity B (나) {
+  summary 나 하나
+  identity 나 하나
+  repository yaml
+}
+
+entity A (가) {
+  summary 가 하나
+  identity 가 하나
+  repository yaml
+  r (참조) ref B | B
+  use P
+  use P
+}
+
+use gone.Thing {
+  spec S (명세) {
+    where {
+      x exists
+    }
+  }
+  spec S (명세) {
+    criteria 둘째
+  }
+}

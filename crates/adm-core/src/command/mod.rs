@@ -107,6 +107,7 @@ impl CmdError {
             }
             LoadError::Io { .. } => CmdError::cannot_run("io-error", e.to_string()),
             LoadError::Syntax(d) => CmdError::cannot_run("syntax-error", format!("{} {} · run adm check", d.location(), d.message)),
+            LoadError::SelfUpstream(_) => CmdError::cannot_run("upstream-invalid", e.to_string()),
         }
     }
 }

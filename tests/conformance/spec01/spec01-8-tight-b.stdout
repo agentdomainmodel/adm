@@ -1,0 +1,4 @@
+→ model root [CWD] (found from cwd)
+error .adm/model.adm:9:4 syntax-error expected a space before (title)
+→ instance checks skipped: declaration errors
+→ 1 error, 0 warnings

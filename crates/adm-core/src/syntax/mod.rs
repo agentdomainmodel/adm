@@ -148,7 +148,9 @@ fn parse_field_head(line: &str, line_no: u32) -> Result<FieldHead, (Pos, String)
     if !is_name(&key.value) {
         return Err((key.pos, format!("invalid field key `{}`", key.value)));
     }
-    c.ws();
+    if c.ws() == 0 {
+        return Err((c.here(), "expected a space before (title)".into()));
+    }
     let title = c.title().map_err(|e| (c.here(), e))?;
     if c.ws() == 0 && !c.at_end() {
         return Err((c.here(), "expected a space after (title)".into()));
@@ -223,7 +225,9 @@ fn parse_option_head(line: &str, line_no: u32) -> Result<OptionHead, (Pos, Strin
     if !is_name(&key.value) {
         return Err((key.pos, format!("invalid option key `{}`", key.value)));
     }
-    c.ws();
+    if c.ws() == 0 {
+        return Err((c.here(), "expected a space before (title)".into()));
+    }
     let title = c.title().map_err(|e| (c.here(), e))?;
     let n = c.ws();
     if c.at_end() {
@@ -372,7 +376,9 @@ impl<'a> Parser<'a> {
     }
 
     fn title(&self, c: &mut Cur) -> R<Word> {
-        c.ws();
+        if c.ws() == 0 {
+            return self.err(c.here(), "expected a space before (title)");
+        }
         let at = c.here();
         c.title().or_else(|e| self.err(at, e))
     }
@@ -979,9 +985,12 @@ impl<'a> Parser<'a> {
         let l = i as u32 + 1;
         let mut op = OpItem { name, title, run: None, descriptions: vec![], lines: Lines { start: l, end: l } };
         let save = c.pos;
-        c.ws();
+        let spaced = c.ws() > 0;
         let open;
         if c.rest().starts_with("run") {
+            if !spaced {
+                return self.err(c.here(), "expected a space before `run`");
+            }
             let kw = c.word();
             if kw.value != "run" {
                 return self.err(kw.pos, "expected `run <command>` or ` {` after the op (title)");
