@@ -376,7 +376,7 @@ impl<'a> Ck<'a> {
                     self.texts(&op.descriptions, op.name.pos, "description", &what, false);
                     match crate::run::tokenize(&cmd.value) {
                         Ok(tokens) => {
-                            if crate::run::find_program(&tokens[0], &self.m.root).is_none() {
+                            if !crate::run::program_found(&tokens[0], &self.m.root, self.m.search_path.as_deref()) {
                                 self.err(codes::RUN_COMMAND_MISSING, cmd.pos, format!("command `{}` is not found", tokens[0]));
                             }
                         }

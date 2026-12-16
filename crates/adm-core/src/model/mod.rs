@@ -71,6 +71,8 @@ pub struct Model {
     pub fingerprint: String,
     /// Whether this model's upstreams were opened (only the own model's are, `spec/01` 6).
     pub upstreams_opened: bool,
+    /// The `PATH` the caller gave (`LoadOptions::path`).
+    pub search_path: Option<std::ffi::OsString>,
 }
 
 /// Options for opening a model.
@@ -78,6 +80,9 @@ pub struct Model {
 pub struct LoadOptions {
     /// `$HOME`, for `~/` in upstream locations. The core never reads the environment.
     pub home: Option<PathBuf>,
+    /// `$PATH`, to find the programs of `run` commands (layer 1). Without it a bare program name is
+    /// not judged.
+    pub path: Option<std::ffi::OsString>,
 }
 
 impl Model {
@@ -136,6 +141,7 @@ impl Model {
             upstreams,
             fingerprint,
             upstreams_opened: open_upstreams,
+            search_path: opts.path.clone(),
         };
         m.ir = m.build_ir(open_upstreams);
         let (mut diags, unopened) = check::check(&m, open_upstreams);

@@ -62,7 +62,7 @@ fn error(id: &Value, code: i64, message: &str, data: Option<Value>) -> Value {
 }
 
 /// Serve until standard input closes or `shutdown`.
-pub fn serve(home: Option<PathBuf>) -> u8 {
+pub fn serve(home: Option<PathBuf>, path: Option<std::ffi::OsString>) -> u8 {
     let stdin = std::io::stdin();
     let mut reader = stdin.lock();
     let stdout = std::io::stdout();
@@ -110,7 +110,7 @@ pub fn serve(home: Option<PathBuf>) -> u8 {
             }
             "exit" => return 0,
             "watch" | "unwatch" => Err((-32601, format!("method not found: {method} is not available in this version"), None)),
-            m if METHODS.contains(&m) => call(m, &params, home.clone()).map_err(|e| {
+            m if METHODS.contains(&m) => call(m, &params, home.clone(), path.clone()).map_err(|e| {
                 let data = json!({ "code": e.code, "message": e.message });
                 let code = if e.code == "invalid-argument" { -32602 } else { -32000 };
                 (code, e.message, Some(data))
@@ -173,14 +173,14 @@ fn to_value<T: serde::Serialize>(r: &T) -> Result<Value, CmdError> {
 }
 
 /// One command method: the same report as the CLI's `--json` (`spec/04` 4).
-fn call(method: &str, p: &Value, home: Option<PathBuf>) -> Result<Value, CmdError> {
+fn call(method: &str, p: &Value, home: Option<PathBuf>, path: Option<std::ffi::OsString>) -> Result<Value, CmdError> {
     let root = s(p, "root")?.ok_or_else(|| bad("every method takes `root`: the model root"))?;
     let cwd = std::env::current_dir().map_err(|e| CmdError::cannot_run("io-error", e.to_string()))?;
     let root = adm_core::layout::clean(&cwd.join(adm_core::layout::expand_home(&root, home.as_deref())));
     if !root.join(".adm").is_dir() {
         return Err(CmdError::cannot_run("no-model-root", format!("no model root at {}", root.display())));
     }
-    let ctx = Context::new(root.clone(), Anchor::Explicit, home);
+    let ctx = Context::new(root.clone(), Anchor::Explicit, home).with_path(path);
     let rel = |f: &str| if std::path::Path::new(f).is_absolute() { PathBuf::from(f) } else { root.join(f) };
     match method {
         "brief" => to_value(&command::brief::run(&ctx)?),

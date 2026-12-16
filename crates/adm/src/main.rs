@@ -391,13 +391,14 @@ fn main() -> ExitCode {
         },
     };
     if let Cmd::Serve = cli.command {
-        return ExitCode::from(serve::serve(std::env::var_os("HOME").map(PathBuf::from)));
+        return ExitCode::from(serve::serve(std::env::var_os("HOME").map(PathBuf::from), std::env::var_os("PATH")));
     }
     let json = json_flag(&cli.command);
     let mut stdout = std::io::stdout().lock();
     let home = std::env::var_os("HOME").map(PathBuf::from);
     let found = find_root();
-    let result = found.clone().and_then(|(root, anchor)| run(&cli.command, &Context::new(root, anchor, home)));
+    let path = std::env::var_os("PATH");
+    let result = found.clone().and_then(|(root, anchor)| run(&cli.command, &Context::new(root, anchor, home).with_path(path)));
     let code = match result {
         Ok(out) => {
             if json {

@@ -39,7 +39,13 @@ pub struct Context {
 
 impl Context {
     pub fn new(root: PathBuf, anchor: Anchor, home: Option<PathBuf>) -> Self {
-        Context { root, anchor, load: LoadOptions { home } }
+        Context { root, anchor, load: LoadOptions { home, path: None } }
+    }
+
+    /// The `PATH` to find `run` programs on (`LoadOptions::path`).
+    pub fn with_path(mut self, path: Option<std::ffi::OsString>) -> Self {
+        self.load.path = path;
+        self
     }
 
     pub fn root_str(&self) -> String {

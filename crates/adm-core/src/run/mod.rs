@@ -1,6 +1,6 @@
 //! `run` commands: tokenizing and running without a shell (`spec/04` 3.3).
 
-use std::path::{Path, PathBuf};
+use std::path::Path;
 
 /// Split a command on spaces; `'…'` and `"…"` group words. No expansion of any kind.
 pub fn tokenize(cmd: &str) -> Result<Vec<String>, String> {
@@ -40,14 +40,17 @@ pub fn tokenize(cmd: &str) -> Result<Vec<String>, String> {
     Ok(out)
 }
 
-/// Find the program of a command: a path (with `/`) relative to `root`, or a name on `PATH`.
-pub fn find_program(program: &str, root: &Path) -> Option<PathBuf> {
+/// Whether the program of a command is there: a path (with `/`) relative to `root`, or a name on the
+/// given `PATH` (the caller's; the core never reads the environment). Without a `PATH`, a bare name is
+/// taken as found: it cannot be judged.
+pub fn program_found(program: &str, root: &Path, path: Option<&std::ffi::OsStr>) -> bool {
     if program.contains('/') {
-        let p = root.join(program);
-        return p.is_file().then_some(p);
+        return root.join(program).is_file();
     }
-    let path = std::env::var_os("PATH")?;
-    std::env::split_paths(&path).map(|d| d.join(program)).find(|p| p.is_file())
+    match path {
+        Some(path) => std::env::split_paths(path).map(|d| d.join(program)).any(|p| p.is_file()),
+        None => true,
+    }
 }
 
 #[cfg(test)]
