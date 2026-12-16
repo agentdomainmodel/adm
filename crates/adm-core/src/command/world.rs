@@ -14,6 +14,15 @@ pub struct World<'m> {
     upstreams: BTreeMap<String, OnceCell<Result<Index, String>>>,
 }
 
+/// Why an address names no Entity: none of that name, or an upstream that cannot give instances.
+#[derive(Debug, Clone, thiserror::Error)]
+pub enum Unreachable {
+    #[error("{0}")]
+    NoEntity(String),
+    #[error("{0}")]
+    Upstream(String),
+}
+
 /// An instance found through an index, with the model that declares it.
 pub struct Found<'w> {
     pub row: Row,
@@ -32,14 +41,9 @@ impl<'m> World<'m> {
         Ok(World { model, own, upstreams })
     }
 
-    /// The upstream model if it is usable (opened without declaration errors).
+    /// The upstream model if its instances are usable (opened without declaration errors).
     pub fn upstream_model(&self, alias: &str) -> Result<&'m Model, String> {
-        let slot = self.model.upstream(alias).ok_or_else(|| format!("no upstream `{alias}`"))?;
-        match &slot.model {
-            Ok(m) if !m.has_errors() => Ok(m.as_ref()),
-            Ok(_) => Err(format!("upstream `{alias}` has declaration errors")),
-            Err(e) => Err(format!("upstream `{alias}` cannot be read: {e}")),
-        }
+        super::upstream(self.model, alias, super::Need::Instances).map_err(|e| e.message)
     }
 
     /// The upstream's index, synced on first use (in memory if its root is read-only).
@@ -54,20 +58,23 @@ impl<'m> World<'m> {
     }
 
     /// The model and Entity an address names, from the own model's point of view.
-    pub fn entity_of(&self, a: &Address) -> Result<(&'m Model, &'m ir::Entity), String> {
+    pub fn entity_of(&self, a: &Address) -> Result<(&'m Model, &'m ir::Entity), Unreachable> {
         let owner = match &a.alias {
             None => self.model,
-            Some(alias) => self.upstream_model(alias)?,
+            Some(alias) => self.upstream_model(alias).map_err(Unreachable::Upstream)?,
         };
-        owner.entity(&a.entity).map(|e| (owner, e)).ok_or_else(|| format!("no root Entity `{}`", a.qualified_entity()))
+        owner
+            .entity(&a.entity)
+            .map(|e| (owner, e))
+            .ok_or_else(|| Unreachable::NoEntity(format!("no root Entity `{}`", a.qualified_entity())))
     }
 
     /// Where an address points (`spec/03` 4.1·4.3).
     pub fn target(&self, a: &Address) -> Target {
         let (_, e) = match self.entity_of(a) {
             Ok(x) => x,
-            Err(why) if a.alias.is_some() && !why.starts_with("no root") => return Target::Unavailable(why),
-            Err(_) => return Target::Missing,
+            Err(Unreachable::Upstream(why)) => return Target::Unavailable(why),
+            Err(Unreachable::NoEntity(_)) => return Target::Missing,
         };
         if e.repository.as_ref().is_some_and(|r| r.medium == "external") {
             return Target::External;
@@ -81,7 +88,7 @@ impl<'m> World<'m> {
 
     /// Find an instance row by address.
     pub fn find(&self, a: &Address) -> Result<Option<Found<'m>>, String> {
-        let (owner, _) = self.entity_of(a)?;
+        let (owner, _) = self.entity_of(a).map_err(|e| e.to_string())?;
         let ix = match &a.alias {
             None => &self.own,
             Some(alias) => self.upstream_index(alias)?,

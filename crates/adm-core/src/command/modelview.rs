@@ -177,11 +177,7 @@ pub fn run(ctx: &Context, target: Option<&str>) -> Result<ModelReport, CmdError>
     match target.split_once('.') {
         Some((alias, "")) => upstream_map(&model, world.as_ref(), alias, &mut r)?,
         Some((alias, name)) => {
-            let slot = model.upstream(alias).ok_or_else(|| CmdError::result("not-found", format!("no upstream `{alias}` · adm brief")))?;
-            let up = slot
-                .model
-                .as_deref()
-                .map_err(|e| CmdError::cannot_run("upstream-unavailable", format!("upstream `{alias}` cannot be read: {e}")))?;
+            let up = super::upstream(&model, alias, super::Need::Declarations)?;
             element(&model, world.as_ref(), up, Some(alias), name, &mut r)?;
         }
         None => element(&model, world.as_ref(), &model, None, target, &mut r)?,
@@ -423,11 +419,8 @@ fn ref_fields(e: &ir::Entity, prefix: &str) -> Vec<(String, String)> {
 
 /// `adm model <alias>.`: what the upstream offers, latent unless used here (`spec/04` 2.1).
 fn upstream_map(model: &Model, world: Option<&World>, alias: &str, r: &mut ModelReport) -> Result<(), CmdError> {
-    let slot = model.upstream(alias).ok_or_else(|| CmdError::result("not-found", format!("no upstream `{alias}` · adm brief")))?;
-    let up = slot
-        .model
-        .as_deref()
-        .map_err(|e| CmdError::cannot_run("upstream-unavailable", format!("upstream `{alias}` cannot be read: {e}")))?;
+    let up = super::upstream(model, alias, super::Need::Declarations)?;
+    let slot = model.upstream(alias).ok_or_else(|| CmdError::cannot_run("invalid-argument", format!("no upstream `{alias}`")))?;
     r.kind = "upstream".into();
     r.head = Some(format!("upstream {alias} ({}) · {}", up.ir.model.title, slot.location));
     r.declared_at = Some(up.file_label());

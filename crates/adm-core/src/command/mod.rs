@@ -135,6 +135,30 @@ pub struct Located<'m> {
     pub entity: &'m crate::model::ir::Entity,
 }
 
+/// What a command needs of an upstream: its declarations only (`model`, `ir`, `impact`, `op`), or its
+/// instances too (`read`, `search`, ...), which an upstream with declaration errors cannot give (`spec/03` 0).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Need {
+    Declarations,
+    Instances,
+}
+
+/// The upstream model `alias` names: one rule for every command (an unknown alias is an argument error,
+/// an upstream that cannot be read, or has declaration errors when instances are needed, is unavailable).
+pub fn upstream<'m>(m: &'m Model, alias: &str, need: Need) -> Result<&'m Model, CmdError> {
+    let slot = m
+        .upstream(alias)
+        .ok_or_else(|| CmdError::cannot_run("invalid-argument", format!("no upstream `{alias}` in this model · adm brief")))?;
+    let up = slot
+        .model
+        .as_deref()
+        .map_err(|e| CmdError::cannot_run("upstream-unavailable", format!("upstream `{alias}` cannot be read: {e}")))?;
+    if need == Need::Instances && up.has_errors() {
+        return Err(CmdError::cannot_run("upstream-unavailable", format!("upstream `{alias}` has declaration errors: run adm check")));
+    }
+    Ok(up)
+}
+
 /// Resolve an address argument (`spec/02` 2.2). Unknown Entities are argument errors (exit 2).
 pub fn locate<'m>(m: &'m Model, s: &str) -> Result<Located<'m>, CmdError> {
     let addr = crate::layout::Address::parse(s).ok_or_else(|| {
@@ -142,21 +166,7 @@ pub fn locate<'m>(m: &'m Model, s: &str) -> Result<Located<'m>, CmdError> {
     })?;
     let owner = match &addr.alias {
         None => m,
-        Some(alias) => {
-            let slot = m
-                .upstream(alias)
-                .ok_or_else(|| CmdError::cannot_run("invalid-argument", format!("no upstream `{alias}` in this model")))?;
-            match &slot.model {
-                Ok(up) if !up.has_errors() => up.as_ref(),
-                Ok(_) => {
-                    return Err(CmdError::cannot_run(
-                        "upstream-unavailable",
-                        format!("upstream `{alias}` has declaration errors: run adm check"),
-                    ));
-                }
-                Err(e) => return Err(CmdError::cannot_run("upstream-unavailable", format!("upstream `{alias}` cannot be read: {e}"))),
-            }
-        }
+        Some(alias) => upstream(m, alias, Need::Instances)?,
     };
     let Some(entity) = owner.entity(&addr.entity) else {
         let roots = owner.roots_containing(&addr.entity);

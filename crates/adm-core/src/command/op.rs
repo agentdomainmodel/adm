@@ -25,14 +25,7 @@ pub fn run(ctx: &Context, target: &str, args: &[String], capture_stderr: bool) -
     let parts: Vec<&str> = target.split('.').collect();
     let (owner, entity, op) = match parts.as_slice() {
         [e, o] => (&model, *e, *o),
-        [a, e, o] => {
-            let slot = model.upstream(a).ok_or_else(|| CmdError::cannot_run("invalid-argument", format!("no upstream `{a}`")))?;
-            let up = slot
-                .model
-                .as_deref()
-                .map_err(|e| CmdError::cannot_run("upstream-unavailable", format!("upstream `{a}` cannot be read: {e}")))?;
-            (up, *e, *o)
-        }
+        [a, e, o] => (super::upstream(&model, a, super::Need::Declarations)?, *e, *o),
         _ => return Err(CmdError::cannot_run("invalid-argument", format!("`{target}` is not `<Entity>.<op>` or `<alias>.<Entity>.<op>`"))),
     };
     let decl = owner.entity(entity).ok_or_else(|| CmdError::cannot_run("invalid-argument", format!("no root Entity `{entity}`")))?;

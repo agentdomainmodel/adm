@@ -615,7 +615,7 @@ fn pattern_matches(ent: &CEnt, id: &str, re: &regex::Regex, field: Option<&str>)
 /// Addresses that point at `a` (and, with `both`, that `a` points at), with the field of each reference (`spec/04` 2.4).
 fn related(world: &World, a: &Address, both: bool, notes: &mut Vec<String>) -> Result<BTreeMap<String, Vec<Evidence>>, CmdError> {
     let mut out: BTreeMap<String, Vec<Evidence>> = BTreeMap::new();
-    let (_, decl) = world.entity_of(a).map_err(arg_error)?;
+    let (_, decl) = world.entity_of(a).map_err(|e| arg_error(e.to_string()))?;
     let mut add = |addr: String, field: String, inside: String, text: String| {
         out.entry(addr).or_default().push(Evidence { field, inside, text });
     };

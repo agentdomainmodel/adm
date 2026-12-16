@@ -1,0 +1,10 @@
+model home (홈) {
+  summary 선언 오류가 있는 상류
+}
+
+entity Note (메모) {
+  summary 메모 하나
+  identity 메모 하나
+  repository yaml
+  use NoSuchPolicy
+}

@@ -1,0 +1,4 @@
+model mine (내 모델) {
+  summary 상류 별칭을 푸는 규칙은 하나다.
+  upstream home home
+}

@@ -24,14 +24,7 @@ pub fn run(ctx: &Context) -> Result<IrReport, CmdError> {
 pub fn instance_schema(ctx: &Context, entity: &str) -> Result<serde_json::Value, CmdError> {
     let m = ctx.open()?;
     let (owner, name) = match entity.split_once('.') {
-        Some((alias, name)) => {
-            let slot = m.upstream(alias).ok_or_else(|| CmdError::cannot_run("invalid-argument", format!("no upstream `{alias}`")))?;
-            let up = slot
-                .model
-                .as_deref()
-                .map_err(|e| CmdError::cannot_run("upstream-unavailable", format!("upstream `{alias}` cannot be read: {e}")))?;
-            (up, name)
-        }
+        Some((alias, name)) => (super::upstream(&m, alias, super::Need::Declarations)?, name),
         None => (&m, entity),
     };
     let e = owner.entity(name).ok_or_else(|| CmdError::cannot_run("invalid-argument", format!("no root Entity `{entity}`")))?;
