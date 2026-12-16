@@ -10,6 +10,19 @@ pub fn is_meta(name: &str) -> bool {
     name == ".DS_Store" || name == ".gitkeep" || name.starts_with("._")
 }
 
+/// Why an entry can never be part of a closed place, whatever the place (`spec/02` 1.3, `D118`).
+fn refusal(name: &std::ffi::OsStr, link: bool) -> Option<&'static str> {
+    if link {
+        Some("a symbolic link: adm does not follow links in closed places")
+    } else if name.to_str().is_none() {
+        Some("a name that is not UTF-8")
+    } else if name.to_string_lossy().starts_with('.') {
+        Some("a hidden name (only OS and git meta files are ignored)")
+    } else {
+        None
+    }
+}
+
 struct Entry {
     name: String,
     dir: bool,
@@ -57,15 +70,7 @@ fn list(m: &Model, rel: &str, problems: &mut Vec<Diagnostic>) -> Option<Vec<Entr
             };
             let link = ft.is_some_and(|t| t.is_symlink());
             let dir = ft.is_some_and(|t| t.is_dir());
-            let refused = if link {
-                Some("a symbolic link: adm does not follow links in closed places")
-            } else if raw.to_str().is_none() {
-                Some("a name that is not UTF-8")
-            } else if name.starts_with('.') {
-                Some("a hidden name (only OS and git meta files are ignored)")
-            } else {
-                None
-            };
+            let refused = refusal(&raw, link);
             Some(Entry { name, dir, refused })
         })
         .collect();
@@ -176,4 +181,22 @@ pub fn check(m: &Model, jsonl_ids: &dyn Fn(&str) -> BTreeSet<String>) -> Vec<Dia
     }
     crate::diag::sort(&mut out);
     out
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// A name that is not UTF-8 is refused (APFS cannot hold one, so the integration test may skip).
+    #[cfg(unix)]
+    #[test]
+    fn refusals() {
+        use std::os::unix::ffi::OsStrExt;
+        let bad = std::ffi::OsStr::from_bytes(b"bad-\xff.yaml");
+        assert_eq!(refusal(bad, false), Some("a name that is not UTF-8"));
+        assert!(refusal(std::ffi::OsStr::new(".secret.yaml"), false).is_some());
+        assert!(refusal(std::ffi::OsStr::new("a.yaml"), true).is_some());
+        assert_eq!(refusal(std::ffi::OsStr::new("a.yaml"), false), None);
+        assert!(is_meta(".gitkeep") && is_meta("._x") && !is_meta(".yaml"));
+    }
 }

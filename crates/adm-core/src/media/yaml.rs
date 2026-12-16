@@ -205,6 +205,14 @@ mod tests {
     }
 
     #[test]
+    fn tags_are_ignored() {
+        // D126: a tag does not change what was written; the declaration gives the type.
+        let m = map("a: !!str 5\nb: !!int \"5\"\n");
+        assert!(matches!(&m[0].1, Node::Scalar { text, style: Style::Plain, .. } if text == "5"));
+        assert!(matches!(&m[1].1, Node::Scalar { text, style: Style::Quoted, .. } if text == "5"));
+    }
+
+    #[test]
     fn duplicate_key() {
         let e = parse("a: 1\nb: 2\na: 3\n", 0).expect_err("dup");
         assert!(e.duplicate_key);
