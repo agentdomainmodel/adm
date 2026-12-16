@@ -296,11 +296,23 @@ impl Index {
     }
 
     fn start(conn: Connection, m: &Model, on_disk: bool) -> Result<Index, IndexError> {
+        // Wait for other callers first: switching to WAL takes a lock they may hold.
+        conn.busy_timeout(std::time::Duration::from_secs(10))?;
         if on_disk {
-            conn.execute_batch("PRAGMA journal_mode=WAL;")?;
+            // Switching a new file to WAL can fail at once with SQLITE_BUSY while another caller holds it
+            // (the busy handler is not asked); try again until the same 10 s are up.
+            let deadline = std::time::Instant::now() + std::time::Duration::from_secs(10);
+            loop {
+                match conn.query_row("PRAGMA journal_mode=WAL", [], |r| r.get::<_, String>(0)) {
+                    Ok(_) => break,
+                    Err(e) if e.sqlite_error_code() == Some(rusqlite::ErrorCode::DatabaseBusy) && std::time::Instant::now() < deadline => {
+                        std::thread::sleep(std::time::Duration::from_millis(5));
+                    }
+                    Err(e) => return Err(e.into()),
+                }
+            }
             ensure_gitignore(&m.root);
         }
-        conn.busy_timeout(std::time::Duration::from_secs(10))?;
         conn.execute_batch("PRAGMA synchronous=NORMAL; PRAGMA temp_store=MEMORY;")?;
         // Schema set-up and format changes happen under the write lock: other callers may be here too.
         {

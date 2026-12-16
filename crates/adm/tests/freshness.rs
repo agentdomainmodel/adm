@@ -139,14 +139,21 @@ fn a_broken_index_is_rebuilt_on_disk() {
 fn same_second_edits_and_old_time_stamps() {
     let p = root("racy");
     write(&p, ".adm/model.adm", MODEL);
+    // A file system with whole-second time stamps: every write gets the current second.
+    let coarse = |f: &Path| {
+        let now = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).expect("now").as_secs();
+        let t = std::time::UNIX_EPOCH + std::time::Duration::from_secs(now);
+        std::fs::File::options().write(true).open(f).expect("open").set_modified(t).expect("set mtime");
+    };
+    let f = p.join("adm_instances/Note/a.yaml");
     write(&p, "adm_instances/Note/a.yaml", "text: 05-03\n");
+    coarse(&f);
     let ctx = Context::new(p.clone(), Anchor::Explicit, None);
     assert_eq!(find(&ctx, "05-03"), ["Note/a"]);
-    // Same size, same mtime, same inode: only the time of indexing tells it may have changed.
-    let f = p.join("adm_instances/Note/a.yaml");
-    let mtime = std::fs::metadata(&f).expect("meta").modified().expect("mtime");
+    // Same size and inode; within the same second the same mtime: only the time of indexing tells it may
+    // have changed.
     std::fs::write(&f, "text: 05-04\n").expect("write");
-    std::fs::File::options().write(true).open(&f).expect("open").set_modified(mtime).expect("set mtime");
+    coarse(&f);
     assert_eq!(find(&ctx, "05-04"), ["Note/a"], "the index read the file again");
     // A time stamp before 1970.
     write(&p, "adm_instances/Note/old.yaml", "text: 옛 메모\n");
