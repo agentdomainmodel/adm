@@ -3,3 +3,4 @@ args = ["export", "FrictionCase"]
 fs.base = "."
 fs.cwd = "self-dev"
 status.code = 0
+fs.sandbox = true

@@ -2,3 +2,4 @@
 args = ["read", "Observation/agy-conversation-id", "--json"]
 fs.base = "."
 fs.cwd = "self-dev"
+fs.sandbox = true

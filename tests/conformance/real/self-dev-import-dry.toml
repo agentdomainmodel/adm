@@ -3,3 +3,4 @@ args = ["import", "Provider", "../export-provider.jsonl", "--dry-run"]
 fs.base = "."
 fs.cwd = "self-dev"
 status.code = 1
+fs.sandbox = true

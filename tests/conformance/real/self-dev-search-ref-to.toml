@@ -2,3 +2,4 @@
 args = ["search", "--ref-to", "Provider/agy", "--sort", "id", "--all"]
 fs.base = "."
 fs.cwd = "self-dev"
+fs.sandbox = true

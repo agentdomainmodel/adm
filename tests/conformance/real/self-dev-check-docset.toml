@@ -2,3 +2,4 @@
 args = ["check", "DocSet/spec"]
 fs.base = "."
 fs.cwd = "self-dev"
+fs.sandbox = true

@@ -2,3 +2,4 @@
 args = ["search", "home.SecretVault", "--pattern", "볼트", "--sort", "id"]
 fs.base = "."
 fs.cwd = "self-dev"
+fs.sandbox = true

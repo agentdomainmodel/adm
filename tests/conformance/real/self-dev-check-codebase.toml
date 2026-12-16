@@ -2,3 +2,4 @@
 args = ["check", "Codebase/agent-home"]
 fs.base = "."
 fs.cwd = "self-dev"
+fs.sandbox = true

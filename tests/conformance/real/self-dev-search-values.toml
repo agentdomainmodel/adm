@@ -2,3 +2,4 @@
 args = ["search", "Observation", "--values", "subject.system.system"]
 fs.base = "."
 fs.cwd = "self-dev"
+fs.sandbox = true

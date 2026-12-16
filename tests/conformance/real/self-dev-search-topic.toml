@@ -2,3 +2,4 @@
 args = ["search", "Observation", "--where", "topic = session-identity", "--sort", "id"]
 fs.base = "."
 fs.cwd = "self-dev"
+fs.sandbox = true

@@ -3,3 +3,4 @@ args = ["impact", "Observation.subject.system"]
 fs.base = "."
 fs.cwd = "self-dev"
 status.code = 0
+fs.sandbox = true

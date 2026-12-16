@@ -2,3 +2,4 @@
 args = ["check", "home.SecretVault/market-desk"]
 fs.base = "."
 fs.cwd = "self-dev"
+fs.sandbox = true

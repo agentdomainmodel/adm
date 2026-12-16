@@ -2,3 +2,4 @@
 args = ["check"]
 fs.base = "."
 fs.cwd = "home"
+fs.sandbox = true

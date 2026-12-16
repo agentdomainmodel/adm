@@ -4,3 +4,4 @@ fs.base = "."
 fs.cwd = "self-dev"
 env.add.ADM_ROOT = "."
 env.add.HOME = "/nonexistent-home"
+fs.sandbox = true

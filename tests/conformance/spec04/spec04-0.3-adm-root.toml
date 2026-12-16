@@ -3,3 +3,4 @@ args = ["ir", "--json"]
 fs.base = "spec04-0.3-adm-root.in"
 fs.cwd = "spec04-0.3-adm-root.in/other"
 env.add.ADM_ROOT = "../sub/model"
+fs.sandbox = true

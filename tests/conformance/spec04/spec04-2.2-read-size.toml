@@ -2,3 +2,4 @@
 args = ["read", "Trip/huge"]
 fs.base = "spec04-2.2-read.in"
 fs.cwd = "spec04-2.2-read.in"
+fs.sandbox = true

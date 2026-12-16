@@ -3,3 +3,4 @@ args = ["import", "Booking", "-", "--dry-run"]
 fs.base = "spec04-3.2-transfer.in"
 fs.cwd = "spec04-3.2-transfer.in"
 stdin = "{\"id\":\"via-stdin\",\"trip\":\"Trip/osaka\"}\n"
+fs.sandbox = true

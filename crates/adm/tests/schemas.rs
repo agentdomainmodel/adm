@@ -1,6 +1,8 @@
 //! JSON Schemas (`spec/04` 4): `schemas/*.json` match the Rust types, and instance schemas accept real data.
 //! Regenerate the files with `ADM_WRITE_SCHEMAS=1 cargo test -p adm --test schemas`.
 
+mod common;
+
 use adm_core::command::{Anchor, Context, transfer};
 use std::path::PathBuf;
 
@@ -27,8 +29,8 @@ fn report_schemas_match_the_types() {
 
 #[test]
 fn real_instances_fit_their_instance_schemas() {
-    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../tests/conformance/real/self-dev");
-    let ctx = Context::new(root, Anchor::Explicit, None);
+    let (_scratch, real) = common::fixture("real");
+    let ctx = Context::new(real.join("self-dev"), Anchor::Explicit, None);
     for entity in ["DocSet", "FrictionCase", "Observation", "Provider", "ReferenceSystem", "Survey"] {
         let schema = adm_core::command::ir::instance_schema(&ctx, entity).expect("schema");
         let validator = jsonschema::validator_for(&schema).expect("valid schema");

@@ -2,3 +2,4 @@
 args = ["ir", "--instance-schema", "DocSet"]
 fs.base = "."
 fs.cwd = "self-dev"
+fs.sandbox = true
