@@ -101,6 +101,8 @@ pub enum ImpactKind {
     Service,
     Upstream,
     UpstreamElement,
+    Instance,
+    UpstreamInstance,
 }
 
 impl ImpactKind {
@@ -116,6 +118,8 @@ impl ImpactKind {
             ImpactKind::Service => "service",
             ImpactKind::Upstream => "upstream",
             ImpactKind::UpstreamElement => "upstream element",
+            ImpactKind::Instance => "instance",
+            ImpactKind::UpstreamInstance => "upstream instance",
         }
     }
 }
@@ -150,12 +154,24 @@ enum Target<'m> {
     Service(&'m ir::Service),
     Upstream(String),
     UpstreamElement { alias: String, name: String, title: String, entity: bool },
+    Instance { addr: crate::layout::Address, title: String },
 }
 
 fn resolve<'m>(m: &'m Model, t: &str) -> Result<Target<'m>, CmdError> {
     let unknown = || CmdError::result("not-found", format!("no element `{t}` · adm brief"));
     if let Some(alias) = t.strip_suffix('.') {
         return m.upstream(alias).map(|_| Target::Upstream(alias.to_string())).ok_or_else(unknown);
+    }
+    if t.contains('/') {
+        let addr = crate::layout::Address::parse(t).ok_or_else(unknown)?;
+        let title = match &addr.alias {
+            None => m.entity(&addr.entity).ok_or_else(unknown)?.title.clone(),
+            Some(alias) => match m.upstream(alias).ok_or_else(unknown)?.model.as_deref() {
+                Ok(up) => up.entity(&addr.entity).ok_or_else(unknown)?.title.clone(),
+                Err(_) => String::new(),
+            },
+        };
+        return Ok(Target::Instance { addr, title });
     }
     let parts: Vec<&str> = t.split('.').collect();
     if parts.len() == 2 && m.upstream(parts[0]).is_some() {
@@ -339,25 +355,9 @@ pub fn run(ctx: &Context, target: &str, all: bool) -> Result<ImpactReport, CmdEr
     };
     let ix_err = |e: crate::index::IndexError| CmdError::cannot_run("index-error", e.to_string());
     let mut lists: Vec<AddressList> = Vec::new();
-    let refs_to = |w: &World, alias: Option<&str>, entity: &str| -> Result<AddressList, CmdError> {
-        let label = alias.map_or(entity.to_string(), |a| format!("{a}.{entity}"));
-        let mut lines: Vec<AddressLine> = w
-            .own
-            .refs_all()
-            .map_err(ix_err)?
-            .into_iter()
-            .filter(|x| x.to.alias.as_deref() == alias && x.to.entity == entity)
-            .map(|x| AddressLine {
-                address: format!("{}/{}", x.from_entity, x.from_id),
-                inside: x.from_path.clone(),
-                field: Some(x.field_path.clone()),
-                to: Some(x.to.to_string()),
-                value: None,
-                location: super::Location::line(x.path.clone(), x.line),
-            })
-            .collect();
-        lines.sort_by(|a, b| a.address.cmp(&b.address).then_with(|| a.detail().cmp(&b.detail())));
-        Ok(AddressList { list: ListKind::References { target: label }, total: lines.len(), addresses: lines })
+    let refs_to_entity = |w: &World, alias: Option<&str>, entity: &str| -> Result<AddressList, CmdError> {
+        let rows = w.own.refs_all().map_err(ix_err)?.into_iter().filter(|x| x.to.alias.as_deref() == alias && x.to.entity == entity);
+        Ok(references(rows, alias.map_or(entity.to_string(), |a| format!("{a}.{entity}"))))
     };
     match &t {
         Target::Entity(e) => {
@@ -385,7 +385,7 @@ pub fn run(ctx: &Context, target: &str, all: bool) -> Result<ImpactReport, CmdEr
                     lines.sort_by(|a, b| a.address.cmp(&b.address));
                     lists.push(AddressList { list: ListKind::Instances { entity: e.name.clone() }, total: lines.len(), addresses: lines });
                 }
-                lists.push(refs_to(w, None, &e.name)?);
+                lists.push(refs_to_entity(w, None, &e.name)?);
             }
         }
         Target::Inside { root, path } => {
@@ -497,7 +497,28 @@ pub fn run(ctx: &Context, target: &str, all: bool) -> Result<ImpactReport, CmdEr
             r.declarations = structural(&model, &|w| w == q);
             r.candidates = text_candidates(&model, &mut r.notes, &q, title);
             if let (Some(w), true) = (&world, *entity) {
-                lists.push(refs_to(w, Some(alias), name)?);
+                lists.push(refs_to_entity(w, Some(alias), name)?);
+            }
+        }
+        Target::Instance { addr, title } => {
+            if let Some(alias) = &addr.alias
+                && let Some(Err(err)) = model.upstream(alias).map(|s| &s.model)
+            {
+                r.notes.push(super::Note::UpstreamUnreadable { alias: alias.clone(), message: err.to_string() });
+            }
+            r.kind = if addr.alias.is_some() { ImpactKind::UpstreamInstance } else { ImpactKind::Instance };
+            r.title = title.clone();
+            let key = addr.to_string();
+            r.candidates = text_candidates(&model, &mut r.notes, &key, "");
+            if let Some(w) = &world {
+                // Only refs written in this model's own files, so a host asking every model counts each once (`spec/05` 3).
+                lists.push(references(w.own.refs_to(addr).map_err(ix_err)?, key));
+                let q = addr.qualified_entity();
+                for e in model.root_entities() {
+                    if e.repository.as_ref().is_some_and(|x| x.medium == "external") && super::check::targets_of(e).contains(&q) {
+                        r.notes.push(super::Note::ExternalIncomingNotIndexed { entity: e.name.clone() });
+                    }
+                }
             }
         }
     }
@@ -505,6 +526,23 @@ pub fn run(ctx: &Context, target: &str, all: bool) -> Result<ImpactReport, CmdEr
         r.instances = Some(lists);
     }
     Ok(r)
+}
+
+/// A reference list from stored `ref` rows.
+fn references(rows: impl IntoIterator<Item = crate::index::RefRow>, target: String) -> AddressList {
+    let mut lines: Vec<AddressLine> = rows
+        .into_iter()
+        .map(|x| AddressLine {
+            address: format!("{}/{}", x.from_entity, x.from_id),
+            inside: x.from_path,
+            field: Some(x.field_path),
+            to: Some(x.to.to_string()),
+            value: None,
+            location: super::Location::line(x.path, x.line),
+        })
+        .collect();
+    lines.sort_by(|a, b| a.address.cmp(&b.address).then_with(|| a.detail().cmp(&b.detail())));
+    AddressList { list: ListKind::References { target }, total: lines.len(), addresses: lines }
 }
 
 /// Instances with a value at a path (or with that option chosen), from the index.

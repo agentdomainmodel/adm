@@ -423,13 +423,13 @@ adm check [<주소>] [--check-external] [--all] [--json]
 adm impact <대상> [--all] [--json]
 ```
 
-- **대상**: Entity(`LodgingBooking`), 경계 안 Entity(`Trip.Day`), 칸 경로(`LodgingBooking.amount`, `Trip.Day.date`), 보기(`LodgingBooking.status.cancelled`), Entity 안 Policy(`LodgingBooking.FreeCancelOnly`), Specification(`LodgingBooking.FreeCancel`), 메서드(`LodgingBooking.cancel`), 모델 수준 Policy, Service, 상류 별칭(`home.`, `adm model`과 같은 마침표 표기), 들인 상류 요소(`home.Email`, `home.NoPlainSecret`).
+- **대상**: Entity(`LodgingBooking`), 경계 안 Entity(`Trip.Day`), 칸 경로(`LodgingBooking.amount`, `Trip.Day.date`), 보기(`LodgingBooking.status.cancelled`), Entity 안 Policy(`LodgingBooking.FreeCancelOnly`), Specification(`LodgingBooking.FreeCancel`), 메서드(`LodgingBooking.cancel`), 모델 수준 Policy, Service, 상류 별칭(`home.`, `adm model`과 같은 마침표 표기), 들인 상류 요소(`home.Email`, `home.NoPlainSecret`), 인스턴스 주소(`LodgingBooking/namba-hotel`, 상류 인스턴스는 `home.Email/abc123`).
 - **보이는 것**:
   - **선언의 구조적 언급**: `ref` 자료형, `use` 줄, `body` 목록, `spec`의 `where` 경로 등을 `파일:줄`과 함께.
-  - **인스턴스**: 로컬 선언 오류가 있으면 싣지 않고 `→ instance data skipped: declaration errors`를 밝힌다(`03` 0절). 그 밖에는 그 칸·보기 값을 가진 인스턴스 수와 주소, 그 Entity를 가리키는 `ref`의 수와 주소(가드 적용). 별칭이면 그 별칭을 적은 `ref` 값 전부.
+  - **인스턴스**: 로컬 선언 오류가 있으면 싣지 않고 `→ instance data skipped: declaration errors`를 밝힌다(`03` 0절). 그 밖에는 그 칸·보기 값을 가진 인스턴스 수와 주소, 그 Entity를 가리키는 `ref`의 수와 주소(가드 적용). 별칭이면 그 별칭을 적은 `ref` 값 전부. 인스턴스 주소면 이 모델의 인스턴스에 적힌, 그 주소를 가리키는 `ref`만 보인다(자기 색인). 상류의 색인과 `op get`은 열지 않고 대상 인스턴스가 있는지도 보지 않으므로, 이미 지운 인스턴스를 가리키는 `ref`도 찾는다. 그 주소를 가리킬 수 있는 이 모델의 `external` Entity는 `→ incoming refs from external Entity <E> are not indexed`로 밝힌다.
   - **글 속 언급 (후보)**: 선언의 글과 `SKILL.md`에서 그 키와 `title`이 나오는 자리. 글자 일치라 거짓 양성이 있을 수 있어 `candidates`로 갈라 보인다(글 속에 별도 링크 문법을 두지 않는 대신이다).
 - 이 모델을 상류로 등록한 다른 모델은 adm이 모른다. 상류 쪽 모델에서 부르면 `→ models that use this one as upstream are not known to adm`를 밝힌다(`01` 6절).
-- **출력의 모양**: `# impact of <대상> (<title>) · <종류>`, 위 안내 줄, `## Declarations`(`- <파일>:<줄> \`<원문 줄>\``), `## Instances`(`→ <N> instances of <Entity>`·`references to <대상>`·`instances with <경로>`·`instances choosing <경로> = <보기>`·`ref values written with <별칭>.`와 주소 줄, 20개 가드), `## Text mentions (candidates)`(선언의 글 칸과 이 모델 Skill의 `SKILL.md`에서 키를 낱말로, `title`을 글자로 찾은 줄). 없는 대상은 `→ no element <대상> · adm brief`(종료 코드 `1`).
+- **출력의 모양**: `# impact of <대상> (<title>) · <종류>`, 위 안내 줄, `## Declarations`(`- <파일>:<줄> \`<원문 줄>\``), `## Instances`(`→ <N> instances of <Entity>`·`references to <대상>`·`instances with <경로>`·`instances choosing <경로> = <보기>`·`ref values written with <별칭>.`와 주소 줄, 20개 가드), `## Text mentions (candidates)`(선언의 글 칸과 이 모델 Skill의 `SKILL.md`에서 키를 낱말로, `title`을 글자로 찾은 줄. 인스턴스 주소는 주소를 낱말로만 찾는다). 없는 대상은 `→ no element <대상> · adm brief`(종료 코드 `1`).
 
 ### 3.2 `adm export` · `adm import`: 정본 JSONL로 옮기고 들이기
 

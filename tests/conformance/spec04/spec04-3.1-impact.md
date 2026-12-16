@@ -11,6 +11,7 @@ $ adm impact LodgingBooking
 
 ## Declarations
 - .adm/model.adm:119 `booking (예약) ref LodgingBooking`
+- .adm/model.adm:144 `booking (예약) ref LodgingBooking`
 
 ## Instances
 → 2 instances of LodgingBooking
@@ -183,5 +184,56 @@ $ adm impact Nope
 ? 1
 → model root [CWD] (found from cwd)
 → no element `Nope` · adm brief
+
+$ adm impact LodgingBooking/namba-hotel
+→ model root [CWD] (found from cwd)
+# impact of LodgingBooking/namba-hotel (숙소 예약) · instance
+→ models that use this one as upstream are not known to adm
+→ incoming refs from external Entity PartnerMessage are not indexed
+
+## Declarations
+→ none
+
+## Instances
+→ 1 reference to LodgingBooking/namba-hotel
+- ReplyTask/r-1 › booking → LodgingBooking/namba-hotel · adm_instances/ReplyTask/r-1.yaml:2
+
+## Text mentions (candidates)
+→ none
+
+$ adm impact home.Email/abc123
+→ model root [CWD] (found from cwd)
+# impact of home.Email/abc123 (메일) · upstream instance
+→ models that use this one as upstream are not known to adm
+
+## Declarations
+→ none
+
+## Instances
+→ 2 references to home.Email/abc123
+- LodgingBooking/namba-hotel › confirmation → home.Email/abc123 · adm_instances/LodgingBooking/namba-hotel.yaml:3
+- ReplyTask/r-1 › mail → home.Email/abc123 · adm_instances/ReplyTask/r-1.yaml:1
+
+## Text mentions (candidates)
+→ none
+
+$ adm impact Trip/jeju
+→ model root [CWD] (found from cwd)
+# impact of Trip/jeju (여행) · instance
+→ models that use this one as upstream are not known to adm
+
+## Declarations
+→ none
+
+## Instances
+→ 0 references to Trip/jeju
+
+## Text mentions (candidates)
+→ none
+
+$ adm impact Nope/x
+? 1
+→ model root [CWD] (found from cwd)
+→ no element `Nope/x` · adm brief
 
 `````

@@ -131,3 +131,15 @@ use home.Contact
 service plan-route (동선 짜기) skill .adm/skills/plan-route
 
 use home.backup
+
+entity PartnerMessage (거래처 메시지) {
+  summary 숙소와 주고받은 메시지 한 통
+  identity 메시지 한 통이 하나다.
+  repository external {
+    id 메시지 id
+    op get (읽기) {
+      description 메신저 도구로 읽는다.
+    }
+  }
+  booking (예약) ref LodgingBooking
+}

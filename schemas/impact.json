@@ -93,7 +93,9 @@
         "method",
         "service",
         "upstream",
-        "upstream_element"
+        "upstream_element",
+        "instance",
+        "upstream_instance"
       ]
     },
     "Note": {
