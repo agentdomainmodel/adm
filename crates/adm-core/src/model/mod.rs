@@ -52,6 +52,9 @@ pub struct Model {
     pub ir: ir::Ir,
     /// Layer-1 diagnostics of this model's own declarations.
     pub diagnostics: Vec<Diagnostic>,
+    /// `upstream-invalid` of upstreams that cannot be opened: shown by `adm check`, isolated from the
+    /// own declaration errors (`spec/03` 0, `D117`).
+    pub unopened_upstreams: Vec<Diagnostic>,
     pub upstreams: Vec<UpstreamSlot>,
     /// SHA of the declaration file, for index invalidation.
     pub fingerprint: String,
@@ -112,13 +115,15 @@ impl Model {
             },
             ast: parsed.file,
             diagnostics: parsed.warnings,
+            unopened_upstreams: vec![],
             upstreams,
             fingerprint,
             upstreams_opened: open_upstreams,
         };
         m.ir = m.build_ir(open_upstreams);
-        let mut diags = check::check(&m, open_upstreams);
+        let (mut diags, unopened) = check::check(&m, open_upstreams);
         m.diagnostics.append(&mut diags);
+        m.unopened_upstreams = unopened;
         crate::diag::sort(&mut m.diagnostics);
         Ok(m)
     }

@@ -10,11 +10,14 @@ struct Ck<'a> {
     m: &'a Model,
     file: String,
     out: Vec<Diagnostic>,
+    /// `upstream` lines whose model cannot be opened (isolated, not local errors).
+    unopened: Vec<Diagnostic>,
     with_upstreams: bool,
 }
 
-pub(super) fn check(m: &Model, with_upstreams: bool) -> Vec<Diagnostic> {
-    let mut c = Ck { m, file: m.file_label(), out: Vec::new(), with_upstreams };
+/// Layer 1: the own model's diagnostics, and the upstreams that cannot be opened.
+pub(super) fn check(m: &Model, with_upstreams: bool) -> (Vec<Diagnostic>, Vec<Diagnostic>) {
+    let mut c = Ck { m, file: m.file_label(), out: Vec::new(), unopened: Vec::new(), with_upstreams };
     c.model_block();
     c.top_names();
     for item in &m.ast.items {
@@ -28,7 +31,7 @@ pub(super) fn check(m: &Model, with_upstreams: bool) -> Vec<Diagnostic> {
     c.policy_uses();
     c.ref_cycles();
     c.places();
-    c.out
+    (c.out, c.unopened)
 }
 
 impl<'a> Ck<'a> {
@@ -72,13 +75,23 @@ impl<'a> Ck<'a> {
                         self.err(codes::UPSTREAM_INVALID, u.location.pos, "a model cannot register itself as an upstream");
                     }
                 }
-                Err(super::LoadError::NoModel(p)) => self.err(
+                // An upstream that cannot be opened is isolated: shown by `adm check` at its line, never
+                // counted as a local declaration error (`spec/03` 0, `D117`).
+                Err(super::LoadError::NoModel(p)) => self.unopened.push(Diagnostic::error(
                     codes::UPSTREAM_INVALID,
-                    u.location.pos,
+                    self.file.clone(),
+                    u.location.pos.line,
+                    Some(u.location.pos.col),
                     format!("no model root at {}: .adm/model.adm is missing", p.display()),
-                ),
+                )),
                 Err(super::LoadError::Syntax(_)) => {} // the upstream's own syntax error is reported
-                Err(e) => self.err(codes::UPSTREAM_INVALID, u.location.pos, format!("upstream `{}` cannot be read: {e}", u.alias.value)),
+                Err(e) => self.unopened.push(Diagnostic::error(
+                    codes::UPSTREAM_INVALID,
+                    self.file.clone(),
+                    u.location.pos.line,
+                    Some(u.location.pos.col),
+                    format!("upstream `{}` cannot be read: {e}", u.alias.value),
+                )),
             }
         }
         for p in &mb.policies {

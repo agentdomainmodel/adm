@@ -356,6 +356,8 @@ pub fn targets_of(e: &ir::Entity) -> Vec<String> {
 /// Layer 1 of the own model, then the errors of each upstream (isolated, `spec/03` 4.1).
 pub fn declaration_diagnostics(model: &Model) -> Vec<Diagnostic> {
     let mut out = model.diagnostics.clone();
+    out.extend(model.unopened_upstreams.iter().cloned());
+    diag::sort(&mut out);
     for slot in &model.upstreams {
         match &slot.model {
             Ok(up) => {

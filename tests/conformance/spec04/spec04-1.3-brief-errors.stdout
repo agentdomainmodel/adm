@@ -1,7 +1,7 @@
 # model trips (여행)
 여행을 다룬다.
 → root [CWD] (found from cwd) · declared in .adm/model.adm
-→ 2 declaration errors · run adm check
+→ 1 declaration error · run adm check
 → instance data skipped: declaration errors
 
 ## Map
