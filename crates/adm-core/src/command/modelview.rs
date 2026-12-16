@@ -389,6 +389,20 @@ fn entity(model: &Model, world: Option<&World>, owner: &Model, alias: Option<&st
             }
         }
     }
+    // An upstream this Entity takes policies or references from but that cannot be opened (`D117`).
+    let mut unreadable: Vec<String> = Vec::new();
+    let written =
+        e.uses.iter().chain(used.into_iter().flat_map(|u| u.uses.iter())).cloned().chain(ref_fields(e, "").into_iter().map(|(_, t)| t));
+    for w in written {
+        let Some((a, _)) = w.split_once('.') else { continue };
+        if alias.is_some() || unreadable.iter().any(|x| x == a) {
+            continue;
+        }
+        if let Some(Err(err)) = model.upstream(a).map(|s| &s.model) {
+            unreadable.push(a.to_string());
+            r.notes.push(super::Note::UpstreamUnreadable { alias: a.to_string(), message: err.to_string() });
+        }
+    }
     // Applied shared policies: the declaring model's own `use`, then what this model adds.
     let mut uses: Vec<(String, &Model)> = e.uses.iter().map(|u| (u.clone(), owner)).collect();
     if let Some(u) = used {

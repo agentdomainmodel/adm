@@ -15,6 +15,13 @@
       "format": "uint",
       "minimum": 0
     },
+    "upstream_problems": {
+      "description": "Upstreams that cannot be opened: their elements show as `unknown` in the IR (`D117`).",
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/Diagnostic"
+      }
+    },
     "ir_version": {
       "type": "string"
     },
@@ -56,6 +63,54 @@
           "type": "string",
           "const": "explicit"
         }
+      ]
+    },
+    "Diagnostic": {
+      "description": "One problem found in a declaration, a closed place or an instance.",
+      "type": "object",
+      "properties": {
+        "severity": {
+          "$ref": "#/$defs/Severity"
+        },
+        "code": {
+          "description": "Stable kebab-case code (see [`codes`]).",
+          "type": "string"
+        },
+        "file": {
+          "description": "File as shown to the user: relative to the model root, or the upstream location joined with the file.",
+          "type": "string"
+        },
+        "line": {
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 0
+        },
+        "column": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "format": "uint32",
+          "minimum": 0
+        },
+        "message": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "severity",
+        "code",
+        "file",
+        "line",
+        "message"
+      ]
+    },
+    "Severity": {
+      "description": "How bad a diagnostic is.",
+      "type": "string",
+      "enum": [
+        "error",
+        "warning"
       ]
     },
     "IrModel": {

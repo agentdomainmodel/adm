@@ -235,6 +235,27 @@
           ]
         },
         {
+          "description": "An upstream this element takes from cannot be opened: what comes from it is not shown.",
+          "type": "object",
+          "properties": {
+            "kind": {
+              "type": "string",
+              "const": "upstream_unreadable"
+            },
+            "alias": {
+              "type": "string"
+            },
+            "message": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind",
+            "alias",
+            "message"
+          ]
+        },
+        {
           "description": "A `SKILL.md` could not be read: its mentions are not shown.",
           "type": "object",
           "properties": {

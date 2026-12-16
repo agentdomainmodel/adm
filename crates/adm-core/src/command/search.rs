@@ -205,16 +205,21 @@ fn find_spec(world: &World, arg: &str, entities: &[String]) -> Result<(String, i
     let parts: Vec<&str> = arg.split('.').collect();
     // Every (qualified Entity, spec) visible here: own Entities, used upstream Entities and their added specs.
     let mut all: Vec<(String, ir::Spec)> = Vec::new();
+    // Used upstream Entities whose own specs cannot be seen (`D117`).
+    let mut unavailable: Vec<(String, String)> = Vec::new();
     for e in world.model.root_entities() {
         all.extend(e.specs.iter().map(|s| (e.name.clone(), s.clone())));
     }
     for u in world.model.uses() {
         let q = format!("{}.{}", u.alias, u.name);
         all.extend(u.specs.iter().map(|s| (q.clone(), s.clone())));
-        if let Ok(up) = world.upstream_model(&u.alias)
-            && let Some(e) = up.entity(&u.name)
-        {
-            all.extend(e.specs.iter().map(|s| (q.clone(), s.clone())));
+        match world.upstream_model(&u.alias) {
+            Ok(up) => {
+                if let Some(e) = up.entity(&u.name) {
+                    all.extend(e.specs.iter().map(|s| (q.clone(), s.clone())));
+                }
+            }
+            Err(why) => unavailable.push((q.clone(), why)),
         }
     }
     let (entity, name) = match parts.as_slice() {
@@ -227,7 +232,18 @@ fn find_spec(world: &World, arg: &str, entities: &[String]) -> Result<(String, i
     let hits: Vec<&(String, ir::Spec)> = all.iter().filter(|(e, s)| s.name == name && entity.as_ref().is_none_or(|x| x == e)).collect();
     match hits.as_slice() {
         [one] => Ok((*one).clone()),
-        [] => Err(arg_error(format!("no Specification `{arg}`"))),
+        [] => {
+            let why: Vec<String> =
+                unavailable.iter().filter(|(e, _)| entity.as_ref().is_none_or(|x| x == e)).map(|(e, w)| format!("{e}: {w}")).collect();
+            if why.is_empty() {
+                Err(arg_error(format!("no Specification `{arg}`")))
+            } else {
+                Err(CmdError::cannot_run(
+                    "upstream-unavailable",
+                    format!("no Specification `{arg}` found; not searched: {}", why.join("; ")),
+                ))
+            }
+        }
         many => Err(arg_error(format!(
             "`{name}` is a Specification of {}: write <Entity>.{name}",
             many.iter().map(|(e, _)| e.as_str()).collect::<Vec<_>>().join(", ")

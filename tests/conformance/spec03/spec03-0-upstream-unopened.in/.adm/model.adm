@@ -8,4 +8,12 @@ entity Trip (여행) {
   identity 여행 하나
   repository yaml
   name (이름) text required
+  guide (안내인) ref gone.Person
+  use gone.Careful
+}
+
+use gone.Person {
+  spec Old (오래된 사람) {
+    criteria 오래 안 본 사람
+  }
 }

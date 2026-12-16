@@ -50,6 +50,8 @@ pub enum Note {
     UpstreamSkipped { alias: String, unreadable: bool },
     /// Instance data could not be read from an index (counts, references); the message says why.
     IndexUnavailable { alias: Option<String>, message: String },
+    /// An upstream this element takes from cannot be opened: what comes from it is not shown.
+    UpstreamUnreadable { alias: String, message: String },
     /// A `SKILL.md` could not be read: its mentions are not shown.
     SkillUnreadable { path: String, message: String },
     /// An `external` Entity named in a search: adm does not read its store.
@@ -72,6 +74,9 @@ impl Note {
             Note::UpstreamSkipped { alias, unreadable: true } => format!("upstream {alias} skipped (cannot be read)"),
             Note::IndexUnavailable { alias: None, message } => format!("instance data cannot be read: {message}"),
             Note::IndexUnavailable { alias: Some(a), message } => format!("instance data of upstream {a} cannot be read: {message}"),
+            Note::UpstreamUnreadable { alias, message } => {
+                format!("upstream {alias} cannot be read: {message} · what comes from it is not shown")
+            }
             Note::SkillUnreadable { path, message } => format!("{path} cannot be read: {message} · its mentions are not shown"),
             Note::ExternalNotSearched { entity } => format!("{entity} is external: use its Repository ops (adm model {entity})"),
             Note::DownstreamUnknown => "models that use this one as upstream are not known to adm".into(),

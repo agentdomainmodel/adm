@@ -43,14 +43,26 @@ pub fn tokenize(cmd: &str) -> Result<Vec<String>, String> {
 /// Whether the program of a command is there: a path (with `/`) relative to `root`, or a name on the
 /// given `PATH` (the caller's; the core never reads the environment). Without a `PATH`, a bare name is
 /// taken as found: it cannot be judged.
-pub fn program_found(program: &str, root: &Path, path: Option<&std::ffi::OsStr>) -> bool {
+/// `Err` when a candidate could not be looked at (`D117`).
+pub fn program_found(program: &str, root: &Path, path: Option<&std::ffi::OsStr>) -> Result<bool, String> {
+    let is_file = |p: &Path| match std::fs::metadata(p) {
+        Ok(md) => Ok(md.is_file()),
+        Err(e) if crate::layout::absent(&e) => Ok(false),
+        Err(e) => Err(format!("{}: {e}", p.display())),
+    };
     if program.contains('/') {
-        return root.join(program).is_file();
+        return is_file(&root.join(program));
     }
-    match path {
-        Some(path) => std::env::split_paths(path).map(|d| d.join(program)).any(|p| p.is_file()),
-        None => true,
+    let Some(path) = path else { return Ok(true) };
+    let mut failed = None;
+    for d in std::env::split_paths(path) {
+        match is_file(&d.join(program)) {
+            Ok(true) => return Ok(true),
+            Ok(false) => {}
+            Err(e) => failed = failed.or(Some(e)),
+        }
     }
+    failed.map_or(Ok(false), Err)
 }
 
 #[cfg(test)]
@@ -224,8 +236,8 @@ fn collect(mut child: std::process::Child, guard: Guard) -> Result<Collected, Ru
     let limit = guard.max_stdout;
     let reader = std::thread::spawn(move || {
         let mut buf = Vec::new();
-        let n = (&mut out).take(limit as u64 + 1).read_to_end(&mut buf).unwrap_or(0);
-        (buf, n > limit)
+        let n = (&mut out).take(limit as u64 + 1).read_to_end(&mut buf);
+        (buf, n.map(|n| n > limit))
     });
     let err_reader = child.stderr.take().map(|mut e| {
         std::thread::spawn(move || {
@@ -244,6 +256,7 @@ fn collect(mut child: std::process::Child, guard: Guard) -> Result<Collected, Ru
         Err(e) => return Err(RunError::Command(e.to_string())),
     };
     let (buf, over) = reader.join().map_err(|_| RunError::Command("the output reader stopped".into()))?;
+    let over = over.map_err(|e| RunError::Command(format!("standard output: {e}")))?;
     if over {
         return Err(RunError::TooLarge(limit));
     }

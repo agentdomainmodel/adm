@@ -86,3 +86,11 @@ fn ir_carries_applied_policies_and_spans() {
         }
     }
 }
+
+/// An upstream that cannot be opened: the IR says why its elements are `unknown` (`D117`).
+#[test]
+fn ir_names_upstreams_that_cannot_be_opened() {
+    let (_scratch, root) = common::fixture("spec03/spec03-0-upstream-unopened.in");
+    let ir = adm_core::command::ir::run(&Context::new(root, Anchor::Explicit, None)).expect("ir");
+    assert!(ir.upstream_problems.iter().any(|d| d.code == "upstream-invalid"), "{:?}", ir.upstream_problems);
+}

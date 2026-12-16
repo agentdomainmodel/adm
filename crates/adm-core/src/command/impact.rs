@@ -488,6 +488,9 @@ pub fn run(ctx: &Context, target: &str, all: bool) -> Result<ImpactReport, CmdEr
             }
         }
         Target::UpstreamElement { alias, name, title, entity } => {
+            if let Some(Err(err)) = model.upstream(alias).map(|s| &s.model) {
+                r.notes.push(super::Note::UpstreamUnreadable { alias: alias.clone(), message: err.to_string() });
+            }
             r.kind = ImpactKind::UpstreamElement;
             r.title = title.clone();
             let q = format!("{alias}.{name}");
