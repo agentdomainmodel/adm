@@ -155,7 +155,7 @@ fn jsonc_entity(out: &mut Vec<L>, e: &ir::Entity, indent: usize) {
     }
 }
 
-/// The template of a root Entity with a file medium: `(language, text, note)`.
+/// The template of a root Entity with a file medium: `(language, text, jsonl file)`.
 pub fn template(e: &ir::Entity) -> Option<(String, String, Option<String>)> {
     let r = e.repository.as_ref()?;
     match r.medium.as_str() {
@@ -189,7 +189,7 @@ pub fn template(e: &ir::Entity) -> Option<(String, String, Option<String>)> {
             }
             let text = format!("{{\n{}}}\n", align(lines, "//"));
             let place = r.resolved_path.clone().unwrap_or_default();
-            Some(("jsonc".into(), text, Some(format!("one line per instance in {place}"))))
+            Some(("jsonc".into(), text, Some(place)))
         }
         _ => None,
     }

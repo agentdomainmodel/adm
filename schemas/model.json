@@ -13,16 +13,46 @@
       "type": "string"
     },
     "kind": {
-      "description": "`entity`, `policy`, `service`, `upstream`, `redirect` or `none`.",
-      "type": "string"
+      "$ref": "#/$defs/ModelKind"
     },
-    "head": {
+    "name": {
+      "description": "The element's name (and the upstream alias it comes from), title and, for an upstream, its location.",
       "type": [
         "string",
         "null"
       ]
     },
-    "declared_at": {
+    "alias": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "title": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "location": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "span": {
+      "description": "Where the element is declared.",
+      "anyOf": [
+        {
+          "$ref": "#/$defs/Span"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "declared_in": {
+      "description": "An upstream's model file.",
       "type": [
         "string",
         "null"
@@ -34,11 +64,33 @@
         "null"
       ]
     },
-    "notes": {
-      "description": "Computed `→` lines shown under the head.",
+    "used": {
+      "description": "For an upstream element: whether this model uses it.",
+      "type": [
+        "boolean",
+        "null"
+      ]
+    },
+    "declaration_errors": {
+      "description": "For an upstream: its declaration errors.",
+      "type": [
+        "integer",
+        "null"
+      ],
+      "format": "uint",
+      "minimum": 0
+    },
+    "inside": {
+      "description": "For a redirect: the Aggregate roots the name is inside of.",
       "type": "array",
       "items": {
         "type": "string"
+      }
+    },
+    "notes": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/Note"
       }
     },
     "declaration": {
@@ -97,12 +149,27 @@
         }
       ]
     },
-    "after": {
-      "description": "Lines after the declaration (a Policy's scope, a Service's `SKILL.md`).",
-      "type": "array",
-      "items": {
-        "type": "string"
-      }
+    "reach": {
+      "description": "A Policy's reach.",
+      "anyOf": [
+        {
+          "$ref": "#/$defs/PolicyReach"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "skill": {
+      "description": "A Service's Skill.",
+      "anyOf": [
+        {
+          "$ref": "#/$defs/ServiceSkill"
+        },
+        {
+          "type": "null"
+        }
+      ]
     },
     "map": {
       "description": "`adm model <alias>.`: the upstream's latent map.",
@@ -121,7 +188,6 @@
     "declaration",
     "applied_policies",
     "methods",
-    "after",
     "map"
   ],
   "$defs": {
@@ -145,26 +211,28 @@
         }
       ]
     },
-    "DeclPart": {
-      "type": "object",
-      "properties": {
-        "label": {
-          "description": "`None` for the own declaration, `upstream <alias>` or `added here` for a used upstream Entity.",
-          "type": [
-            "string",
-            "null"
+    "ModelKind": {
+      "description": "What kind of report `adm model` gave.",
+      "oneOf": [
+        {
+          "type": "string",
+          "enum": [
+            "entity",
+            "policy",
+            "service",
+            "upstream"
           ]
         },
-        "source": {
-          "type": "string"
+        {
+          "description": "The name is inside Aggregates (`inside`).",
+          "type": "string",
+          "const": "redirect"
         },
-        "span": {
-          "$ref": "#/$defs/Span"
+        {
+          "description": "No target was given.",
+          "type": "string",
+          "const": "none"
         }
-      },
-      "required": [
-        "source",
-        "span"
       ]
     },
     "Span": {
@@ -189,6 +257,206 @@
         "file",
         "start_line",
         "end_line"
+      ]
+    },
+    "Note": {
+      "description": "A computed fact a report adds to its result: the state behind a `→` line of the text output.",
+      "oneOf": [
+        {
+          "description": "Declaration errors: instance checks did not run (`spec/03` 0).",
+          "type": "object",
+          "properties": {
+            "kind": {
+              "type": "string",
+              "const": "instance_checks_skipped"
+            }
+          },
+          "required": [
+            "kind"
+          ]
+        },
+        {
+          "description": "Declaration errors: values computed from instances are left out (`spec/03` 0).",
+          "type": "object",
+          "properties": {
+            "kind": {
+              "type": "string",
+              "const": "instance_data_skipped"
+            }
+          },
+          "required": [
+            "kind"
+          ]
+        },
+        {
+          "description": "References from this `external` Entity are not in the index.",
+          "type": "object",
+          "properties": {
+            "kind": {
+              "type": "string",
+              "const": "external_incoming_not_indexed"
+            },
+            "entity": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind",
+            "entity"
+          ]
+        },
+        {
+          "description": "The target is `external`: its outgoing references are not known.",
+          "type": "object",
+          "properties": {
+            "kind": {
+              "type": "string",
+              "const": "external_outgoing_unknown"
+            },
+            "entity": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind",
+            "entity"
+          ]
+        },
+        {
+          "description": "A used upstream with declaration errors was left out of the search.",
+          "type": "object",
+          "properties": {
+            "kind": {
+              "type": "string",
+              "const": "upstream_skipped"
+            },
+            "alias": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind",
+            "alias"
+          ]
+        },
+        {
+          "description": "An `external` Entity named in a search: adm does not read its store.",
+          "type": "object",
+          "properties": {
+            "kind": {
+              "type": "string",
+              "const": "external_not_searched"
+            },
+            "entity": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind",
+            "entity"
+          ]
+        },
+        {
+          "description": "`adm impact` sees only this model: models that use it as an upstream are not known.",
+          "type": "object",
+          "properties": {
+            "kind": {
+              "type": "string",
+              "const": "downstream_unknown"
+            }
+          },
+          "required": [
+            "kind"
+          ]
+        },
+        {
+          "description": "Files of another medium left in the Entity's default place after a medium change (`spec/04` 3.2).",
+          "type": "object",
+          "properties": {
+            "kind": {
+              "type": "string",
+              "const": "old_files_remain"
+            },
+            "place": {
+              "type": "string"
+            },
+            "single_file": {
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "kind",
+            "place",
+            "single_file"
+          ]
+        }
+      ]
+    },
+    "DeclPart": {
+      "type": "object",
+      "properties": {
+        "from": {
+          "$ref": "#/$defs/DeclFrom"
+        },
+        "source": {
+          "type": "string"
+        },
+        "span": {
+          "$ref": "#/$defs/Span"
+        }
+      },
+      "required": [
+        "from",
+        "source",
+        "span"
+      ]
+    },
+    "DeclFrom": {
+      "description": "Where a declaration part comes from.",
+      "oneOf": [
+        {
+          "description": "The element's own declaration in this model.",
+          "type": "object",
+          "properties": {
+            "kind": {
+              "type": "string",
+              "const": "own"
+            }
+          },
+          "required": [
+            "kind"
+          ]
+        },
+        {
+          "description": "The declaration in the upstream it comes from.",
+          "type": "object",
+          "properties": {
+            "kind": {
+              "type": "string",
+              "const": "upstream"
+            },
+            "alias": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind",
+            "alias"
+          ]
+        },
+        {
+          "description": "What this model's `use` block adds.",
+          "type": "object",
+          "properties": {
+            "kind": {
+              "type": "string",
+              "const": "added_here"
+            }
+          },
+          "required": [
+            "kind"
+          ]
+        }
       ]
     },
     "AppliedPolicy": {
@@ -218,7 +486,7 @@
           "type": "string"
         },
         "target": {
-          "description": "The target as seen from this model (`Trip`, `home.Email`).",
+          "description": "The target as seen from this model (`Trip`, `home.Email`), or as written in the upstream when it\nis not resolved.",
           "type": "string"
         },
         "title": {
@@ -290,8 +558,19 @@
         "medium": {
           "type": "string"
         },
+        "place_declared": {
+          "description": "Whether `path` is written in the declaration.",
+          "type": "boolean"
+        },
+        "written_path": {
+          "description": "The `path` as written.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
         "place": {
-          "description": "`path omitted → adm_instances/Trip/<id>.yaml` or `path docs/decisions → docs/decisions/<id>.md`.",
+          "description": "The instance files, model-relative (`adm_instances/Trip/<id>.yaml`).",
           "type": [
             "string",
             "null"
@@ -311,11 +590,9 @@
           "format": "uint",
           "minimum": 0
         },
-        "notes": {
-          "type": "array",
-          "items": {
-            "type": "string"
-          }
+        "get_output_as_is": {
+          "description": "An external Entity without fields: its `op get` output is shown as is.",
+          "type": "boolean"
         },
         "ops": {
           "type": "array",
@@ -326,7 +603,8 @@
       },
       "required": [
         "medium",
-        "notes",
+        "place_declared",
+        "get_output_as_is",
         "ops"
       ]
     },
@@ -337,20 +615,80 @@
           "type": "string"
         },
         "call": {
-          "description": "How to call it: `adm read Mail/<id>`, `adm op Mail.search [args…]`, or `performed by the agent`.",
-          "type": "string"
+          "$ref": "#/$defs/OpCall"
         },
         "runs_in": {
-          "description": "Where its `run` runs: `the model root` or `upstream root <location>`.",
-          "type": [
-            "string",
-            "null"
+          "anyOf": [
+            {
+              "$ref": "#/$defs/RunsIn"
+            },
+            {
+              "type": "null"
+            }
           ]
         }
       },
       "required": [
         "name",
         "call"
+      ]
+    },
+    "OpCall": {
+      "description": "How an op is called.",
+      "oneOf": [
+        {
+          "description": "`get` with a command: `adm read <Entity>/<id>`.",
+          "type": "string",
+          "const": "read"
+        },
+        {
+          "description": "`get` performed by the agent: `adm read` shows how.",
+          "type": "string",
+          "const": "read_shows_how"
+        },
+        {
+          "description": "Another op with a command: `adm op <Entity>.<op>`.",
+          "type": "string",
+          "const": "op"
+        },
+        {
+          "description": "An op performed by the agent.",
+          "type": "string",
+          "const": "agent"
+        }
+      ]
+    },
+    "RunsIn": {
+      "description": "Where an op's command runs.",
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "type": "string",
+              "const": "model_root"
+            }
+          },
+          "required": [
+            "kind"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "type": "string",
+              "const": "upstream_root"
+            },
+            "location": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind",
+            "location"
+          ]
+        }
       ]
     },
     "TemplateView": {
@@ -362,7 +700,8 @@
         "text": {
           "type": "string"
         },
-        "note": {
+        "jsonl_file": {
+          "description": "The `jsonl` file the template's lines go into.",
           "type": [
             "string",
             "null"
@@ -374,15 +713,106 @@
         "text"
       ]
     },
+    "PolicyReach": {
+      "description": "Where a Policy applies, seen from this model.",
+      "oneOf": [
+        {
+          "description": "In this model's `model` block.",
+          "type": "object",
+          "properties": {
+            "kind": {
+              "type": "string",
+              "const": "model_wide"
+            }
+          },
+          "required": [
+            "kind"
+          ]
+        },
+        {
+          "description": "In the upstream's `model` block: it applies here too.",
+          "type": "object",
+          "properties": {
+            "kind": {
+              "type": "string",
+              "const": "upstream_model_wide"
+            }
+          },
+          "required": [
+            "kind"
+          ]
+        },
+        {
+          "description": "A shared Policy of this model, applied by these Entities.",
+          "type": "object",
+          "properties": {
+            "kind": {
+              "type": "string",
+              "const": "applied_to"
+            },
+            "entities": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          },
+          "required": [
+            "kind",
+            "entities"
+          ]
+        },
+        {
+          "description": "A shared Policy of the upstream, applied here by these (none: not applied here).",
+          "type": "object",
+          "properties": {
+            "kind": {
+              "type": "string",
+              "const": "applied_here"
+            },
+            "entities": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          },
+          "required": [
+            "kind",
+            "entities"
+          ]
+        }
+      ]
+    },
+    "ServiceSkill": {
+      "type": "object",
+      "properties": {
+        "skill_md": {
+          "type": "string"
+        },
+        "description": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "skill_md"
+      ]
+    },
     "LatentItem": {
       "type": "object",
       "properties": {
-        "head": {
-          "description": "The head line in the upstream (`entity Email (메일)`).",
+        "source": {
+          "description": "The head line in the upstream as written (`entity Email (메일)`), and where it is.",
           "type": "string"
         },
+        "span": {
+          "$ref": "#/$defs/Span"
+        },
         "kind": {
-          "type": "string"
+          "$ref": "#/$defs/LatentKind"
         },
         "name": {
           "type": "string"
@@ -407,16 +837,42 @@
           "format": "uint",
           "minimum": 0
         },
-        "status": {
-          "description": "`used here as home.Email`, `not used here`, or how to apply a shared Policy.",
-          "type": "string"
+        "used": {
+          "$ref": "#/$defs/LatentUse"
         }
       },
       "required": [
-        "head",
+        "source",
+        "span",
         "kind",
         "name",
-        "status"
+        "used"
+      ]
+    },
+    "LatentKind": {
+      "description": "What kind of element a latent map item is.",
+      "type": "string",
+      "enum": [
+        "entity",
+        "service",
+        "policy"
+      ]
+    },
+    "LatentUse": {
+      "description": "Whether this model uses an upstream element.",
+      "oneOf": [
+        {
+          "type": "string",
+          "enum": [
+            "used",
+            "not_used"
+          ]
+        },
+        {
+          "description": "A shared Policy: applied with `use` inside an Entity.",
+          "type": "string",
+          "const": "shared_policy"
+        }
       ]
     }
   }

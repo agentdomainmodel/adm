@@ -7,11 +7,21 @@ use crate::model::{Model, ir};
 use schemars::JsonSchema;
 use serde::Serialize;
 
+/// Where a declaration part comes from.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, JsonSchema)]
+#[serde(tag = "kind", rename_all = "snake_case")]
+pub enum DeclFrom {
+    /// The element's own declaration in this model.
+    Own,
+    /// The declaration in the upstream it comes from.
+    Upstream { alias: String },
+    /// What this model's `use` block adds.
+    AddedHere,
+}
+
 #[derive(Debug, Clone, Serialize, JsonSchema)]
 pub struct DeclPart {
-    /// `None` for the own declaration, `upstream <alias>` or `added here` for a used upstream Entity.
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub label: Option<String>,
+    pub from: DeclFrom,
     pub source: String,
     pub span: ir::Span,
 }
@@ -27,7 +37,8 @@ pub struct AppliedPolicy {
 #[derive(Debug, Clone, Serialize, JsonSchema)]
 pub struct OutRef {
     pub field: String,
-    /// The target as seen from this model (`Trip`, `home.Email`).
+    /// The target as seen from this model (`Trip`, `home.Email`), or as written in the upstream when it
+    /// is not resolved.
     pub target: String,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub title: Option<String>,
@@ -52,27 +63,53 @@ pub struct MethodSkill {
     pub description: Option<String>,
 }
 
+/// How an op is called.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, JsonSchema)]
+#[serde(rename_all = "snake_case")]
+pub enum OpCall {
+    /// `get` with a command: `adm read <Entity>/<id>`.
+    Read,
+    /// `get` performed by the agent: `adm read` shows how.
+    ReadShowsHow,
+    /// Another op with a command: `adm op <Entity>.<op>`.
+    Op,
+    /// An op performed by the agent.
+    Agent,
+}
+
+/// Where an op's command runs.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, JsonSchema)]
+#[serde(tag = "kind", rename_all = "snake_case")]
+pub enum RunsIn {
+    ModelRoot,
+    UpstreamRoot { location: String },
+}
+
 #[derive(Debug, Clone, Serialize, JsonSchema)]
 pub struct OpView {
     pub name: String,
-    /// How to call it: `adm read Mail/<id>`, `adm op Mail.search [args…]`, or `performed by the agent`.
-    pub call: String,
-    /// Where its `run` runs: `the model root` or `upstream root <location>`.
+    pub call: OpCall,
     #[serde(skip_serializing_if = "Option::is_none")]
-    pub runs_in: Option<String>,
+    pub runs_in: Option<RunsIn>,
 }
 
 #[derive(Debug, Clone, Serialize, JsonSchema)]
 pub struct RepoView {
     pub medium: String,
-    /// `path omitted → adm_instances/Trip/<id>.yaml` or `path docs/decisions → docs/decisions/<id>.md`.
+    /// Whether `path` is written in the declaration.
+    pub place_declared: bool,
+    /// The `path` as written.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub written_path: Option<String>,
+    /// The instance files, model-relative (`adm_instances/Trip/<id>.yaml`).
     #[serde(skip_serializing_if = "Option::is_none")]
     pub place: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub path: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub count: Option<usize>,
-    pub notes: Vec<String>,
+    /// An external Entity without fields: its `op get` output is shown as is.
+    pub get_output_as_is: bool,
     pub ops: Vec<OpView>,
 }
 
@@ -80,15 +117,36 @@ pub struct RepoView {
 pub struct TemplateView {
     pub language: String,
     pub text: String,
+    /// The `jsonl` file the template's lines go into.
     #[serde(skip_serializing_if = "Option::is_none")]
-    pub note: Option<String>,
+    pub jsonl_file: Option<String>,
+}
+
+/// What kind of element a latent map item is.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, JsonSchema)]
+#[serde(rename_all = "snake_case")]
+pub enum LatentKind {
+    Entity,
+    Service,
+    Policy,
+}
+
+/// Whether this model uses an upstream element.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, JsonSchema)]
+#[serde(rename_all = "snake_case")]
+pub enum LatentUse {
+    Used,
+    NotUsed,
+    /// A shared Policy: applied with `use` inside an Entity.
+    SharedPolicy,
 }
 
 #[derive(Debug, Clone, Serialize, JsonSchema)]
 pub struct LatentItem {
-    /// The head line in the upstream (`entity Email (메일)`).
-    pub head: String,
-    pub kind: String,
+    /// The head line in the upstream as written (`entity Email (메일)`), and where it is.
+    pub source: String,
+    pub span: ir::Span,
+    pub kind: LatentKind,
     pub name: String,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub summary: Option<String>,
@@ -96,8 +154,42 @@ pub struct LatentItem {
     pub medium: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub count: Option<usize>,
-    /// `used here as home.Email`, `not used here`, or how to apply a shared Policy.
-    pub status: String,
+    pub used: LatentUse,
+}
+
+/// What kind of report `adm model` gave.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, JsonSchema)]
+#[serde(rename_all = "snake_case")]
+pub enum ModelKind {
+    Entity,
+    Policy,
+    Service,
+    Upstream,
+    /// The name is inside Aggregates (`inside`).
+    Redirect,
+    /// No target was given.
+    None,
+}
+
+/// Where a Policy applies, seen from this model.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, JsonSchema)]
+#[serde(tag = "kind", rename_all = "snake_case")]
+pub enum PolicyReach {
+    /// In this model's `model` block.
+    ModelWide,
+    /// In the upstream's `model` block: it applies here too.
+    UpstreamModelWide,
+    /// A shared Policy of this model, applied by these Entities.
+    AppliedTo { entities: Vec<String> },
+    /// A shared Policy of the upstream, applied here by these (none: not applied here).
+    AppliedHere { entities: Vec<String> },
+}
+
+#[derive(Debug, Clone, Serialize, JsonSchema)]
+pub struct ServiceSkill {
+    pub skill_md: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub description: Option<String>,
 }
 
 #[derive(Debug, Clone, Serialize, JsonSchema)]
@@ -105,16 +197,34 @@ pub struct ModelReport {
     pub root: String,
     pub anchor: Anchor,
     pub target: String,
-    /// `entity`, `policy`, `service`, `upstream`, `redirect` or `none`.
-    pub kind: String,
+    pub kind: ModelKind,
+    /// The element's name (and the upstream alias it comes from), title and, for an upstream, its location.
     #[serde(skip_serializing_if = "Option::is_none")]
-    pub head: Option<String>,
+    pub name: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
-    pub declared_at: Option<String>,
+    pub alias: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub title: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub location: Option<String>,
+    /// Where the element is declared.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub span: Option<ir::Span>,
+    /// An upstream's model file.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub declared_in: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub summary: Option<String>,
-    /// Computed `→` lines shown under the head.
-    pub notes: Vec<String>,
+    /// For an upstream element: whether this model uses it.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub used: Option<bool>,
+    /// For an upstream: its declaration errors.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub declaration_errors: Option<usize>,
+    /// For a redirect: the Aggregate roots the name is inside of.
+    #[serde(skip_serializing_if = "Vec::is_empty", default)]
+    pub inside: Vec<String>,
+    pub notes: Vec<super::Note>,
     pub declaration: Vec<DeclPart>,
     pub applied_policies: Vec<AppliedPolicy>,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -126,22 +236,33 @@ pub struct ModelReport {
     pub repository: Option<RepoView>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub template: Option<TemplateView>,
-    /// Lines after the declaration (a Policy's scope, a Service's `SKILL.md`).
-    pub after: Vec<String>,
+    /// A Policy's reach.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub reach: Option<PolicyReach>,
+    /// A Service's Skill.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub skill: Option<ServiceSkill>,
     /// `adm model <alias>.`: the upstream's latent map.
     pub map: Vec<LatentItem>,
 }
 
 impl ModelReport {
-    fn new(ctx: &Context, target: &str, kind: &str) -> Self {
+    fn new(ctx: &Context, target: &str, kind: ModelKind) -> Self {
         ModelReport {
             root: ctx.root_str(),
             anchor: ctx.anchor,
             target: target.into(),
-            kind: kind.into(),
-            head: None,
-            declared_at: None,
+            kind,
+            name: None,
+            alias: None,
+            title: None,
+            location: None,
+            span: None,
+            declared_in: None,
             summary: None,
+            used: None,
+            declaration_errors: None,
+            inside: vec![],
             notes: vec![],
             declaration: vec![],
             applied_policies: vec![],
@@ -150,14 +271,11 @@ impl ModelReport {
             methods: vec![],
             repository: None,
             template: None,
-            after: vec![],
+            reach: None,
+            skill: None,
             map: vec![],
         }
     }
-}
-
-fn at(span: &ir::Span) -> String {
-    format!("{}:{}", span.file, crate::render::lines(span.start_line, span.end_line))
 }
 
 /// Where Entities inside a boundary or Entity-level policies live: their roots.
@@ -167,13 +285,11 @@ fn roots_with_policy<'m>(m: &'m Model, name: &str) -> Vec<&'m ir::Entity> {
 
 pub fn run(ctx: &Context, target: Option<&str>) -> Result<ModelReport, CmdError> {
     let Some(target) = target else {
-        let mut r = ModelReport::new(ctx, "", "none");
-        r.notes.push("for the model map, run adm brief".into());
-        return Ok(r);
+        return Ok(ModelReport::new(ctx, "", ModelKind::None));
     };
     let model = ctx.open()?;
     let world = if model.has_errors() { None } else { Some(World::open(&model)?) };
-    let mut r = ModelReport::new(ctx, target, "none");
+    let mut r = ModelReport::new(ctx, target, ModelKind::None);
     match target.split_once('.') {
         Some((alias, "")) => upstream_map(&model, world.as_ref(), alias, &mut r)?,
         Some((alias, name)) => {
@@ -183,7 +299,7 @@ pub fn run(ctx: &Context, target: Option<&str>) -> Result<ModelReport, CmdError>
         None => element(&model, world.as_ref(), &model, None, target, &mut r)?,
     }
     if model.has_errors() && r.repository.is_some() {
-        r.notes.push("instance data skipped: declaration errors".into());
+        r.notes.push(super::Note::InstanceDataSkipped);
     }
     Ok(r)
 }
@@ -198,57 +314,49 @@ fn element(
     r: &mut ModelReport,
 ) -> Result<(), CmdError> {
     let q = |n: &str| alias.map_or(n.to_string(), |a| format!("{a}.{n}"));
-    let not_used = |r: &mut ModelReport| {
-        if let Some(a) = alias
-            && model.use_of(a, name).is_none()
-        {
-            r.notes.push(format!("not used in this model: add \"use {a}.{name}\" to use it"));
-        }
-    };
+    r.alias = alias.map(str::to_string);
+    let used = alias.map(|a| model.use_of(a, name).is_some());
     if let Some(e) = owner.entity(name) {
-        r.kind = "entity".into();
-        not_used(r);
+        r.kind = ModelKind::Entity;
+        r.used = used;
         entity(model, world, owner, alias, e, r);
         return Ok(());
     }
     if let Some(s) = owner.services().find(|s| s.name == name) {
-        r.kind = "service".into();
-        r.head = Some(format!("{} ({}) · Service", q(name), s.title));
-        r.declared_at = Some(at(&s.span));
-        not_used(r);
-        r.declaration.push(DeclPart { label: None, source: head(owner, s.span.start_line), span: s.span.clone() });
-        r.after.push(format!("SKILL.md: {}{}/SKILL.md", owner.prefix, s.skill.path.trim_end_matches('/')));
-        if let Some(d) = &s.skill.description {
-            r.after.push(format!("  {d}"));
-        }
+        r.kind = ModelKind::Service;
+        r.name = Some(q(name));
+        r.title = Some(s.title.clone());
+        r.span = Some(s.span.clone());
+        r.used = used;
+        r.declaration.push(DeclPart { from: DeclFrom::Own, source: head(owner, s.span.start_line), span: s.span.clone() });
+        r.skill = Some(ServiceSkill {
+            skill_md: format!("{}{}/SKILL.md", owner.prefix, s.skill.path.trim_end_matches('/')),
+            description: s.skill.description.clone(),
+        });
         return Ok(());
     }
     let model_wide = owner.ir.model.policies.iter().find(|p| p.name == name);
     let shared = owner.shared_policies().find(|p| p.name == name);
     if let Some(p) = model_wide.or(shared) {
-        r.kind = "policy".into();
-        r.head = Some(format!("{} ({}) · Policy", q(name), p.title));
-        r.declared_at = Some(at(&p.span));
+        r.kind = ModelKind::Policy;
+        r.name = Some(q(name));
+        r.title = Some(p.title.clone());
+        r.span = Some(p.span.clone());
         let pc = piece(owner, &p.span);
-        r.declaration.push(DeclPart { label: None, source: pc.source, span: pc.span });
-        match (model_wide.is_some(), alias) {
-            (true, None) => r.after.push("model-wide Policy (declared in model block)".into()),
-            (true, Some(a)) => r.after.push(format!("model-wide Policy of upstream {a}: it applies here too")),
-            (false, None) => r.after.push(format!("applied to: {}", p.applied_to.join(", "))),
-            (false, Some(a)) => {
-                let here: Vec<String> = model
+        r.declaration.push(DeclPart { from: DeclFrom::Own, source: pc.source, span: pc.span });
+        r.reach = Some(match (model_wide.is_some(), alias) {
+            (true, None) => PolicyReach::ModelWide,
+            (true, Some(_)) => PolicyReach::UpstreamModelWide,
+            (false, None) => PolicyReach::AppliedTo { entities: p.applied_to.clone() },
+            (false, Some(_)) => PolicyReach::AppliedHere {
+                entities: model
                     .root_entities()
                     .filter(|e| e.uses.iter().any(|u| *u == q(name)))
                     .map(|e| e.name.clone())
                     .chain(model.uses().filter(|u| u.uses.iter().any(|x| *x == q(name))).map(|u| u.target.clone()))
-                    .collect();
-                if here.is_empty() {
-                    r.after.push(format!("shared Policy · apply with \"use {a}.{name}\" inside an Entity"));
-                } else {
-                    r.after.push(format!("applied here to: {}", here.join(", ")));
-                }
-            }
-        }
+                    .collect(),
+            },
+        });
         return Ok(());
     }
     let mut roots: Vec<&ir::Entity> = owner.roots_containing(name);
@@ -256,9 +364,9 @@ fn element(
         roots = roots_with_policy(owner, name);
     }
     if !roots.is_empty() {
-        r.kind = "redirect".into();
-        let to: Vec<String> = roots.iter().map(|e| format!("inside Aggregate {}: adm model {}", e.name, q(&e.name))).collect();
-        r.notes.push(format!("{name} is {}", to.join("; ")));
+        r.kind = ModelKind::Redirect;
+        r.name = Some(name.to_string());
+        r.inside = roots.iter().map(|e| e.name.clone()).collect();
         return Ok(());
     }
     Err(CmdError::result("not-found", format!("no element `{}` · adm brief", q(name))))
@@ -266,20 +374,18 @@ fn element(
 
 fn entity(model: &Model, world: Option<&World>, owner: &Model, alias: Option<&str>, e: &ir::Entity, r: &mut ModelReport) {
     let qualified = alias.map_or(e.name.clone(), |a| format!("{a}.{}", e.name));
-    r.head = Some(match alias {
-        Some(a) => format!("{qualified} ({}) · Aggregate root from upstream {a}", e.title),
-        None => format!("{} ({}) · Aggregate root", e.name, e.title),
-    });
-    r.declared_at = Some(at(&e.span));
+    r.name = Some(qualified.clone());
+    r.title = Some(e.title.clone());
+    r.span = Some(e.span.clone());
     let own = piece(owner, &e.span);
     let used = alias.and_then(|a| model.use_of(a, &e.name));
     match alias {
-        None => r.declaration.push(DeclPart { label: None, source: own.source, span: own.span }),
+        None => r.declaration.push(DeclPart { from: DeclFrom::Own, source: own.source, span: own.span }),
         Some(a) => {
-            r.declaration.push(DeclPart { label: Some(format!("upstream {a}")), source: own.source, span: own.span });
+            r.declaration.push(DeclPart { from: DeclFrom::Upstream { alias: a.to_string() }, source: own.source, span: own.span });
             if let Some(u) = used {
                 let pc = piece(model, &u.span);
-                r.declaration.push(DeclPart { label: Some("added here".into()), source: pc.source, span: pc.span });
+                r.declaration.push(DeclPart { from: DeclFrom::AddedHere, source: pc.source, span: pc.span });
             }
         }
     }
@@ -312,7 +418,7 @@ fn entity(model: &Model, world: Option<&World>, owner: &Model, alias: Option<&st
                 (target.clone(), model.upstream(a).and_then(|s| s.model.as_deref().ok()).and_then(|up| up.entity(n)), true)
             }
             (Some(a), None) => (format!("{a}.{target}"), owner.entity(&target), true),
-            (Some(a), Some(_)) => (format!("{target} (upstream of {a}, not resolved)"), None, false),
+            (Some(_), Some(_)) => (target.clone(), None, false),
         };
         outgoing.push(OutRef {
             field,
@@ -349,26 +455,26 @@ fn entity(model: &Model, world: Option<&World>, owner: &Model, alias: Option<&st
     // Repository.
     if let Some(repo) = &e.repository {
         let runs_in = match alias {
-            Some(_) => format!("upstream root {}", owner.prefix.trim_end_matches('/')),
-            None => "the model root".into(),
+            Some(_) => RunsIn::UpstreamRoot { location: owner.prefix.trim_end_matches('/').to_string() },
+            None => RunsIn::ModelRoot,
         };
-        let mut view = RepoView { medium: repo.medium.clone(), place: None, path: None, count: None, notes: vec![], ops: vec![] };
-        if repo.medium == "external" {
-            view.notes.push("not read by adm: write through the store's own tools".into());
-            if e.fields.is_empty() {
-                view.notes.push("no fields declared: op get output is shown as is".into());
-            }
-        } else if let Some(place) = &repo.resolved_path {
+        let mut view = RepoView {
+            medium: repo.medium.clone(),
+            place_declared: repo.path.is_some(),
+            written_path: repo.path.clone(),
+            place: None,
+            path: None,
+            count: None,
+            get_output_as_is: repo.medium == "external" && e.fields.is_empty(),
+            ops: vec![],
+        };
+        if let (false, Some(place)) = (repo.medium == "external", &repo.resolved_path) {
             let ext = match repo.medium.as_str() {
                 "jsonl" => String::new(),
                 "markdown" => "/<id>.md".into(),
                 _ => "/<id>.yaml".into(),
             };
-            let how = match &repo.path {
-                Some(p) => format!("path {p} →"),
-                None => "path omitted →".into(),
-            };
-            view.place = Some(format!("{how} {}{place}{ext}", owner.prefix));
+            view.place = Some(format!("{}{place}{ext}", owner.prefix));
             view.path = Some(owner.abs(place).display().to_string());
             if let Some(w) = world {
                 view.count = match alias {
@@ -379,16 +485,16 @@ fn entity(model: &Model, world: Option<&World>, owner: &Model, alias: Option<&st
         }
         for op in &repo.ops {
             let call = match (op.name.as_str(), &op.run) {
-                ("get", Some(_)) => format!("adm read {qualified}/<id>"),
-                ("get", None) => format!("adm read {qualified}/<id> (shows how the agent gets it)"),
-                (_, Some(_)) => format!("adm op {qualified}.{} [args…]", op.name),
-                (_, None) => "performed by the agent".into(),
+                ("get", Some(_)) => OpCall::Read,
+                ("get", None) => OpCall::ReadShowsHow,
+                (_, Some(_)) => OpCall::Op,
+                (_, None) => OpCall::Agent,
             };
             view.ops.push(OpView { name: op.name.clone(), call, runs_in: op.run.as_ref().map(|_| runs_in.clone()) });
         }
         r.repository = Some(view);
     }
-    r.template = super::template::template(e).map(|(language, text, note)| TemplateView { language, text, note });
+    r.template = super::template::template(e).map(|(language, text, jsonl_file)| TemplateView { language, text, jsonl_file });
 }
 
 /// Every `ref` field of an Entity at any depth: `(kind path, target as written)`.
@@ -418,12 +524,14 @@ fn ref_fields(e: &ir::Entity, prefix: &str) -> Vec<(String, String)> {
 fn upstream_map(model: &Model, world: Option<&World>, alias: &str, r: &mut ModelReport) -> Result<(), CmdError> {
     let up = super::upstream(model, alias, super::Need::Declarations)?;
     let slot = model.upstream(alias).ok_or_else(|| CmdError::cannot_run("invalid-argument", format!("no upstream `{alias}`")))?;
-    r.kind = "upstream".into();
-    r.head = Some(format!("upstream {alias} ({}) · {}", up.ir.model.title, slot.location));
-    r.declared_at = Some(up.file_label());
+    r.kind = ModelKind::Upstream;
+    r.alias = Some(alias.to_string());
+    r.title = Some(up.ir.model.title.clone());
+    r.location = Some(slot.location.clone());
+    r.declared_in = Some(up.file_label());
     r.summary = Some(up.ir.model.summary.clone());
     if up.has_errors() {
-        r.notes.push(format!("upstream has {} declaration errors: run adm check", up.error_count()));
+        r.declaration_errors = Some(up.error_count());
     }
     let ix = world.and_then(|w| w.upstream_index(alias).ok());
     for el in &up.ir.elements {
@@ -432,32 +540,35 @@ fn upstream_map(model: &Model, world: Option<&World>, alias: &str, r: &mut Model
                 let medium = e.repository.as_ref().map(|x| x.medium.clone());
                 let file = medium.as_deref().is_some_and(|m| m != "external");
                 LatentItem {
-                    head: head(up, e.span.start_line),
-                    kind: "entity".into(),
+                    source: head(up, e.span.start_line),
+                    span: super::brief::line_span(up, e.span.start_line),
+                    kind: LatentKind::Entity,
                     name: e.name.clone(),
                     summary: Some(e.summary.clone()),
                     count: if file { ix.and_then(|i| i.count(&e.name).ok()) } else { None },
                     medium,
-                    status: used_status(model, alias, &e.name),
+                    used: used_status(model, alias, &e.name),
                 }
             }
             ir::Element::Service(s) => LatentItem {
-                head: head(up, s.span.start_line),
-                kind: "service".into(),
+                source: head(up, s.span.start_line),
+                span: super::brief::line_span(up, s.span.start_line),
+                kind: LatentKind::Service,
                 name: s.name.clone(),
                 summary: None,
                 medium: None,
                 count: None,
-                status: used_status(model, alias, &s.name),
+                used: used_status(model, alias, &s.name),
             },
             ir::Element::Policy(p) => LatentItem {
-                head: head(up, p.span.start_line),
-                kind: "policy".into(),
+                source: head(up, p.span.start_line),
+                span: super::brief::line_span(up, p.span.start_line),
+                kind: LatentKind::Policy,
                 name: p.name.clone(),
                 summary: Some(p.summary.clone()),
                 medium: None,
                 count: None,
-                status: format!("shared Policy · apply with \"use {alias}.{}\" inside an Entity", p.name),
+                used: LatentUse::SharedPolicy,
             },
             ir::Element::Use(_) => continue, // the upstream's own upstream elements are not followed
         };
@@ -466,9 +577,9 @@ fn upstream_map(model: &Model, world: Option<&World>, alias: &str, r: &mut Model
     Ok(())
 }
 
-fn used_status(model: &Model, alias: &str, name: &str) -> String {
+fn used_status(model: &Model, alias: &str, name: &str) -> LatentUse {
     match model.use_of(alias, name) {
-        Some(_) => format!("used here as {alias}.{name}"),
-        None => "not used here".into(),
+        Some(_) => LatentUse::Used,
+        None => LatentUse::NotUsed,
     }
 }

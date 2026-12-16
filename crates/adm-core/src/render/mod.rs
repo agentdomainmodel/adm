@@ -342,25 +342,56 @@ pub fn brief(r: &crate::command::brief::BriefReport) -> String {
 
 /// `adm model` text (`spec/04` 2.1).
 pub fn model(r: &crate::command::modelview::ModelReport) -> String {
+    use crate::command::modelview::{DeclFrom, LatentUse, ModelKind as K, OpCall, PolicyReach, RunsIn};
     let mut s = String::new();
-    if let Some(h) = &r.head {
+    let name = r.name.clone().unwrap_or_default();
+    let title = r.title.clone().unwrap_or_default();
+    let alias = r.alias.clone().unwrap_or_default();
+    let head = match r.kind {
+        K::Entity if r.alias.is_some() => Some(format!("{name} ({title}) · Aggregate root from upstream {alias}")),
+        K::Entity => Some(format!("{name} ({title}) · Aggregate root")),
+        K::Service => Some(format!("{name} ({title}) · Service")),
+        K::Policy => Some(format!("{name} ({title}) · Policy")),
+        K::Upstream => Some(format!("upstream {alias} ({title}) · {}", r.location.clone().unwrap_or_default())),
+        K::Redirect | K::None => None,
+    };
+    if let Some(h) = head {
         let _ = writeln!(s, "# {h}");
     }
-    if let Some(d) = &r.declared_at {
-        let word = if r.kind == "upstream" { "declared in" } else { "declared at" };
-        let _ = writeln!(s, "→ {word} {d}");
+    match (&r.declared_in, &r.span) {
+        (Some(f), _) => {
+            let _ = writeln!(s, "→ declared in {f}");
+        }
+        (None, Some(sp)) => {
+            let _ = writeln!(s, "→ declared at {}:{}", sp.file, lines(sp.start_line, sp.end_line));
+        }
+        _ => {}
     }
     if let Some(sum) = &r.summary {
         let _ = writeln!(s, "{sum}");
     }
-    for n in &r.notes {
-        let _ = writeln!(s, "→ {n}");
+    if r.kind == K::None {
+        let _ = writeln!(s, "→ for the model map, run adm brief");
     }
-    if r.kind == "upstream" {
+    if r.kind == K::Redirect {
+        let q = |n: &str| if alias.is_empty() { n.to_string() } else { format!("{alias}.{n}") };
+        let to: Vec<String> = r.inside.iter().map(|e| format!("inside Aggregate {e}: adm model {}", q(e))).collect();
+        let _ = writeln!(s, "→ {name} is {}", to.join("; "));
+    }
+    if r.used == Some(false) {
+        let _ = writeln!(s, "→ not used in this model: add \"use {name}\" to use it");
+    }
+    if let Some(n) = r.declaration_errors {
+        let _ = writeln!(s, "→ upstream has {n} declaration errors: run adm check");
+    }
+    for n in &r.notes {
+        let _ = writeln!(s, "→ {}", n.text());
+    }
+    if r.kind == K::Upstream {
         let _ = writeln!(s, "\n## Map (latent unless used here)");
         for i in &r.map {
             let sum = i.summary.as_ref().map(|x| format!(" {x}")).unwrap_or_default();
-            let _ = writeln!(s, "- {}{sum}", code(&i.head));
+            let _ = writeln!(s, "- {}{sum}", code(&i.source));
             let mut parts: Vec<String> = Vec::new();
             if let Some(m) = &i.medium {
                 parts.push(m.clone());
@@ -368,37 +399,60 @@ pub fn model(r: &crate::command::modelview::ModelReport) -> String {
             if let Some(c) = i.count {
                 parts.push(plural(c, "instance", "instances"));
             }
-            parts.push(i.status.clone());
+            parts.push(match i.used {
+                LatentUse::Used => format!("used here as {alias}.{}", i.name),
+                LatentUse::NotUsed => "not used here".into(),
+                LatentUse::SharedPolicy => format!("shared Policy · apply with \"use {alias}.{}\" inside an Entity", i.name),
+            });
             let _ = writeln!(s, "  → {}", parts.join(" · "));
         }
         return s;
     }
-    if r.kind == "policy" || r.kind == "service" {
+    if r.kind == K::Policy || r.kind == K::Service {
         for d in &r.declaration {
             adm_block(&mut s, &d.source);
         }
-        for a in &r.after {
-            match a.strip_prefix("  ") {
-                Some(rest) => {
-                    let _ = writeln!(s, "  {rest}");
-                }
-                None => {
-                    let _ = writeln!(s, "→ {a}");
-                }
+        if let Some(sk) = &r.skill {
+            let _ = writeln!(s, "→ SKILL.md: {}", sk.skill_md);
+            if let Some(d) = &sk.description {
+                let _ = writeln!(s, "  {d}");
             }
+        }
+        match &r.reach {
+            Some(PolicyReach::ModelWide) => {
+                let _ = writeln!(s, "→ model-wide Policy (declared in model block)");
+            }
+            Some(PolicyReach::UpstreamModelWide) => {
+                let _ = writeln!(s, "→ model-wide Policy of upstream {alias}: it applies here too");
+            }
+            Some(PolicyReach::AppliedTo { entities }) => {
+                let _ = writeln!(s, "→ applied to: {}", entities.join(", "));
+            }
+            Some(PolicyReach::AppliedHere { entities }) if entities.is_empty() => {
+                let _ = writeln!(s, "→ shared Policy · apply with \"use {name}\" inside an Entity");
+            }
+            Some(PolicyReach::AppliedHere { entities }) => {
+                let _ = writeln!(s, "→ applied here to: {}", entities.join(", "));
+            }
+            None => {}
         }
         return s;
     }
-    if r.kind != "entity" {
+    if r.kind != K::Entity {
         return s;
     }
     for d in &r.declaration {
-        match &d.label {
+        let label = match &d.from {
+            DeclFrom::Own => None,
+            DeclFrom::Upstream { alias } => Some(format!("upstream {alias}")),
+            DeclFrom::AddedHere => Some("added here".to_string()),
+        };
+        match label {
             None => {
                 let _ = writeln!(s, "\n## Declaration");
             }
             Some(l) => {
-                let _ = writeln!(s, "\n## Declaration ({l})\n{}", d.span.file.clone() + ":" + &lines(d.span.start_line, d.span.end_line));
+                let _ = writeln!(s, "\n## Declaration ({l})\n{}:{}", d.span.file, lines(d.span.start_line, d.span.end_line));
             }
         }
         adm_block(&mut s, &d.source);
@@ -417,12 +471,13 @@ pub fn model(r: &crate::command::modelview::ModelReport) -> String {
         let _ = writeln!(s, "→ none");
     }
     for o in out {
+        let target = if o.resolved { o.target.clone() } else { format!("{} (upstream of {alias}, not resolved)", o.target) };
         match (&o.title, &o.summary) {
             (Some(t), Some(sum)) => {
-                let _ = writeln!(s, "- {} → {} ({t}): {sum}", o.field, o.target);
+                let _ = writeln!(s, "- {} → {target} ({t}): {sum}", o.field);
             }
             _ => {
-                let _ = writeln!(s, "- {} → {}", o.field, o.target);
+                let _ = writeln!(s, "- {} → {target}", o.field);
             }
         }
     }
@@ -447,30 +502,46 @@ pub fn model(r: &crate::command::modelview::ModelReport) -> String {
         let _ = writeln!(s, "\n## Repository");
         let mut line = vec![repo.medium.clone()];
         if let Some(p) = &repo.place {
-            line.push(p.clone());
+            line.push(match &repo.written_path {
+                Some(w) => format!("path {w} → {p}"),
+                None => format!("path omitted → {p}"),
+            });
         }
         if let Some(c) = repo.count {
             line.push(plural(c, "instance", "instances"));
         }
         let _ = writeln!(s, "{}", line.join(" · "));
-        for n in &repo.notes {
-            let _ = writeln!(s, "→ {n}");
+        if repo.medium == "external" {
+            let _ = writeln!(s, "→ not read by adm: write through the store's own tools");
+        }
+        if repo.get_output_as_is {
+            let _ = writeln!(s, "→ no fields declared: op get output is shown as is");
         }
         for o in &repo.ops {
+            let call = match o.call {
+                OpCall::Read => format!("adm read {name}/<id>"),
+                OpCall::ReadShowsHow => format!("adm read {name}/<id> (shows how the agent gets it)"),
+                OpCall::Op => format!("adm op {name}.{} [args…]", o.name),
+                OpCall::Agent => "performed by the agent".into(),
+            };
             match &o.runs_in {
                 Some(w) => {
-                    let _ = writeln!(s, "- {} → {} · runs in {w}", o.name, o.call);
+                    let w = match w {
+                        RunsIn::ModelRoot => "the model root".to_string(),
+                        RunsIn::UpstreamRoot { location } => format!("upstream root {location}"),
+                    };
+                    let _ = writeln!(s, "- {} → {call} · runs in {w}", o.name);
                 }
                 None => {
-                    let _ = writeln!(s, "- {} → {}", o.name, o.call);
+                    let _ = writeln!(s, "- {} → {call}", o.name);
                 }
             }
         }
     }
     if let Some(t) = &r.template {
         let _ = writeln!(s, "\n## Instance Template");
-        if let Some(n) = &t.note {
-            let _ = writeln!(s, "→ {n}");
+        if let Some(f) = &t.jsonl_file {
+            let _ = writeln!(s, "→ one line per instance in {f}");
         }
         let fence = fence_for(&t.text);
         let _ = write!(s, "{fence}{}\n{}{fence}\n", t.language, t.text);
