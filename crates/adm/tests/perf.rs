@@ -78,13 +78,33 @@ fn build(root: &std::path::Path) {
     }
 }
 
-fn time<T>(label: &str, budget_ms: u64, f: impl FnOnce() -> T) -> (T, Duration) {
-    let t = Instant::now();
-    let v = f();
-    let d = t.elapsed();
-    let mark = if d <= Duration::from_millis(budget_ms) { "ok" } else { "OVER" };
-    println!("{label:<44} {:>8.1} ms  (budget {budget_ms} ms) {mark}", d.as_secs_f64() * 1000.0);
-    (v, d)
+/// Median of `RUNS` timings of `f`; prints it against the budget and records a miss.
+const RUNS: usize = 5;
+
+struct Budgets(Vec<String>);
+
+impl Budgets {
+    fn time<T>(&mut self, label: &str, budget_ms: Option<u64>, mut f: impl FnMut() -> T) -> T {
+        let mut times = Vec::new();
+        let mut last = None;
+        for _ in 0..RUNS {
+            let t = Instant::now();
+            last = Some(f());
+            times.push(t.elapsed());
+        }
+        times.sort();
+        let d = times[RUNS / 2];
+        let ms = d.as_secs_f64() * 1000.0;
+        match budget_ms {
+            Some(b) if d > Duration::from_millis(b) => {
+                println!("{label:<44} {ms:>8.1} ms  (budget {b} ms) OVER");
+                self.0.push(format!("{label}: {ms:.1} ms > {b} ms"));
+            }
+            Some(b) => println!("{label:<44} {ms:>8.1} ms  (budget {b} ms) ok"),
+            None => println!("{label:<44} {ms:>8.1} ms  (reference)"),
+        }
+        last.expect("ran")
+    }
 }
 
 #[test]
@@ -94,21 +114,27 @@ fn budgets() {
     if !root.join("adm_instances/Note/n-9999.yaml").exists() {
         build(&root);
     }
-    let _ = std::fs::remove_file(root.join(".adm/index.db"));
+    let mut b = Budgets(Vec::new());
     let model = Model::load(&root, &LoadOptions::default()).expect("model");
-    let (ix, _) = time("full rebuild (10k yaml)", 1000, || Index::open(&model).expect("index"));
+    let ix = b.time("full rebuild (10k yaml)", Some(1000), || {
+        let _ = std::fs::remove_file(root.join(".adm/index.db"));
+        Index::open(&model).expect("index")
+    });
     assert_eq!(ix.reparsed, N);
     drop(ix);
-    let (ix, _) = time("stat comparison, nothing changed", 30, || Index::open(&model).expect("index"));
+    let ix = b.time("stat comparison, nothing changed", Some(30), || Index::open(&model).expect("index"));
     assert_eq!(ix.reparsed, 0);
     drop(ix);
     let ctx = Context::new(root.clone(), Anchor::Explicit, None);
     let world = adm_core::command::world::World::open(&model).expect("world");
-    let search = |label: &str, args: adm_core::command::search::SearchArgs| {
-        let (r, _) = time(label, 20, || adm_core::command::search::search(&ctx, &world, &args).expect("search"));
+    use adm_core::command::search::SearchArgs;
+    let mut search = |label: &str, args: SearchArgs| {
+        // Most of the candidates match: every one is judged on its canonical form (`impl/architecture.md` 6).
+        let r = adm_core::command::search::search(&ctx, &world, &args).expect("search");
+        let budget = if r.total * 2 > N { 40 } else { 20 };
+        let r = b.time(label, Some(budget), || adm_core::command::search::search(&ctx, &world, &args).expect("search"));
         println!("{:<44} {} matches", "", r.total);
     };
-    use adm_core::command::search::SearchArgs;
     search("search --pattern 경매 (literal, FTS)", SearchArgs { pattern: Some("경매".into()), ..Default::default() });
     search("search --pattern obs123 (literal, selective)", SearchArgs { pattern: Some("obs123".into()), ..Default::default() });
     search("search --pattern 'obs12[0-9]4' (regex)", SearchArgs { pattern: Some("obs12[0-9]4".into()), ..Default::default() });
@@ -118,12 +144,13 @@ fn budgets() {
         "search --where 'day >= 2026-12-01' --count",
         SearchArgs { wheres: vec!["day >= 2026-12-01".into()], count: true, ..Default::default() },
     );
-    let (_, _) = time("search, end to end (open + stat + search)", 60, || {
+    b.time("search, end to end (open + stat + search)", None, || {
         adm_core::command::search::run(&ctx, &SearchArgs { pattern: Some("obs123".into()), ..Default::default() }).expect("search")
     });
-    let (_, _) = time("brief (index up to date)", 50, || adm_core::command::brief::run(&ctx).expect("brief"));
-    let (r, _) = time("check (everything)", 5000, || {
+    b.time("brief (index up to date)", Some(50), || adm_core::command::brief::run(&ctx).expect("brief"));
+    let r = b.time("check (everything)", None, || {
         adm_core::command::check::run(&ctx, &adm_core::command::check::CheckArgs::default()).expect("check")
     });
     assert_eq!(r.errors, 0);
+    assert!(b.0.is_empty(), "over budget (impl/architecture.md 6):\n{}", b.0.join("\n"));
 }
