@@ -15,7 +15,7 @@ pub struct Parsed {
 /// Parse a declaration file. A syntax error stops the parse (`spec/01` 8.5).
 pub fn parse(src: &str, file_label: &str) -> Result<Parsed, Diagnostic> {
     let lines: Vec<&str> = src.split('\n').map(|l| l.strip_suffix('\r').unwrap_or(l)).collect();
-    let mut p = Parser { lines, i: 0, file: file_label.to_string(), warnings: Vec::new() };
+    let mut p = Parser { lines, i: 0, file: file_label.to_string(), warnings: Vec::new(), depth: 0 };
     let file = p.file()?;
     Ok(Parsed { file, warnings: p.warnings })
 }
@@ -258,6 +258,8 @@ struct Parser<'a> {
     i: usize,
     file: String,
     warnings: Vec<Diagnostic>,
+    /// Blocks open around the current line (`spec/04` 0.3 input limit).
+    depth: usize,
 }
 
 type R<T> = Result<T, Diagnostic>;
@@ -291,7 +293,17 @@ impl<'a> Parser<'a> {
     }
 
     /// Run `item` for each line of a block until its closing line; return the closing line number.
-    fn block(&mut self, open: Pos, mut item: impl FnMut(&mut Self, usize) -> R<()>) -> R<u32> {
+    fn block(&mut self, open: Pos, item: impl FnMut(&mut Self, usize) -> R<()>) -> R<u32> {
+        if self.depth >= crate::limits::MAX_DEPTH {
+            return self.err(open, format!("blocks are {}", crate::limits::too_deep()));
+        }
+        self.depth += 1;
+        let end = self.block_items(open, item);
+        self.depth -= 1;
+        end
+    }
+
+    fn block_items(&mut self, open: Pos, mut item: impl FnMut(&mut Self, usize) -> R<()>) -> R<u32> {
         loop {
             let Some(i) = self.next_line() else {
                 return self.err(open, "block is not closed: add a line with `}`");

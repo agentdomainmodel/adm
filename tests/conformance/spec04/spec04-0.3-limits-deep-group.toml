@@ -1,0 +1,6 @@
+# spec04 0.3 (D114): declaration blocks nested deeper than 128 levels are a syntax error, not a crash.
+args = ["ir"]
+fs.base = "spec04-0.3-limits.in"
+fs.cwd = "spec04-0.3-limits.in/deep-group"
+fs.sandbox = true
+status.code = 2

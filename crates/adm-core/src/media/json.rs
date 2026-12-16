@@ -11,7 +11,7 @@ pub struct JsonError {
 
 /// Parse one JSON value spanning the whole text. `line` is the line number to report.
 pub fn parse(src: &str, line: u32) -> Result<Raw, JsonError> {
-    let mut p = P { s: src.as_bytes(), src, i: 0, line };
+    let mut p = P { s: src.as_bytes(), src, i: 0, line, depth: 0 };
     p.ws();
     let v = p.value()?;
     p.ws();
@@ -26,6 +26,7 @@ struct P<'a> {
     src: &'a str,
     i: usize,
     line: u32,
+    depth: usize,
 }
 
 impl<'a> P<'a> {
@@ -44,6 +45,19 @@ impl<'a> P<'a> {
     }
 
     fn value(&mut self) -> Result<Raw, JsonError> {
+        if matches!(self.s.get(self.i), Some(b'{' | b'[')) {
+            if self.depth >= crate::limits::MAX_DEPTH {
+                return Err(self.err(&crate::limits::too_deep()));
+            }
+            self.depth += 1;
+            let v = self.nested();
+            self.depth -= 1;
+            return v;
+        }
+        self.nested()
+    }
+
+    fn nested(&mut self) -> Result<Raw, JsonError> {
         let at = self.at();
         match self.s.get(self.i) {
             Some(b'{') => {

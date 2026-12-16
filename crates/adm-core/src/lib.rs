@@ -8,6 +8,7 @@ pub mod diag;
 pub mod index;
 pub mod instance;
 pub mod layout;
+pub mod limits;
 pub mod media;
 pub mod model;
 pub mod query;

@@ -49,7 +49,7 @@ fn at_of(m: &saphyr_parser::Marker, line_offset: u32) -> At {
 /// Parse one YAML document. An empty document is an empty map.
 /// `line_offset` shifts reported lines (frontmatter starts after `---`).
 pub fn parse(src: &str, line_offset: u32) -> Result<Node, YamlError> {
-    let mut b = Builder { stack: Vec::new(), anchors: HashMap::new(), root: None, docs: 0, line_offset };
+    let mut b = Builder { stack: Vec::new(), anchors: HashMap::new(), root: None, docs: 0, line_offset, unfolded: 0 };
     for ev in Parser::new_from_str(src) {
         let (ev, span) =
             ev.map_err(|e| YamlError { at: at_of(e.marker(), line_offset), message: e.info().to_string(), duplicate_key: false })?;
@@ -58,17 +58,30 @@ pub fn parse(src: &str, line_offset: u32) -> Result<Node, YamlError> {
     Ok(b.root.unwrap_or(Node::Map { entries: vec![], at: At { line: 1 + line_offset, col: 1 } }))
 }
 
+/// Size of a node: how many nodes it holds and how deep it goes.
+#[derive(Debug, Clone, Copy, Default)]
+struct Size {
+    nodes: usize,
+    depth: usize,
+}
+
 enum Frame {
-    Seq { items: Vec<Node>, at: At, anchor: usize },
-    Map { entries: Vec<(String, At, Node)>, pending: Option<(String, At)>, at: At, anchor: usize },
+    Seq { items: Vec<Node>, at: At, anchor: usize, size: Size },
+    Map { entries: Vec<(String, At, Node)>, pending: Option<(String, At)>, at: At, anchor: usize, size: Size },
 }
 
 struct Builder {
     stack: Vec<Frame>,
-    anchors: HashMap<usize, Node>,
+    anchors: HashMap<usize, (Node, Size)>,
     root: Option<Node>,
     docs: u32,
     line_offset: u32,
+    /// Nodes added by aliases so far (`spec/04` 0.3 input limit).
+    unfolded: usize,
+}
+
+fn limit(at: At, message: String) -> YamlError {
+    YamlError { at, message, duplicate_key: false }
 }
 
 impl Builder {
@@ -87,36 +100,46 @@ impl Builder {
                     ScalarStyle::Literal | ScalarStyle::Folded => Style::Block,
                 };
                 let node = Node::Scalar { text: text.into_owned(), style, at };
+                let size = Size { nodes: 1, depth: 0 };
                 if anchor > 0 {
-                    self.anchors.insert(anchor, node.clone());
+                    self.anchors.insert(anchor, (node.clone(), size));
                 }
-                self.push(node)?;
+                self.push(node, size)?;
             }
             Event::Alias(id) => {
-                let node = self.anchors.get(&id).cloned().ok_or(YamlError { at, message: "unknown alias".into(), duplicate_key: false })?;
-                self.push(node)?;
+                let (_, size) = self.anchors.get(&id).ok_or(YamlError { at, message: "unknown alias".into(), duplicate_key: false })?;
+                let size = *size;
+                self.unfolded += size.nodes;
+                if self.unfolded > crate::limits::MAX_ALIAS_NODES {
+                    let max = crate::limits::MAX_ALIAS_NODES;
+                    return Err(limit(at, format!("aliases unfold into more than {max} nodes (input safety limit)")));
+                }
+                if self.stack.len() + size.depth > crate::limits::MAX_DEPTH {
+                    return Err(limit(at, crate::limits::too_deep()));
+                }
+                let node = self.anchors.get(&id).map(|(n, _)| n.clone()).unwrap_or(Node::Map { entries: vec![], at });
+                self.push(node, size)?;
             }
-            Event::SequenceStart(anchor, _) => self.stack.push(Frame::Seq { items: vec![], at, anchor }),
-            Event::MappingStart(anchor, _) => self.stack.push(Frame::Map { entries: vec![], pending: None, at, anchor }),
+            Event::SequenceStart(anchor, _) | Event::MappingStart(anchor, _) => {
+                if self.stack.len() >= crate::limits::MAX_DEPTH {
+                    return Err(limit(at, crate::limits::too_deep()));
+                }
+                let size = Size { nodes: 1, depth: 1 };
+                self.stack.push(match ev {
+                    Event::SequenceStart(..) => Frame::Seq { items: vec![], at, anchor, size },
+                    _ => Frame::Map { entries: vec![], pending: None, at, anchor, size },
+                });
+            }
             Event::SequenceEnd | Event::MappingEnd => {
-                let node = match self.stack.pop() {
-                    Some(Frame::Seq { items, at, anchor }) => {
-                        let n = Node::Seq { items, at };
-                        if anchor > 0 {
-                            self.anchors.insert(anchor, n.clone());
-                        }
-                        n
-                    }
-                    Some(Frame::Map { entries, at, anchor, .. }) => {
-                        let n = Node::Map { entries, at };
-                        if anchor > 0 {
-                            self.anchors.insert(anchor, n.clone());
-                        }
-                        n
-                    }
+                let (node, anchor, size) = match self.stack.pop() {
+                    Some(Frame::Seq { items, at, anchor, size }) => (Node::Seq { items, at }, anchor, size),
+                    Some(Frame::Map { entries, at, anchor, size, .. }) => (Node::Map { entries, at }, anchor, size),
                     None => return Ok(()),
                 };
-                self.push(node)?;
+                if anchor > 0 {
+                    self.anchors.insert(anchor, (node.clone(), size));
+                }
+                self.push(node, size)?;
             }
             _ => {}
         }
@@ -124,7 +147,11 @@ impl Builder {
         Ok(())
     }
 
-    fn push(&mut self, node: Node) -> Result<(), YamlError> {
+    fn push(&mut self, node: Node, child: Size) -> Result<(), YamlError> {
+        if let Some(Frame::Seq { size, .. } | Frame::Map { size, .. }) = self.stack.last_mut() {
+            size.nodes += child.nodes;
+            size.depth = size.depth.max(child.depth + 1);
+        }
         match self.stack.last_mut() {
             None => {
                 self.root = Some(node);

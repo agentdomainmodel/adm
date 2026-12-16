@@ -1,0 +1,26 @@
+model limits (상한) {
+  summary 입력 안전 상한을 넘는 입력은 프로세스를 죽이지 않고 진단이 된다.
+}
+
+entity Line (줄) {
+  summary 줄 하나
+  identity 줄 하나
+  repository jsonl
+  t (글) text
+}
+
+entity Card (카드) {
+  summary 카드 하나
+  identity 카드 하나
+  repository yaml
+  t (글) text
+}
+
+entity Remote (원격) {
+  summary 바깥 자료 하나
+  identity 바깥 자료 하나
+  repository external {
+    id 바깥 저장소의 id
+    op get (읽기) run sh .adm/scripts/deep.sh
+  }
+}

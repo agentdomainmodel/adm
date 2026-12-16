@@ -1,0 +1,1 @@
+error syntax-error .adm/model.adm:136:1 blocks are nested deeper than 128 levels (input safety limit) · run adm check
