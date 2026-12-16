@@ -62,7 +62,7 @@ pub struct RefLine {
     /// Field path of the `ref` (`trip`, `Day.stay`).
     pub field: String,
     /// Place inside the instance holding the `ref` (`Day/day-1`), empty for root fields.
-    #[serde(skip_serializing_if = "String::is_empty")]
+    #[serde(default, skip_serializing_if = "String::is_empty")]
     pub inside: String,
     /// Where to read it: a file (`file` or `file:line`), or what is known about it.
     pub location: String,

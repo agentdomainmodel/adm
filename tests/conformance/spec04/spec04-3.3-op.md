@@ -180,16 +180,6 @@ argc=3
 [two words]
 [--json]
 
-$ adm op --json Mail.fail
-? 4
-{
-  "root": "[CWD]",
-  "anchor": "cwd",
-  "exit_code": 4,
-  "stdout": "partial output/n",
-  "stderr": "something went wrong/n"
-}
-
 $ adm op Mail.search
 ? 1
 → model root [CWD] (found from cwd)

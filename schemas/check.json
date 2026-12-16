@@ -246,7 +246,6 @@
       "required": [
         "address",
         "field",
-        "inside",
         "location",
         "status"
       ]

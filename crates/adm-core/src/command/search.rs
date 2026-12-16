@@ -57,7 +57,7 @@ pub struct SearchArgs {
 #[derive(Debug, Clone, Serialize, JsonSchema)]
 pub struct Evidence {
     pub field: String,
-    #[serde(skip_serializing_if = "String::is_empty")]
+    #[serde(default, skip_serializing_if = "String::is_empty")]
     pub inside: String,
     pub text: String,
 }
@@ -66,7 +66,7 @@ pub struct Evidence {
 pub struct Hit {
     pub address: String,
     /// The place inside the instance where it matched (`Day/day-1`), if any.
-    #[serde(skip_serializing_if = "String::is_empty")]
+    #[serde(default, skip_serializing_if = "String::is_empty")]
     pub inside: String,
     pub location: String,
     pub evidence: Vec<Evidence>,

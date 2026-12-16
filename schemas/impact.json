@@ -143,7 +143,6 @@
       },
       "required": [
         "address",
-        "detail",
         "location"
       ]
     }

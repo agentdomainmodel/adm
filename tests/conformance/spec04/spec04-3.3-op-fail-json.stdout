@@ -1,0 +1,7 @@
+{
+  "root": "[CWD]",
+  "anchor": "cwd",
+  "exit_code": 4,
+  "stdout": "partial output\n",
+  "stderr": "something went wrong\n"
+}

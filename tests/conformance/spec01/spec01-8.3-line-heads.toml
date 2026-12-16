@@ -1,0 +1,6 @@
+# spec01 8.3·8.4: line heads decide fields and text; multi-line text.
+# `summary (요약) text` is a field, `summary (주)…` is text, `description (선택) …` is text,
+# and in a choice block `description (설명)` is an option. Titles keep nested parentheses.
+# (A .stdout golden: JSON with `\n` escapes, compared byte for byte by tests/json_outputs.rs.)
+args = ["ir", "--json"]
+fs.sandbox = true

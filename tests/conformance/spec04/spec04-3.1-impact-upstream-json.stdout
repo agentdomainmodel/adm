@@ -1,0 +1,82 @@
+{
+  "root": "[CWD]",
+  "anchor": "cwd",
+  "target": "home.Email",
+  "kind": "upstream_element",
+  "title": "메일",
+  "notes": [
+    "models that use this one as upstream are not known to adm"
+  ],
+  "declarations": [
+    {
+      "file": ".adm/model.adm",
+      "line": 66,
+      "text": "confirmation (확정 출처) ref home.Email"
+    },
+    {
+      "file": ".adm/model.adm",
+      "line": 118,
+      "text": "mail (메일) ref home.Email required"
+    },
+    {
+      "file": ".adm/model.adm",
+      "line": 122,
+      "text": "use home.Email"
+    }
+  ],
+  "instances": [
+    {
+      "label": "references to home.Email",
+      "total": 2,
+      "addresses": [
+        {
+          "address": "LodgingBooking/namba-hotel",
+          "detail": "confirmation → home.Email/abc123",
+          "location": "adm_instances/LodgingBooking/namba-hotel.yaml:3"
+        },
+        {
+          "address": "ReplyTask/r-1",
+          "detail": "mail → home.Email/abc123",
+          "location": "adm_instances/ReplyTask/r-1.yaml:1"
+        }
+      ]
+    }
+  ],
+  "candidates": [
+    {
+      "file": ".adm/model.adm",
+      "line": 52,
+      "text": "description 예약 시 치르기로 한 총액(세금·봉사료 포함). 숙소 확인 메일 기준으로 \"120,000원\"처럼 통화와 금액을 함께 적는다. 지금 객실 시세는 적지 않는다."
+    },
+    {
+      "file": ".adm/model.adm",
+      "line": 89,
+      "text": "summary 보낸 메일 한 통의 기록"
+    },
+    {
+      "file": ".adm/model.adm",
+      "line": 90,
+      "text": "identity 보낸 메일 한 통이 기록 하나다."
+    },
+    {
+      "file": ".adm/model.adm",
+      "line": 115,
+      "text": "summary 회신해야 할 메일 하나"
+    },
+    {
+      "file": ".adm/model.adm",
+      "line": 116,
+      "text": "identity 메일 하나가 할 일 하나다."
+    },
+    {
+      "file": ".adm/model.adm",
+      "line": 124,
+      "text": "criteria 받은 지 24시간이 지나도록 회신하지 않은 거래처 메일."
+    },
+    {
+      "file": ".adm/skills/lodging-booking/cancel/SKILL.md",
+      "line": 3,
+      "text": "description: 숙소 예약을 취소하고 확인 메일을 남긴다."
+    }
+  ]
+}

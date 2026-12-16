@@ -1,0 +1,69 @@
+{
+  "root": "[CWD]",
+  "anchor": "cwd",
+  "entity": "Booking",
+  "input": "input/bad.jsonl",
+  "dry_run": false,
+  "checked": 2,
+  "imported": 0,
+  "diagnostics": [
+    {
+      "severity": "error",
+      "code": "ref-missing",
+      "file": "input/bad.jsonl",
+      "line": 1,
+      "col": 15,
+      "message": "`trip` points at Trip/kyoto, which does not exist"
+    },
+    {
+      "severity": "error",
+      "code": "id-exists",
+      "file": "input/bad.jsonl",
+      "line": 2,
+      "col": 1,
+      "message": "Booking/namba already exists: import does not overwrite"
+    },
+    {
+      "severity": "error",
+      "code": "id-duplicate",
+      "file": "input/bad.jsonl",
+      "line": 3,
+      "col": 1,
+      "message": "id `kyoto` is already on line 1 of the input"
+    },
+    {
+      "severity": "error",
+      "code": "id-invalid",
+      "file": "input/bad.jsonl",
+      "line": 4,
+      "col": 2,
+      "message": "\"id\" must be a lowercase kebab-case name, not text"
+    },
+    {
+      "severity": "error",
+      "code": "id-invalid",
+      "file": "input/bad.jsonl",
+      "line": 5,
+      "col": 1,
+      "message": "the line has no \"id\""
+    },
+    {
+      "severity": "error",
+      "code": "undeclared-key",
+      "file": "input/bad.jsonl",
+      "line": 6,
+      "col": 35,
+      "message": "`color` is not a field or an Entity of Booking"
+    },
+    {
+      "severity": "error",
+      "code": "parse-error",
+      "file": "input/bad.jsonl",
+      "line": 7,
+      "col": 1,
+      "message": "JSON: expected a JSON value"
+    }
+  ],
+  "files": [],
+  "notes": []
+}

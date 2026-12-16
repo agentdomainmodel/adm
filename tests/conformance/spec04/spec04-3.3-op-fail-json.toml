@@ -1,0 +1,7 @@
+# Moved from spec04-3.3-op.md: JSON with backslash escapes needs a .stdout golden (trycmd normalizes `\` in
+# markdown output only, tests/json_outputs.rs compares it byte for byte).
+args = ["op", "--json", "Mail.fail"]
+fs.base = "spec04-3.3-op.in"
+fs.cwd = "spec04-3.3-op.in"
+fs.sandbox = true
+status.code = 4

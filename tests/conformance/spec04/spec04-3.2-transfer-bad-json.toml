@@ -1,0 +1,7 @@
+# Moved from spec04-3.2-transfer.md: JSON with backslash escapes needs a .stdout golden (trycmd normalizes `\` in
+# markdown output only, tests/json_outputs.rs compares it byte for byte).
+args = ["import", "Booking", "input/bad.jsonl", "--json"]
+fs.base = "spec04-3.2-transfer.in"
+fs.cwd = "spec04-3.2-transfer.in"
+fs.sandbox = true
+status.code = 1

@@ -29,7 +29,7 @@ pub struct AddressList {
 #[derive(Debug, Clone, Serialize, JsonSchema)]
 pub struct AddressLine {
     pub address: String,
-    #[serde(skip_serializing_if = "String::is_empty")]
+    #[serde(default, skip_serializing_if = "String::is_empty")]
     pub detail: String,
     pub location: String,
 }

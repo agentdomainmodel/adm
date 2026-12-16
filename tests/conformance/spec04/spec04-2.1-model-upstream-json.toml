@@ -1,0 +1,6 @@
+# Moved from spec04-2.1-model.md: JSON with backslash escapes needs a .stdout golden (trycmd normalizes `\` in
+# markdown output only, tests/json_outputs.rs compares it byte for byte).
+args = ["model", "home.Contact", "--json"]
+fs.base = "spec04-2.1-model.in"
+fs.cwd = "spec04-2.1-model.in"
+fs.sandbox = true

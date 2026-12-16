@@ -1,0 +1,6 @@
+# Moved from spec02-4.1-canonical.md: JSON with backslash escapes needs a .stdout golden (trycmd normalizes `\` in
+# markdown output only, tests/json_outputs.rs compares it byte for byte).
+args = ["read", "TripJ/osaka", "--json"]
+fs.base = "spec02-4.1-canonical.in"
+fs.cwd = "spec02-4.1-canonical.in"
+fs.sandbox = true

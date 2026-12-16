@@ -102,7 +102,7 @@
   ],
   "policies": [
     {
-      "source": "policy ConfirmBeforePay (결제 전 확인) {/n  summary 결제는 사용자 확인을 받은 뒤에 한다./n  rule 5만 원 이상 결제는 금액과 항목을 보여 주고 승인을 받은 뒤 진행한다./n  rationale 되돌리기 어려운 지출을 에이전트 혼자 확정하지 않기 위해서다./n}",
+      "source": "policy ConfirmBeforePay (결제 전 확인) {\n  summary 결제는 사용자 확인을 받은 뒤에 한다.\n  rule 5만 원 이상 결제는 금액과 항목을 보여 주고 승인을 받은 뒤 진행한다.\n  rationale 되돌리기 어려운 지출을 에이전트 혼자 확정하지 않기 위해서다.\n}",
       "span": {
         "file": ".adm/model.adm",
         "start_line": 5,
@@ -121,7 +121,7 @@
       "explore": "adm model home.",
       "policies": [
         {
-          "source": "policy NoPlainSecret (비밀값 평문 금지) {/n  summary 비밀값을 평문으로 두지 않는다./n  rule 비밀값은 금고에만 두고 파일·인스턴스에는 이름만 적는다./n  rationale 평문 비밀값은 한 번 새면 되돌릴 수 없다./n}",
+          "source": "policy NoPlainSecret (비밀값 평문 금지) {\n  summary 비밀값을 평문으로 두지 않는다.\n  rule 비밀값은 금고에만 두고 파일·인스턴스에는 이름만 적는다.\n  rationale 평문 비밀값은 한 번 새면 되돌릴 수 없다.\n}",
           "span": {
             "file": "home/.adm/model.adm",
             "start_line": 4,
