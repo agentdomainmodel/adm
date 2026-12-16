@@ -32,6 +32,8 @@ pub enum MapNote {
     UpstreamUnreadable { alias: String, message: String },
     /// The upstream has declaration errors: its instances are not counted.
     UpstreamDeclarationErrors { alias: String },
+    /// The upstream's index cannot be read: its instances are not counted.
+    IndexUnavailable { alias: String, message: String },
 }
 
 impl MapNote {
@@ -39,6 +41,7 @@ impl MapNote {
         match self {
             MapNote::UpstreamUnreadable { alias, message } => format!("upstream {alias} cannot be read: {message}"),
             MapNote::UpstreamDeclarationErrors { alias } => format!("upstream {alias} has declaration errors: run adm check"),
+            MapNote::IndexUnavailable { alias, message } => format!("instance data of upstream {alias} cannot be read: {message}"),
         }
     }
 }
@@ -197,7 +200,10 @@ pub fn run(ctx: &Context) -> Result<BriefReport, CmdError> {
                     } else {
                         None
                     },
-                    count: if file { world.as_ref().and_then(|w| w.own.count(&e.name).ok()) } else { None },
+                    count: match (&world, file) {
+                        (Some(w), true) => Some(w.own.count(&e.name).map_err(|x| CmdError::cannot_run("index-error", x.to_string()))?),
+                        _ => None,
+                    },
                     upstream: None,
                     skill: None,
                     note: None,
@@ -282,7 +288,10 @@ fn use_item(model: &Model, world: Option<&World>, u: &ir::UseElement) -> MapItem
             if up.has_errors() {
                 item.note = Some(MapNote::UpstreamDeclarationErrors { alias: u.alias.clone() });
             } else if let Some(w) = world {
-                item.count = w.upstream_index(&u.alias).ok().and_then(|ix| ix.count(&e.name).ok());
+                match w.upstream_index(&u.alias).and_then(|ix| ix.count(&e.name).map_err(|x| x.to_string())) {
+                    Ok(n) => item.count = Some(n),
+                    Err(message) => item.note = Some(MapNote::IndexUnavailable { alias: u.alias.clone(), message }),
+                }
             }
         }
     } else if let Some(s) = up.services().find(|s| s.name == u.name) {

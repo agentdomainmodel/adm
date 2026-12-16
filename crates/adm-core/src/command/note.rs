@@ -46,8 +46,12 @@ pub enum Note {
     ExternalIncomingNotIndexed { entity: String },
     /// The target is `external`: its outgoing references are not known.
     ExternalOutgoingUnknown { entity: String },
-    /// A used upstream with declaration errors was left out of the search.
-    UpstreamSkipped { alias: String },
+    /// A used upstream was left out of the search: it has declaration errors, or cannot be read.
+    UpstreamSkipped { alias: String, unreadable: bool },
+    /// Instance data could not be read from an index (counts, references); the message says why.
+    IndexUnavailable { alias: Option<String>, message: String },
+    /// A `SKILL.md` could not be read: its mentions are not shown.
+    SkillUnreadable { path: String, message: String },
     /// An `external` Entity named in a search: adm does not read its store.
     ExternalNotSearched { entity: String },
     /// `adm impact` sees only this model: models that use it as an upstream are not known.
@@ -64,7 +68,11 @@ impl Note {
             Note::InstanceDataSkipped => "instance data skipped: declaration errors".into(),
             Note::ExternalIncomingNotIndexed { entity } => format!("incoming refs from external Entity {entity} are not indexed"),
             Note::ExternalOutgoingUnknown { entity } => format!("{entity} is external: its outgoing refs are not known"),
-            Note::UpstreamSkipped { alias } => format!("upstream {alias} skipped (declaration errors)"),
+            Note::UpstreamSkipped { alias, unreadable: false } => format!("upstream {alias} skipped (declaration errors)"),
+            Note::UpstreamSkipped { alias, unreadable: true } => format!("upstream {alias} skipped (cannot be read)"),
+            Note::IndexUnavailable { alias: None, message } => format!("instance data cannot be read: {message}"),
+            Note::IndexUnavailable { alias: Some(a), message } => format!("instance data of upstream {a} cannot be read: {message}"),
+            Note::SkillUnreadable { path, message } => format!("{path} cannot be read: {message} · its mentions are not shown"),
             Note::ExternalNotSearched { entity } => format!("{entity} is external: use its Repository ops (adm model {entity})"),
             Note::DownstreamUnknown => "models that use this one as upstream are not known to adm".into(),
             Note::OldFilesRemain { place, single_file: false } => format!("old files remain: {place} · remove them, then run adm check"),

@@ -18,17 +18,43 @@ struct Entry {
     refused: Option<&'static str>,
 }
 
-fn list(m: &Model, rel: &str) -> Option<Vec<Entry>> {
-    let rd = std::fs::read_dir(m.root.join(rel)).ok()?;
-    let mut out: Vec<Entry> = rd
-        .flatten()
+/// The entries of a closed place. A place that is not there has none; one that cannot be read is a
+/// diagnostic, not an empty place (`D117`).
+fn list(m: &Model, rel: &str, problems: &mut Vec<Diagnostic>) -> Option<Vec<Entry>> {
+    let cannot = |what: &str, e: std::io::Error| {
+        Diagnostic::error(codes::PARSE_ERROR, format!("{}{what}", m.prefix), 1, None, format!("cannot read the folder: {e}"))
+    };
+    let rd = match std::fs::read_dir(m.root.join(rel)) {
+        Ok(rd) => rd,
+        Err(e) if crate::layout::absent(&e) => return None,
+        Err(e) => {
+            problems.push(cannot(rel, e));
+            return None;
+        }
+    };
+    let mut entries = Vec::new();
+    for d in rd {
+        match d {
+            Ok(d) => entries.push(d),
+            Err(e) => problems.push(cannot(rel, e)),
+        }
+    }
+    let mut out: Vec<Entry> = entries
+        .into_iter()
         .filter_map(|d| {
             let raw = d.file_name();
             let name = raw.to_string_lossy().into_owned();
             if is_meta(&name) {
                 return None;
             }
-            let ft = d.file_type().ok();
+            let ft = d.file_type().or_else(|_| std::fs::symlink_metadata(d.path()).map(|md| md.file_type()));
+            let ft = match ft {
+                Ok(t) => Some(t),
+                Err(e) => {
+                    problems.push(cannot(&format!("{rel}/{name}"), e));
+                    return None;
+                }
+            };
             let link = ft.is_some_and(|t| t.is_symlink());
             let dir = ft.is_some_and(|t| t.is_dir());
             let refused = if link {
@@ -73,7 +99,7 @@ pub fn check(m: &Model, jsonl_ids: &dyn Fn(&str) -> BTreeSet<String>) -> Vec<Dia
         out.push(undeclared(rel, format!("`{}` is {why}", en.name)));
         true
     };
-    if let Some(entries) = list(m, "adm_instances") {
+    if let Some(entries) = list(m, "adm_instances", &mut out) {
         for en in entries {
             if refuse(&format!("adm_instances/{}", en.name), &en, &mut out) {
                 continue;
@@ -94,7 +120,7 @@ pub fn check(m: &Model, jsonl_ids: &dyn Fn(&str) -> BTreeSet<String>) -> Vec<Dia
         match r.medium.as_str() {
             "yaml" | "markdown" => {
                 let ext = if r.medium == "yaml" { "yaml" } else { "md" };
-                let Some(entries) = list(m, place) else { continue };
+                let Some(entries) = list(m, place, &mut out) else { continue };
                 let bodies: BTreeSet<String> = entries
                     .iter()
                     .filter(|en| !en.dir && en.refused.is_none())
@@ -125,7 +151,7 @@ pub fn check(m: &Model, jsonl_ids: &dyn Fn(&str) -> BTreeSet<String>) -> Vec<Dia
             }
             "jsonl" => {
                 let base = jsonl_attachment_base(place);
-                let Some(entries) = list(m, &base) else { continue };
+                let Some(entries) = list(m, &base, &mut out) else { continue };
                 let ids = jsonl_ids(&e.name);
                 for en in &entries {
                     let rel = format!("{base}/{}", en.name);

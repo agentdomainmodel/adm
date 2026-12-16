@@ -195,7 +195,7 @@
           ]
         },
         {
-          "description": "A used upstream with declaration errors was left out of the search.",
+          "description": "A used upstream was left out of the search: it has declaration errors, or cannot be read.",
           "type": "object",
           "properties": {
             "kind": {
@@ -204,11 +204,59 @@
             },
             "alias": {
               "type": "string"
+            },
+            "unreadable": {
+              "type": "boolean"
             }
           },
           "required": [
             "kind",
-            "alias"
+            "alias",
+            "unreadable"
+          ]
+        },
+        {
+          "description": "Instance data could not be read from an index (counts, references); the message says why.",
+          "type": "object",
+          "properties": {
+            "kind": {
+              "type": "string",
+              "const": "index_unavailable"
+            },
+            "alias": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "message": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind",
+            "message"
+          ]
+        },
+        {
+          "description": "A `SKILL.md` could not be read: its mentions are not shown.",
+          "type": "object",
+          "properties": {
+            "kind": {
+              "type": "string",
+              "const": "skill_unreadable"
+            },
+            "path": {
+              "type": "string"
+            },
+            "message": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind",
+            "path",
+            "message"
           ]
         },
         {

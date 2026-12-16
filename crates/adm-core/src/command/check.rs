@@ -134,7 +134,12 @@ pub fn run(ctx: &Context, args: &CheckArgs) -> Result<CheckReport, CmdError> {
     let world = World::open(&model)?;
     match &args.target {
         None => {
-            report.diagnostics.extend(closed::check(&model, &|e| world.own.ids(e).unwrap_or_default()));
+            let ix_err = |e: crate::index::IndexError| CmdError::cannot_run("index-error", e.to_string());
+            let mut jsonl_ids = std::collections::BTreeMap::new();
+            for e in model.root_entities().filter(|e| e.repository.as_ref().is_some_and(|r| r.medium == "jsonl")) {
+                jsonl_ids.insert(e.name.clone(), world.own.ids(&e.name).map_err(ix_err)?);
+            }
+            report.diagnostics.extend(closed::check(&model, &|e| jsonl_ids.get(e).cloned().unwrap_or_default()));
             let mut layer3 = world.own.problems().map_err(|e| CmdError::cannot_run("index-error", e.to_string()))?;
             layer3.extend(ref_problems(&world)?);
             if args.check_external {
@@ -310,7 +315,7 @@ fn single(world: &World, target: &str) -> Result<(Vec<Diagnostic>, InstanceCheck
     let wanted = address.clone();
     let mut incoming = Vec::new();
     for r in world.own.refs_to(&loc.addr).map_err(|e| CmdError::cannot_run("index-error", e.to_string()))? {
-        let row = world.own.get(&r.from_entity, &r.from_id).ok().flatten();
+        let row = world.own.get(&r.from_entity, &r.from_id).map_err(|e| CmdError::cannot_run("index-error", e.to_string()))?;
         let location = super::Location::line(r.path.clone(), row.as_ref().and_then(|row| row.line).unwrap_or(r.line));
         incoming.push(RefLine {
             address: format!("{}/{}", r.from_entity, r.from_id),

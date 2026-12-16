@@ -137,7 +137,12 @@ pub fn unix_ns(t: std::time::SystemTime) -> i64 {
 /// A file's fingerprint. `None` only when the file is gone; a time the system cannot give is
 /// `i64::MIN`, which is never trusted (the file is read again).
 fn stat(p: &Path) -> Option<Stat> {
-    let m = std::fs::metadata(p).ok()?;
+    let m = match std::fs::metadata(p) {
+        Ok(m) => m,
+        Err(e) if crate::layout::absent(&e) => return None,
+        // There but its fingerprint cannot be taken: track it untrusted, so reading it reports why (`D117`).
+        Err(_) => return Some(Stat { mtime_ns: i64::MIN, size: -1, ino: 0 }),
+    };
     let mtime_ns = m.modified().map(unix_ns).unwrap_or(i64::MIN);
     #[cfg(unix)]
     let ino = std::os::unix::fs::MetadataExt::ino(&m) as i64;
@@ -241,15 +246,15 @@ impl Row {
         crate::command::Location { file: format!("{prefix}{}", self.path), line: self.line, column: None }
     }
 
-    /// The canonical form, read back through the declaration.
-    pub fn canonical(&self, decl: &ir::Entity) -> CEnt {
-        match json::parse(&self.data, 1) {
-            Ok(raw) => {
-                let mut it = Interp::new("");
-                it.entity(decl, &raw, At { line: 1, col: 1 })
-            }
-            Err(_) => CEnt::default(),
-        }
+    /// The canonical form, read back through the declaration. Stored data the index cannot read back is
+    /// an index fault, not an empty instance (`D117`).
+    pub fn canonical(&self, decl: &ir::Entity) -> Result<CEnt, IndexError> {
+        let raw = json::parse(&self.data, 1).map_err(|e| IndexError {
+            message: format!("stored data of {}/{} cannot be read: {}", self.entity, self.id, e.message),
+            code: None,
+        })?;
+        let mut it = Interp::new("");
+        Ok(it.entity(decl, &raw, At { line: 1, col: 1 }))
     }
 }
 

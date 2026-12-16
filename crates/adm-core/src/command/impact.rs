@@ -250,7 +250,7 @@ fn structural(m: &Model, wanted: &dyn Fn(&str) -> bool) -> Vec<Mention> {
 }
 
 /// Text slots and `SKILL.md` files where the key or the title appears.
-fn text_candidates(m: &Model, key: &str, title: &str) -> Vec<Mention> {
+fn text_candidates(m: &Model, unreadable: &mut Vec<super::Note>, key: &str, title: &str) -> Vec<Mention> {
     let word = regex::Regex::new(&format!(r"(^|[^A-Za-z0-9_-]){}($|[^A-Za-z0-9_-])", regex::escape(key))).ok();
     let hit = |s: &str| word.as_ref().is_some_and(|w| w.is_match(s)) || (!title.is_empty() && s.contains(title));
     let mut out = Vec::new();
@@ -289,7 +289,19 @@ fn text_candidates(m: &Model, key: &str, title: &str) -> Vec<Mention> {
     }
     for p in skills {
         let rel = format!("{}/SKILL.md", p.trim_end_matches('/'));
-        let Ok(text) = std::fs::read_to_string(m.root.join(&rel)) else { continue };
+        let text = match std::fs::read(m.root.join(&rel)).map(crate::media::decode) {
+            Ok(Ok(t)) => t,
+            // A missing SKILL.md is adm check's to report; one that cannot be read loses its mentions.
+            Err(x) if crate::layout::absent(&x) => continue,
+            Err(x) => {
+                unreadable.push(super::Note::SkillUnreadable { path: format!("{}{rel}", m.prefix), message: x.to_string() });
+                continue;
+            }
+            Ok(Err((_, msg))) => {
+                unreadable.push(super::Note::SkillUnreadable { path: format!("{}{rel}", m.prefix), message: msg });
+                continue;
+            }
+        };
         for (i, line) in text.lines().enumerate() {
             if hit(line) {
                 out.push(Mention { file: format!("{}{rel}", m.prefix), line: i as u32 + 1, text: snippet(line.trim()) });
@@ -353,7 +365,7 @@ pub fn run(ctx: &Context, target: &str, all: bool) -> Result<ImpactReport, CmdEr
             r.title = e.title.clone();
             let name = e.name.clone();
             r.declarations = structural(&model, &|w| w == name);
-            r.candidates = text_candidates(&model, &e.name, &e.title);
+            r.candidates = text_candidates(&model, &mut r.notes, &e.name, &e.title);
             if let Some(w) = &world {
                 if e.repository.as_ref().is_some_and(|x| x.medium != "external") {
                     let mut lines: Vec<AddressLine> = w
@@ -385,7 +397,7 @@ pub fn run(ctx: &Context, target: &str, all: bool) -> Result<ImpactReport, CmdEr
                 _ => String::new(),
             };
             r.declarations = structural(&model, &|w| w == leaf || w.starts_with(&format!("{}.", path.join("."))));
-            r.candidates = text_candidates(&model, &leaf, &r.title);
+            r.candidates = text_candidates(&model, &mut r.notes, &leaf, &r.title);
             if let Some(w) = &world {
                 lists.push(holders(w, root, &path.join("."), None)?);
             }
@@ -400,7 +412,7 @@ pub fn run(ctx: &Context, target: &str, all: bool) -> Result<ImpactReport, CmdEr
             let leaf = path.rsplit('.').next().unwrap_or(path).to_string();
             let p = path.clone();
             r.declarations = structural(&model, &|w| w == leaf || w == p || w.starts_with(&format!("{p}.")));
-            r.candidates = text_candidates(&model, &leaf, &r.title);
+            r.candidates = text_candidates(&model, &mut r.notes, &leaf, &r.title);
             if let Some(w) = &world {
                 lists.push(holders(w, root, path, None)?);
             }
@@ -428,7 +440,7 @@ pub fn run(ctx: &Context, target: &str, all: bool) -> Result<ImpactReport, CmdEr
                 }
             }
             r.declarations.sort_by_key(|m| m.line);
-            r.candidates = text_candidates(&model, option, &r.title);
+            r.candidates = text_candidates(&model, &mut r.notes, option, &r.title);
             if let Some(w) = &world {
                 lists.push(holders(w, root, field, Some(option))?);
             }
@@ -438,18 +450,18 @@ pub fn run(ctx: &Context, target: &str, all: bool) -> Result<ImpactReport, CmdEr
             r.title = p.title.clone();
             let name = p.name.clone();
             r.declarations = structural(&model, &|w| w == name);
-            r.candidates = text_candidates(&model, &p.name, &p.title);
+            r.candidates = text_candidates(&model, &mut r.notes, &p.name, &p.title);
         }
         Target::EntityPart { root, kind, name, title } => {
             r.kind = *kind;
             r.title = title.clone();
-            r.candidates = text_candidates(&model, name, title);
+            r.candidates = text_candidates(&model, &mut r.notes, name, title);
             let _ = root;
         }
         Target::Service(s) => {
             r.kind = ImpactKind::Service;
             r.title = s.title.clone();
-            r.candidates = text_candidates(&model, &s.name, &s.title);
+            r.candidates = text_candidates(&model, &mut r.notes, &s.name, &s.title);
         }
         Target::Upstream(alias) => {
             r.kind = ImpactKind::Upstream;
@@ -480,7 +492,7 @@ pub fn run(ctx: &Context, target: &str, all: bool) -> Result<ImpactReport, CmdEr
             r.title = title.clone();
             let q = format!("{alias}.{name}");
             r.declarations = structural(&model, &|w| w == q);
-            r.candidates = text_candidates(&model, &q, title);
+            r.candidates = text_candidates(&model, &mut r.notes, &q, title);
             if let (Some(w), true) = (&world, *entity) {
                 lists.push(refs_to(w, Some(alias), name)?);
             }
@@ -497,7 +509,7 @@ fn holders(w: &World, root: &ir::Entity, path: &str, option: Option<&str>) -> Re
     let ix_err = |e: crate::index::IndexError| CmdError::cannot_run("index-error", e.to_string());
     let mut lines = Vec::new();
     for row in w.own.rows(&root.name).map_err(ix_err)? {
-        let ent = row.canonical(root);
+        let ent = row.canonical(root).map_err(ix_err)?;
         let leaves = crate::value::canon::leaves(&ent);
         let hit: Vec<&crate::value::canon::Leaf> = leaves
             .iter()

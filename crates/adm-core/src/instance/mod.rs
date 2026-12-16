@@ -220,7 +220,7 @@ pub fn read_jsonl(m: &Model, e: &ir::Entity, rel: &str) -> Read {
     let mut out = Read::default();
     let src = match std::fs::read(m.root.join(rel)) {
         Ok(b) => b,
-        Err(err) if err.kind() == std::io::ErrorKind::NotFound => return out, // no file: no instances
+        Err(err) if crate::layout::absent(&err) => return out, // no file: no instances
         Err(err) => {
             out.diags.push(parse_error(&file, At { line: 1, col: 1 }, codes::PARSE_ERROR, format!("cannot read the file: {err}")));
             out.unread_lines.push(1);
@@ -372,7 +372,12 @@ pub fn find(m: &Model, e: &ir::Entity, id: &str) -> Option<Read> {
         }
         medium => {
             let rel = format!("{place}/{id}.{}", extension(medium));
-            m.root.join(&rel).is_file().then(|| read_card(m, e, &rel))
+            // Not there is "not found"; there but unreadable is read, so the failure is reported (`D117`).
+            match std::fs::metadata(m.root.join(&rel)) {
+                Err(err) if crate::layout::absent(&err) => None,
+                Ok(md) if !md.is_file() => None,
+                _ => Some(read_card(m, e, &rel)),
+            }
         }
     }
 }

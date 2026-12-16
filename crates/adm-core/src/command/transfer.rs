@@ -173,9 +173,16 @@ pub fn import(ctx: &Context, entity: &str, input: &str, label: &str, dry_run: bo
             continue;
         }
         seen.insert(id.clone(), line_no);
-        if existing(&id) {
-            diags.push(err(codes::ID_EXISTS, at, format!("{}/{id} already exists: import does not overwrite", e.name)));
-            continue;
+        match existing(&id) {
+            Ok(true) => {
+                diags.push(err(codes::ID_EXISTS, at, format!("{}/{id} already exists: import does not overwrite", e.name)));
+                continue;
+            }
+            Ok(false) => {}
+            Err(why) => {
+                diags.push(err(codes::PARSE_ERROR, at, why));
+                continue;
+            }
         }
         let mut it = Interp::new(label);
         let data = it.entity(e, &Raw::Map { entries, at }, at);
@@ -262,8 +269,11 @@ pub fn import(ctx: &Context, entity: &str, input: &str, label: &str, dry_run: bo
     Ok(report)
 }
 
+/// Whether `<id>` exists; `Err` when that cannot be told (the place cannot be read).
+type Exists<'a> = Box<dyn Fn(&str) -> Result<bool, String> + 'a>;
+
 struct OnDisk<'a> {
-    ids: Box<dyn Fn(&str) -> bool + 'a>,
+    ids: Exists<'a>,
     /// Problems of a `jsonl` file that cannot be read whole: import writes nothing into it.
     unreadable: Vec<Diagnostic>,
 }
@@ -272,7 +282,7 @@ struct OnDisk<'a> {
 /// a `jsonl` file is read to its end.
 fn existing_on_disk<'a>(m: &'a Model, e: &'a ir::Entity) -> OnDisk<'a> {
     let Some(place) = e.repository.as_ref().and_then(|r| r.resolved_path.clone()) else {
-        return OnDisk { ids: Box::new(|_| false), unreadable: vec![] };
+        return OnDisk { ids: Box::new(|_| Ok(false)), unreadable: vec![] };
     };
     let medium = e.repository.as_ref().map(|r| r.medium.as_str()).unwrap_or("yaml");
     if medium == "jsonl" {
@@ -280,10 +290,18 @@ fn existing_on_disk<'a>(m: &'a Model, e: &'a ir::Entity) -> OnDisk<'a> {
         let unread: BTreeSet<u32> = read.unread_lines.iter().copied().collect();
         let unreadable = read.diags.into_iter().filter(|d| unread.contains(&d.line)).collect();
         let ids: BTreeSet<String> = read.instances.into_iter().map(|i| i.id).collect();
-        return OnDisk { ids: Box::new(move |id| ids.contains(id)), unreadable };
+        return OnDisk { ids: Box::new(move |id| Ok(ids.contains(id))), unreadable };
     }
     let ext = crate::instance::extension(medium);
-    OnDisk { ids: Box::new(move |id| std::fs::symlink_metadata(m.root.join(format!("{place}/{id}.{ext}"))).is_ok()), unreadable: vec![] }
+    let exists = move |id: &str| {
+        let rel = format!("{place}/{id}.{ext}");
+        match std::fs::symlink_metadata(m.root.join(&rel)) {
+            Ok(_) => Ok(true),
+            Err(x) if crate::layout::absent(&x) => Ok(false),
+            Err(x) => Err(format!("cannot tell whether {rel} exists: {x}")),
+        }
+    };
+    OnDisk { ids: Box::new(exists), unreadable: vec![] }
 }
 
 /// Write the batch: every file goes to a staging folder under `.adm/` first and is renamed into place
@@ -312,7 +330,7 @@ fn write(m: &Model, e: &ir::Entity, batch: &[(String, CEnt, u32)], report: &mut 
                 }
                 let mut bytes = match std::fs::read(&path) {
                     Ok(b) => b,
-                    Err(x) if x.kind() == std::io::ErrorKind::NotFound => Vec::new(),
+                    Err(x) if crate::layout::absent(&x) => Vec::new(),
                     Err(x) => return Err(io(place, x)),
                 };
                 if !bytes.is_empty() && !bytes.ends_with(b"\n") {
@@ -365,11 +383,12 @@ fn old_files(m: &Model, e: &ir::Entity) -> Vec<super::Note> {
         if r.medium == medium {
             continue;
         }
-        if !crate::instance::card_files(m, &folder, ext).is_empty() {
+        let unreadable = std::fs::read_dir(m.root.join(&folder)).is_err_and(|x| !crate::layout::absent(&x));
+        if unreadable || !crate::instance::card_files(m, &folder, ext).is_empty() {
             notes.push(super::Note::OldFilesRemain { place: format!("{folder}/*.{ext}"), single_file: false });
         }
     }
-    if r.medium != "jsonl" && m.root.join(&jsonl).is_file() {
+    if r.medium != "jsonl" && std::fs::symlink_metadata(m.root.join(&jsonl)).is_ok_and(|md| !md.is_dir()) {
         notes.push(super::Note::OldFilesRemain { place: jsonl, single_file: true });
     }
     notes

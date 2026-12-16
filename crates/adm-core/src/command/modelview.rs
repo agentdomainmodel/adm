@@ -476,11 +476,17 @@ fn entity(model: &Model, world: Option<&World>, owner: &Model, alias: Option<&st
             };
             view.place = Some(format!("{}{place}{ext}", owner.prefix));
             view.path = Some(owner.abs(place).display().to_string());
-            if let Some(w) = world {
-                view.count = match alias {
-                    None => w.own.count(&e.name).ok(),
-                    Some(a) => w.upstream_index(a).ok().and_then(|ix| ix.count(&e.name).ok()),
+            // An upstream with declaration errors gives no instance data, by rule (`spec/03` 0).
+            let isolated = alias.is_some() && owner.has_errors();
+            if let (Some(w), false) = (world, isolated) {
+                let counted = match alias {
+                    None => w.own.count(&e.name).map_err(|x| x.to_string()),
+                    Some(a) => w.upstream_index(a).and_then(|ix| ix.count(&e.name).map_err(|x| x.to_string())),
                 };
+                match counted {
+                    Ok(n) => view.count = Some(n),
+                    Err(message) => r.notes.push(super::Note::IndexUnavailable { alias: alias.map(str::to_string), message }),
+                }
             }
         }
         for op in &repo.ops {
@@ -533,7 +539,14 @@ fn upstream_map(model: &Model, world: Option<&World>, alias: &str, r: &mut Model
     if up.has_errors() {
         r.declaration_errors = Some(up.error_count());
     }
-    let ix = world.and_then(|w| w.upstream_index(alias).ok());
+    let ix = match world.map(|w| w.upstream_index(alias)) {
+        Some(Ok(ix)) => Some(ix),
+        Some(Err(message)) => {
+            r.notes.push(super::Note::IndexUnavailable { alias: Some(alias.to_string()), message });
+            None
+        }
+        None => None,
+    };
     for el in &up.ir.elements {
         let item = match el {
             ir::Element::Entity(e) => {
@@ -545,7 +558,10 @@ fn upstream_map(model: &Model, world: Option<&World>, alias: &str, r: &mut Model
                     kind: LatentKind::Entity,
                     name: e.name.clone(),
                     summary: Some(e.summary.clone()),
-                    count: if file { ix.and_then(|i| i.count(&e.name).ok()) } else { None },
+                    count: match (ix, file) {
+                        (Some(i), true) => Some(i.count(&e.name).map_err(|x| CmdError::cannot_run("index-error", x.to_string()))?),
+                        _ => None,
+                    },
                     medium,
                     used: used_status(model, alias, &e.name),
                 }

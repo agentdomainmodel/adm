@@ -93,8 +93,11 @@ impl Model {
 
     fn load_inner(root: &Path, prefix: String, opts: &LoadOptions, open_upstreams: bool) -> Result<Model, LoadError> {
         let file = root.join(MODEL_FILE);
-        if !file.is_file() {
-            return Err(LoadError::NoModel(root.to_path_buf()));
+        match std::fs::metadata(&file) {
+            Ok(md) if md.is_file() => {}
+            Ok(_) => return Err(LoadError::NoModel(root.to_path_buf())),
+            Err(e) if crate::layout::absent(&e) => return Err(LoadError::NoModel(root.to_path_buf())),
+            Err(e) => return Err(LoadError::Io { path: file.clone(), message: e.to_string() }),
         }
         let bytes = std::fs::read(&file).map_err(|e| LoadError::Io { path: file.clone(), message: e.to_string() })?;
         let label = format!("{prefix}{MODEL_FILE}");
@@ -529,7 +532,7 @@ pub fn read_skill(root: &Path, path: &str) -> Result<SkillInfo, String> {
     let file = root.join(&rel).join("SKILL.md");
     let src = match std::fs::read(&file) {
         Ok(bytes) => crate::media::decode(bytes).map_err(|(at, m)| format!("{rel}/SKILL.md:{}:{}: {m}", at.line, at.col))?,
-        Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Err(format!("{rel}/SKILL.md does not exist")),
+        Err(e) if crate::layout::absent(&e) => return Err(format!("{rel}/SKILL.md does not exist")),
         Err(e) => return Err(format!("{rel}/SKILL.md cannot be read: {e}")),
     };
     let split = crate::media::markdown::split(&src).map_err(|(_, m)| format!("{rel}/SKILL.md: {m}"))?;

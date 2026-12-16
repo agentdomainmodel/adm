@@ -150,3 +150,9 @@ mod tests {
         assert!(Address::parse("Trip").is_none());
     }
 }
+
+/// Whether an I/O error says the path is not there: not found, or a parent that is not a folder.
+/// Any other error is a failure to read, reported as such (`D117`).
+pub fn absent(e: &std::io::Error) -> bool {
+    matches!(e.kind(), std::io::ErrorKind::NotFound | std::io::ErrorKind::NotADirectory)
+}

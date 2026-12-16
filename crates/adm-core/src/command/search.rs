@@ -158,7 +158,8 @@ fn targets<'w>(world: &'w World<'w>, names: &[String], notes: &mut Vec<super::No
                     out.push(Target { decl: e, index, alias: Some(u.alias.clone()) });
                 }
                 Err(_) => {
-                    let note = super::Note::UpstreamSkipped { alias: u.alias.clone() };
+                    let unreadable = world.model.upstream(&u.alias).is_some_and(|s| s.model.is_err());
+                    let note = super::Note::UpstreamSkipped { alias: u.alias.clone(), unreadable };
                     if !notes.contains(&note) {
                         notes.push(note);
                     }
@@ -389,19 +390,19 @@ pub fn search(ctx: &Context, world: &World, args: &SearchArgs) -> Result<SearchR
             .par_iter()
             .map(|row| {
                 if row.unparsed {
-                    return (None, false, vec![]);
+                    return Ok((None, false, vec![]));
                 }
                 let address = t_address(&alias, decl, &row.id);
                 if allowed.as_ref().is_some_and(|a| !a.contains(&address)) {
-                    return (None, false, vec![]);
+                    return Ok((None, false, vec![]));
                 }
-                let ent = row.canonical(decl);
+                let ent = row.canonical(decl)?;
                 let mut evidence: Vec<Evidence> = ref_evidence.get(&address).cloned().unwrap_or_default();
                 let mut inside = String::new();
                 if !conds.is_empty() {
                     let j = query::judge(decl, &ent, &conds);
                     if !j.matched {
-                        return (None, j.incomparable, vec![]);
+                        return Ok((None, j.incomparable, vec![]));
                     }
                     inside = j.witness.first().cloned().unwrap_or_default();
                     evidence.extend(where_evidence(&ent, &conds, &j.witness));
@@ -410,7 +411,7 @@ pub fn search(ctx: &Context, world: &World, args: &SearchArgs) -> Result<SearchR
                 if let Some(re) = &regex {
                     let found = pattern_matches(&ent, &row.id, re, args.field.as_deref());
                     if found.is_empty() {
-                        return (None, false, vec![]);
+                        return Ok((None, false, vec![]));
                     }
                     relevance = found.len();
                     if inside.is_empty() {
@@ -423,9 +424,10 @@ pub fn search(ctx: &Context, world: &World, args: &SearchArgs) -> Result<SearchR
                     None => vec![],
                 };
                 let order = (row.mtime_ms.unwrap_or(i64::MIN), row.line.map_or(i64::MIN, i64::from), relevance);
-                (Some(Hit { address, inside, location: row.place(&prefix), evidence, order }), false, vals)
+                Ok((Some(Hit { address, inside, location: row.place(&prefix), evidence, order }), false, vals))
             })
-            .collect();
+            .collect::<Result<_, crate::index::IndexError>>()
+            .map_err(ix_err)?;
         for (hit, incomparable, vals) in judged {
             skipped += usize::from(incomparable);
             for v in vals {
@@ -627,9 +629,11 @@ fn related(world: &World, a: &Address, both: bool, notes: &mut Vec<super::Note>)
         add(format!("{}/{}", r.from_entity, r.from_id), r.field_path, r.from_path, a.to_string());
     }
     // Incoming inside the same used upstream: its instances write the address without the alias.
-    if let Some(alias) = &a.alias
-        && let Ok(ix) = world.upstream_index(alias)
-    {
+    let upstream_ix = a.alias.as_ref().map(|alias| (alias, world.upstream_index(alias)));
+    if let Some((alias, Err(why))) = &upstream_ix {
+        notes.push(super::Note::IndexUnavailable { alias: Some(alias.to_string()), message: why.clone() });
+    }
+    if let Some((alias, Ok(ix))) = upstream_ix {
         let local = Address { alias: None, entity: a.entity.clone(), id: a.id.clone() };
         for r in ix.refs_to(&local).map_err(ix_err)? {
             if world.model.use_of(alias, &r.from_entity).is_some() {

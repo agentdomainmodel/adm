@@ -303,6 +303,27 @@
             "kind",
             "alias"
           ]
+        },
+        {
+          "description": "The upstream's index cannot be read: its instances are not counted.",
+          "type": "object",
+          "properties": {
+            "kind": {
+              "type": "string",
+              "const": "index_unavailable"
+            },
+            "alias": {
+              "type": "string"
+            },
+            "message": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind",
+            "alias",
+            "message"
+          ]
         }
       ]
     },
