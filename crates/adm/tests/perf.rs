@@ -88,9 +88,12 @@ impl Budgets {
         let mut times = Vec::new();
         let mut last = None;
         for _ in 0..RUNS {
+            // The previous result is dropped before the clock starts (an index closes its WAL then).
+            drop(last.take());
             let t = Instant::now();
-            last = Some(f());
+            let v = f();
             times.push(t.elapsed());
+            last = Some(v);
         }
         times.sort();
         let d = times[RUNS / 2];
@@ -116,12 +119,14 @@ fn budgets() {
     }
     let mut b = Budgets(Vec::new());
     let model = Model::load(&root, &LoadOptions::default()).expect("model");
-    let ix = b.time("full rebuild (10k yaml)", Some(1000), || {
-        let _ = std::fs::remove_file(root.join(".adm/index.db"));
-        Index::open(&model).expect("index")
+    // A whole call: rebuild, then close (the WAL is checkpointed into the file when the index closes).
+    let reparsed = b.time("full rebuild (10k yaml)", Some(1000), || {
+        for f in ["index.db", "index.db-wal", "index.db-shm"] {
+            let _ = std::fs::remove_file(root.join(".adm").join(f));
+        }
+        Index::open(&model).expect("index").reparsed
     });
-    assert_eq!(ix.reparsed, N);
-    drop(ix);
+    assert_eq!(reparsed, N);
     let ix = b.time("stat comparison, nothing changed", Some(30), || Index::open(&model).expect("index"));
     assert_eq!(ix.reparsed, 0);
     drop(ix);
@@ -152,5 +157,10 @@ fn budgets() {
         adm_core::command::check::run(&ctx, &adm_core::command::check::CheckArgs::default()).expect("check")
     });
     assert_eq!(r.errors, 0);
+    // One jsonl line of about 7 MB: positions are found in linear time (it took 37 s, M8 S3).
+    let items: Vec<String> = (0..400_000).map(|i| format!("\"값 {i}\"")).collect();
+    let line = format!("{{\"id\":\"big\",\"tags\":[{}]}}", items.join(","));
+    assert!(line.len() > 3_000_000);
+    b.time("one jsonl line of 3+ MB, parsed", Some(1000), || adm_core::media::json::parse(&line, 1).is_ok());
     assert!(b.0.is_empty(), "over budget (impl/architecture.md 6):\n{}", b.0.join("\n"));
 }

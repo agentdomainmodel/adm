@@ -16,7 +16,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
 
 /// Bump when the tables or what goes in them change: every index rebuilds itself.
-pub const FORMAT_VERSION: &str = "6";
+pub const FORMAT_VERSION: &str = "7";
 
 #[derive(Debug, thiserror::Error)]
 #[error("index: {message}")]
@@ -195,6 +195,9 @@ struct Parsed {
     /// What could not be indexed: the file (unparsed card), or each `jsonl` line that gave no instance.
     unindexed: usize,
 }
+
+/// The longest text the `where` equality lookup index holds (bytes); longer ones are narrowed by FTS.
+const LOOKUP_MAX_BYTES: usize = 256;
 
 /// The time unit within which a same-size edit cannot be told apart by the fingerprint (`D115`).
 const RACY_UNIT_NS: i64 = 1_000_000_000;
@@ -454,7 +457,10 @@ impl Index {
                     ins_inst.execute(params![i.entity, i.id, t.rel, i.line, off, len, i.mtime_ms, i.broken, data, i.unparsed])?;
                     let mut text = i.id.clone();
                     for l in canon::leaves(&i.data) {
-                        ins_val.execute(params![i.entity, i.id, l.child_path, l.field_path, l.text, l.number, t.rel])?;
+                        // Lookups read only short texts, numbers and dates: long texts go to FTS alone.
+                        if l.number.is_some() || l.text.len() <= LOOKUP_MAX_BYTES {
+                            ins_val.execute(params![i.entity, i.id, l.child_path, l.field_path, l.text, l.number, t.rel])?;
+                        }
                         text.push('\n');
                         text.push_str(&l.text);
                     }
@@ -654,9 +660,14 @@ impl Index {
     }
 
     /// Instances with a leaf at `field_path` equal to `text`.
-    pub fn ids_with_text(&self, entity: &str, field_path: &str, text: &str) -> Result<BTreeSet<String>, IndexError> {
+    /// Long texts (over 256 bytes) are not stored for lookups, which keeps a rebuild in budget
+    /// (`impl/architecture.md` 6): for them the answer is `None` and the caller narrows another way.
+    pub fn ids_with_text(&self, entity: &str, field_path: &str, text: &str) -> Result<Option<BTreeSet<String>>, IndexError> {
+        if text.len() > LOOKUP_MAX_BYTES {
+            return Ok(None);
+        }
         let mut st = self.conn.prepare("SELECT DISTINCT id FROM field_values WHERE entity=? AND field_path=? AND text_val=?")?;
-        Ok(st.query_map(params![entity, field_path, text], |r| r.get(0))?.collect::<Result<_, _>>()?)
+        Ok(Some(st.query_map(params![entity, field_path, text], |r| r.get(0))?.collect::<Result<_, _>>()?))
     }
 
     /// Instances with a leaf at `field_path` whose text sorts within `[lo, hi]` (ISO dates).
@@ -671,12 +682,6 @@ impl Index {
         let mut st =
             self.conn.prepare("SELECT DISTINCT id FROM field_values WHERE entity=? AND field_path=? AND num_val BETWEEN ? AND ?")?;
         Ok(st.query_map(params![entity, field_path, lo, hi], |r| r.get(0))?.collect::<Result<_, _>>()?)
-    }
-
-    /// Every leaf of an Entity's instances: `(id, child_path, field_path, text)`.
-    pub fn leaves(&self, entity: &str) -> Result<Vec<(String, String, String, String)>, IndexError> {
-        let mut st = self.conn.prepare("SELECT id, child_path, field_path, text_val FROM field_values WHERE entity=?")?;
-        Ok(st.query_map([entity], |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?)))?.collect::<Result<_, _>>()?)
     }
 
     pub fn prefix(&self) -> &str {

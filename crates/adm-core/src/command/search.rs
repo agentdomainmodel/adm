@@ -505,7 +505,15 @@ fn candidates(
         let path::Target::Field(f) = r.target else { continue };
         let v = c.value.as_deref().unwrap_or_default();
         match (c.op, f.kind.as_str()) {
-            (CmpOp::Eq, "text" | "ref" | "choice") => narrow(t.index.ids_with_text(&t.decl.name, &p, v).map_err(ix_err)?),
+            (CmpOp::Eq, "text" | "ref" | "choice") => match t.index.ids_with_text(&t.decl.name, &p, v).map_err(ix_err)? {
+                Some(ids) => narrow(ids),
+                // A long text: narrow by its words in FTS; the final judgment stays with `query::judge`.
+                None => {
+                    if let Some(ids) = t.index.fts_candidates(&t.decl.name, &[v.to_string()]).map_err(ix_err)? {
+                        narrow(ids);
+                    }
+                }
+            },
             (CmpOp::Eq | CmpOp::Gt | CmpOp::Ge | CmpOp::Lt | CmpOp::Le, "number") => {
                 let n = crate::value::scalar::parse_number(v).unwrap_or(0.0);
                 let (lo, hi) = match c.op {

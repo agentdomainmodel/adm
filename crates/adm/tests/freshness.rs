@@ -163,3 +163,19 @@ fn same_second_edits_and_old_time_stamps() {
     assert_eq!(find(&ctx, "옛 메모"), ["Note/old"]);
     let _ = std::fs::remove_dir_all(p);
 }
+
+/// `where` equality on a text longer than the lookup index holds (256 bytes) is narrowed by FTS and still
+/// judged exactly (`impl/architecture.md` 6, M8 S3).
+#[test]
+fn long_text_equality_still_matches() {
+    let p = root("long-eq");
+    write(&p, ".adm/model.adm", MODEL);
+    let long = "긴 글 ".repeat(60) + "끝";
+    write(&p, "adm_instances/Note/a.yaml", &format!("text: {long}\n"));
+    write(&p, "adm_instances/Note/b.yaml", &format!("text: {long} 다름\n"));
+    let ctx = Context::new(p.clone(), Anchor::Explicit, None);
+    let args = search::SearchArgs { wheres: vec![format!("text = {long}")], sort: Some(search::Sort::Id), ..Default::default() };
+    let found: Vec<String> = search::run(&ctx, &args).expect("search").results.into_iter().map(|h| h.address).collect();
+    assert_eq!(found, ["Note/a"]);
+    let _ = std::fs::remove_dir_all(p);
+}
