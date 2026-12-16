@@ -65,7 +65,12 @@ pub fn check(r: &CheckReport) -> String {
     let mut s = String::new();
     if let Some(i) = &r.instance {
         let _ = writeln!(s, "# {} · {} ({})", i.address, i.entity, i.title);
-        let _ = writeln!(s, "→ {}", i.location);
+        let shown = match (&i.location, &i.command) {
+            (Some(l), _) => l.text(),
+            (None, Some(c)) => format!("op get: {c}"),
+            (None, None) => "op get (performed by the agent)".into(),
+        };
+        let _ = writeln!(s, "→ {shown}");
     }
     let shown = if r.guard { r.diagnostics.len().min(GUARD) } else { r.diagnostics.len() };
     for d in &r.diagnostics[..shown] {
@@ -75,7 +80,7 @@ pub fn check(r: &CheckReport) -> String {
         let _ = writeln!(s, "→ truncated: showing 1-{shown} of {} problems · next: --all", r.diagnostics.len());
     }
     for n in &r.notes {
-        let _ = writeln!(s, "→ {n}");
+        let _ = writeln!(s, "→ {}", n.text());
     }
     let _ = writeln!(s, "→ {}, {}", plural(r.errors, "error", "errors"), plural(r.warnings, "warning", "warnings"));
     let Some(i) = &r.instance else { return s };
@@ -88,7 +93,7 @@ pub fn check(r: &CheckReport) -> String {
     }
     let _ = writeln!(s, "\n## References");
     for n in &i.notes {
-        let _ = writeln!(s, "→ {n}");
+        let _ = writeln!(s, "→ {}", n.text());
     }
     for (label, list) in [("outgoing", &i.outgoing), ("incoming", &i.incoming)] {
         let _ = writeln!(s, "{label}");
@@ -97,10 +102,18 @@ pub fn check(r: &CheckReport) -> String {
         }
         for l in list {
             let field = if l.inside.is_empty() { l.field.clone() } else { format!("{} › {}", l.inside, field_in(&l.inside, &l.field)) };
+            use crate::command::check::RefStatus;
+            let place = match (l.status, &l.location, &l.reason) {
+                (RefStatus::Found, Some(loc), _) => loc.text(),
+                (RefStatus::Unavailable, _, Some(why)) => why.clone(),
+                (RefStatus::External, ..) => "external store: adm read runs its op get".into(),
+                (RefStatus::Unchecked, ..) => "upstream of an upstream: not followed".into(),
+                _ => "not found".into(),
+            };
             if label == "outgoing" {
-                let _ = writeln!(s, "- {field} → {} · {}", l.address, l.location);
+                let _ = writeln!(s, "- {field} → {} · {place}", l.address);
             } else {
-                let _ = writeln!(s, "- {} › {field} · {}", l.address, l.location);
+                let _ = writeln!(s, "- {} › {field} · {place}", l.address);
             }
         }
     }
@@ -185,7 +198,7 @@ pub fn search(r: &crate::command::search::SearchReport) -> String {
     notes(&mut s, r);
     for h in &r.results {
         let inside = if h.inside.is_empty() { String::new() } else { format!(" › {}", h.inside) };
-        let _ = writeln!(s, "{}{inside} · {}", h.address, h.location);
+        let _ = writeln!(s, "{}{inside} · {}", h.address, h.location.text());
         for e in &h.evidence {
             let field = match (e.inside.is_empty(), field_in(&e.inside, &e.field)) {
                 (true, _) => e.field.clone(),
@@ -481,7 +494,7 @@ pub fn impact(r: &crate::command::impact::ImpactReport) -> String {
             let _ = writeln!(s, "→ {} {label}", l.total);
             for a in &l.addresses[..shown] {
                 let detail = if a.detail.is_empty() { String::new() } else { format!(" › {}", a.detail) };
-                let _ = writeln!(s, "- {}{detail} · {}", a.address, a.location);
+                let _ = writeln!(s, "- {}{detail} · {}", a.address, a.location.text());
             }
             if shown < l.addresses.len() {
                 let _ = writeln!(s, "→ truncated: showing 1-{shown} of {} · next: --all", l.addresses.len());

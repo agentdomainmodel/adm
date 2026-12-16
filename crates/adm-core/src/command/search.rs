@@ -68,7 +68,7 @@ pub struct Hit {
     /// The place inside the instance where it matched (`Day/day-1`), if any.
     #[serde(default, skip_serializing_if = "String::is_empty")]
     pub inside: String,
-    pub location: String,
+    pub location: super::Location,
     pub evidence: Vec<Evidence>,
     #[serde(skip)]
     order: (i64, i64, usize),
@@ -427,7 +427,7 @@ pub fn search(ctx: &Context, world: &World, args: &SearchArgs) -> Result<SearchR
                     None => vec![],
                 };
                 let order = (row.mtime_ms.unwrap_or(i64::MIN), row.line.map_or(i64::MIN, i64::from), relevance);
-                (Some(Hit { address, inside, location: row.location(&prefix), evidence, order }), false, vals)
+                (Some(Hit { address, inside, location: row.place(&prefix), evidence, order }), false, vals)
             })
             .collect();
         for (hit, incomparable, vals) in judged {

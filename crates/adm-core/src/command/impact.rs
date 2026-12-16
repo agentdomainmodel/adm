@@ -31,7 +31,7 @@ pub struct AddressLine {
     pub address: String,
     #[serde(default, skip_serializing_if = "String::is_empty")]
     pub detail: String,
-    pub location: String,
+    pub location: super::Location,
 }
 
 #[derive(Debug, Clone, Serialize, JsonSchema)]
@@ -257,7 +257,7 @@ pub fn run(ctx: &Context, target: &str, all: bool) -> Result<ImpactReport, CmdEr
                     if x.from_path.is_empty() { x.field_path.clone() } else { format!("{} › {}", x.from_path, x.field_path) },
                     x.to
                 ),
-                location: format!("{}:{}", x.path, x.line),
+                location: super::Location::line(x.path.clone(), x.line),
             })
             .collect();
         lines.sort_by(|a, b| a.address.cmp(&b.address).then_with(|| a.detail.cmp(&b.detail)));
@@ -280,7 +280,7 @@ pub fn run(ctx: &Context, target: &str, all: bool) -> Result<ImpactReport, CmdEr
                         .map(|row| AddressLine {
                             address: format!("{}/{}", row.entity, row.id),
                             detail: String::new(),
-                            location: row.location(""),
+                            location: row.place(""),
                         })
                         .collect();
                     lines.sort_by(|a, b| a.address.cmp(&b.address));
@@ -378,7 +378,7 @@ pub fn run(ctx: &Context, target: &str, all: bool) -> Result<ImpactReport, CmdEr
                     .map(|x| AddressLine {
                         address: format!("{}/{}", x.from_entity, x.from_id),
                         detail: format!("{} → {}", x.field_path, x.to),
-                        location: format!("{}:{}", x.path, x.line),
+                        location: super::Location::line(x.path.clone(), x.line),
                     })
                     .collect();
                 lines.sort_by(|a, b| a.address.cmp(&b.address).then_with(|| a.detail.cmp(&b.detail)));
@@ -422,7 +422,7 @@ fn holders(w: &World, root: &ir::Entity, path: &str, option: Option<&str>) -> Re
             .first()
             .map(|l| if l.child_path.is_empty() { l.text.clone() } else { format!("{} › {}", l.child_path, l.text) })
             .unwrap_or_default();
-        lines.push(AddressLine { address: format!("{}/{}", row.entity, row.id), detail, location: row.location("") });
+        lines.push(AddressLine { address: format!("{}/{}", row.entity, row.id), detail, location: row.place("") });
     }
     lines.sort_by(|a, b| a.address.cmp(&b.address));
     let label = match option {

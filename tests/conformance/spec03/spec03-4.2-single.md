@@ -49,13 +49,17 @@ $ adm check Booking/namba-hotel --json
     "address": "Booking/namba-hotel",
     "entity": "Booking",
     "title": "예약",
-    "location": "adm_instances/Booking/namba-hotel.yaml",
+    "location": {
+      "file": "adm_instances/Booking/namba-hotel.yaml"
+    },
     "invariants": [],
     "outgoing": [
       {
         "address": "Trip/osaka-2026",
         "field": "trip",
-        "location": "adm_instances/Trip/osaka-2026.yaml",
+        "location": {
+          "file": "adm_instances/Trip/osaka-2026.yaml"
+        },
         "status": "found"
       }
     ],

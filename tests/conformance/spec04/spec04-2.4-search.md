@@ -95,7 +95,9 @@ $ adm search --spec Trip.Done --json
   "results": [
     {
       "address": "Trip/tokyo-2025",
-      "location": "adm_instances/Trip/tokyo-2025.yaml",
+      "location": {
+        "file": "adm_instances/Trip/tokyo-2025.yaml"
+      },
       "evidence": [
         {
           "field": "status",
@@ -271,12 +273,17 @@ $ adm search --sort id --limit 2 --offset 2 --json
   "results": [
     {
       "address": "Booking/shinjuku",
-      "location": "adm_instances/Booking.jsonl:3",
+      "location": {
+        "file": "adm_instances/Booking.jsonl",
+        "line": 3
+      },
       "evidence": []
     },
     {
       "address": "Note/weather",
-      "location": "adm_instances/Note/weather.md",
+      "location": {
+        "file": "adm_instances/Note/weather.md"
+      },
       "evidence": []
     }
   ],

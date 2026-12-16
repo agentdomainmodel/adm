@@ -32,10 +32,10 @@
       "minimum": 0
     },
     "notes": {
-      "description": "Computed notes (`→ …` lines), such as skipped layers.",
+      "description": "Computed facts, such as skipped layers.",
       "type": "array",
       "items": {
-        "type": "string"
+        "$ref": "#/$defs/Note"
       }
     },
     "instance": {
@@ -99,7 +99,7 @@
           "format": "uint32",
           "minimum": 0
         },
-        "col": {
+        "column": {
           "type": [
             "integer",
             "null"
@@ -127,6 +127,126 @@
         "warning"
       ]
     },
+    "Note": {
+      "description": "A computed fact a report adds to its result: the state behind a `→` line of the text output.",
+      "oneOf": [
+        {
+          "description": "Declaration errors: instance checks did not run (`spec/03` 0).",
+          "type": "object",
+          "properties": {
+            "kind": {
+              "type": "string",
+              "const": "instance_checks_skipped"
+            }
+          },
+          "required": [
+            "kind"
+          ]
+        },
+        {
+          "description": "Declaration errors: values computed from instances are left out (`spec/03` 0).",
+          "type": "object",
+          "properties": {
+            "kind": {
+              "type": "string",
+              "const": "instance_data_skipped"
+            }
+          },
+          "required": [
+            "kind"
+          ]
+        },
+        {
+          "description": "References from this `external` Entity are not in the index.",
+          "type": "object",
+          "properties": {
+            "kind": {
+              "type": "string",
+              "const": "external_incoming_not_indexed"
+            },
+            "entity": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind",
+            "entity"
+          ]
+        },
+        {
+          "description": "The target is `external`: its outgoing references are not known.",
+          "type": "object",
+          "properties": {
+            "kind": {
+              "type": "string",
+              "const": "external_outgoing_unknown"
+            },
+            "entity": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind",
+            "entity"
+          ]
+        },
+        {
+          "description": "A used upstream with declaration errors was left out of the search.",
+          "type": "object",
+          "properties": {
+            "kind": {
+              "type": "string",
+              "const": "upstream_skipped"
+            },
+            "alias": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind",
+            "alias"
+          ]
+        },
+        {
+          "description": "An `external` Entity named in a search: adm does not read its store.",
+          "type": "object",
+          "properties": {
+            "kind": {
+              "type": "string",
+              "const": "external_not_searched"
+            },
+            "entity": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind",
+            "entity"
+          ]
+        },
+        {
+          "description": "Files of another medium left in the Entity's default place after a medium change (`spec/04` 3.2).",
+          "type": "object",
+          "properties": {
+            "kind": {
+              "type": "string",
+              "const": "old_files_remain"
+            },
+            "place": {
+              "type": "string"
+            },
+            "single_file": {
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "kind",
+            "place",
+            "single_file"
+          ]
+        }
+      ]
+    },
     "InstanceCheck": {
       "type": "object",
       "properties": {
@@ -140,7 +260,22 @@
           "type": "string"
         },
         "location": {
-          "type": "string"
+          "description": "The instance's file (and `jsonl` line); `None` for an external instance.",
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Location"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "command": {
+          "description": "The `op get` command run for an external instance (`None` when the agent performs it).",
+          "type": [
+            "string",
+            "null"
+          ]
         },
         "invariants": {
           "type": "array",
@@ -163,7 +298,7 @@
         "notes": {
           "type": "array",
           "items": {
-            "type": "string"
+            "$ref": "#/$defs/Note"
           }
         }
       },
@@ -171,11 +306,39 @@
         "address",
         "entity",
         "title",
-        "location",
         "invariants",
         "outgoing",
         "incoming",
         "notes"
+      ]
+    },
+    "Location": {
+      "description": "A place in an instance or another file: `{file, line?, column?}`.",
+      "type": "object",
+      "properties": {
+        "file": {
+          "description": "As shown: relative to the model root, or the upstream location joined with the file.",
+          "type": "string"
+        },
+        "line": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "format": "uint32",
+          "minimum": 0
+        },
+        "column": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "format": "uint32",
+          "minimum": 0
+        }
+      },
+      "required": [
+        "file"
       ]
     },
     "Source": {
@@ -235,19 +398,58 @@
           "type": "string"
         },
         "location": {
-          "description": "Where to read it: a file (`file` or `file:line`), or what is known about it.",
-          "type": "string"
+          "description": "Where the other instance is (when it was found).",
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Location"
+            },
+            {
+              "type": "null"
+            }
+          ]
         },
         "status": {
-          "description": "`found`, `missing`, `external`, `unavailable` or `unchecked`.",
-          "type": "string"
+          "$ref": "#/$defs/RefStatus"
+        },
+        "reason": {
+          "description": "Why it could not be checked (`unavailable`).",
+          "type": [
+            "string",
+            "null"
+          ]
         }
       },
       "required": [
         "address",
         "field",
-        "location",
         "status"
+      ]
+    },
+    "RefStatus": {
+      "description": "What a reference reaches.",
+      "oneOf": [
+        {
+          "type": "string",
+          "enum": [
+            "found",
+            "missing"
+          ]
+        },
+        {
+          "description": "An external store: `adm read` runs its `op get`.",
+          "type": "string",
+          "const": "external"
+        },
+        {
+          "description": "The upstream cannot give instances.",
+          "type": "string",
+          "const": "unavailable"
+        },
+        {
+          "description": "An upstream of an upstream: not followed (`spec/01` 6).",
+          "type": "string",
+          "const": "unchecked"
+        }
       ]
     }
   }

@@ -29,7 +29,7 @@ pub struct Diagnostic {
     /// File as shown to the user: relative to the model root, or the upstream location joined with the file.
     pub file: String,
     pub line: u32,
-    #[serde(skip_serializing_if = "Option::is_none")]
+    #[serde(rename = "column", skip_serializing_if = "Option::is_none")]
     pub col: Option<u32>,
     pub message: String,
 }

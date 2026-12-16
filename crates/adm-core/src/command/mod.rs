@@ -5,12 +5,15 @@ pub mod check;
 pub mod impact;
 pub mod ir;
 pub mod modelview;
+pub mod note;
 pub mod op;
 pub mod read;
 pub mod search;
 pub mod template;
 pub mod transfer;
 pub mod world;
+
+pub use note::{Location, Note};
 
 use crate::model::{LoadError, LoadOptions, Model};
 use schemars::JsonSchema;

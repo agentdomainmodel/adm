@@ -2,7 +2,7 @@ Content-Length: [..]
 
 {"jsonrpc":"2.0","id":1,"result":{"protocol_version":"1.0","ir_version":"1.0.0","adm_version":"0.1.0","methods":["brief","model","read","search","check","impact","export","import","op","ir"],"watch":false}}Content-Length: [..]
 
-{"jsonrpc":"2.0","id":2,"result":{"root":"[CWD]","anchor":"explicit","total":1,"offset":0,"results":[{"address":"Trip/osaka","location":"adm_instances/Trip/osaka.yaml","evidence":[{"field":"name","text":"오사카"}]}],"not_indexed":0,"skipped":0,"notes":[]}}Content-Length: [..]
+{"jsonrpc":"2.0","id":2,"result":{"root":"[CWD]","anchor":"explicit","total":1,"offset":0,"results":[{"address":"Trip/osaka","location":{"file":"adm_instances/Trip/osaka.yaml"},"evidence":[{"field":"name","text":"오사카"}]}],"not_indexed":0,"skipped":0,"notes":[]}}Content-Length: 180
 
 {"jsonrpc":"2.0","id":3,"error":{"code":-32000,"message":"not found: Trip/nope · adm search Trip","data":{"code":"not-found","message":"not found: Trip/nope · adm search Trip"}}}Content-Length: [..]
 

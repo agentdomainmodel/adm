@@ -31,8 +31,8 @@ pub struct CheckReport {
     pub diagnostics: Vec<Diagnostic>,
     pub errors: usize,
     pub warnings: usize,
-    /// Computed notes (`→ …` lines), such as skipped layers.
-    pub notes: Vec<String>,
+    /// Computed facts, such as skipped layers.
+    pub notes: Vec<super::Note>,
     /// The single-instance part: Invariants and References (`spec/04` 2.5).
     #[serde(skip_serializing_if = "Option::is_none")]
     pub instance: Option<InstanceCheck>,
@@ -64,10 +64,27 @@ pub struct RefLine {
     /// Place inside the instance holding the `ref` (`Day/day-1`), empty for root fields.
     #[serde(default, skip_serializing_if = "String::is_empty")]
     pub inside: String,
-    /// Where to read it: a file (`file` or `file:line`), or what is known about it.
-    pub location: String,
-    /// `found`, `missing`, `external`, `unavailable` or `unchecked`.
-    pub status: String,
+    /// Where the other instance is (when it was found).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub location: Option<super::Location>,
+    pub status: RefStatus,
+    /// Why it could not be checked (`unavailable`).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub reason: Option<String>,
+}
+
+/// What a reference reaches.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, JsonSchema)]
+#[serde(rename_all = "snake_case")]
+pub enum RefStatus {
+    Found,
+    Missing,
+    /// An external store: `adm read` runs its `op get`.
+    External,
+    /// The upstream cannot give instances.
+    Unavailable,
+    /// An upstream of an upstream: not followed (`spec/01` 6).
+    Unchecked,
 }
 
 #[derive(Debug, Clone, Serialize, JsonSchema)]
@@ -75,14 +92,17 @@ pub struct InstanceCheck {
     pub address: String,
     pub entity: String,
     pub title: String,
-    pub location: String,
+    /// The instance's file (and `jsonl` line); `None` for an external instance.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub location: Option<super::Location>,
+    /// The `op get` command run for an external instance (`None` when the agent performs it).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub command: Option<String>,
     pub invariants: Vec<Source>,
     pub outgoing: Vec<RefLine>,
     pub incoming: Vec<RefLine>,
-    pub notes: Vec<String>,
+    pub notes: Vec<super::Note>,
 }
-
-const SKIPPED: &str = "instance checks skipped: declaration errors";
 
 /// Run the check. Problems are part of the report; only an unreadable root or a bad argument is a `CmdError`.
 pub fn run(ctx: &Context, args: &CheckArgs) -> Result<CheckReport, CmdError> {
@@ -101,14 +121,14 @@ pub fn run(ctx: &Context, args: &CheckArgs) -> Result<CheckReport, CmdError> {
         Ok(m) => m,
         Err(LoadError::Syntax(d)) => {
             report.diagnostics.push(d);
-            report.notes.push(SKIPPED.into());
+            report.notes.push(super::Note::InstanceChecksSkipped);
             return Ok(finish(report));
         }
         Err(e) => return Err(CmdError::from_load(e)),
     };
     report.diagnostics.extend(declaration_diagnostics(&model));
     if model.has_errors() {
-        report.notes.push(SKIPPED.into());
+        report.notes.push(super::Note::InstanceChecksSkipped);
         return Ok(finish(report));
     }
     let world = World::open(&model)?;
@@ -220,10 +240,10 @@ fn single(world: &World, target: &str) -> Result<(Vec<Diagnostic>, InstanceCheck
     let owner = loc.owner;
     let decl = loc.entity;
     let address = loc.addr.to_string();
-    let (data, mut diags, location, file) = if decl.repository.as_ref().is_some_and(|r| r.medium == "external") {
+    let (data, mut diags, (location, command), file) = if decl.repository.as_ref().is_some_and(|r| r.medium == "external") {
         use crate::instance::external::{Got, get, get_command};
         let label = format!("op get {address}");
-        let shown = get_command(decl, &loc.addr.id).map_or("op get (performed by the agent)".to_string(), |c| format!("op get: {c}"));
+        let shown = (None, get_command(decl, &loc.addr.id));
         match get(owner, decl, &address, &loc.addr.id, false) {
             Got::Found { data, problems, .. } => (data.unwrap_or_default(), problems, shown, label),
             Got::Missing => return Err(CmdError::result("not-found", format!("not found: {address} · op get returned null"))),
@@ -248,8 +268,8 @@ fn single(world: &World, target: &str) -> Result<(Vec<Diagnostic>, InstanceCheck
             world.find(&loc.addr).map_err(|e| CmdError::cannot_run("upstream-unavailable", e))?.ok_or_else(|| not_found(&loc.addr))?;
         let read = instance::read_row(owner, decl, &found.row);
         let Some(inst) = read.instances.into_iter().next() else { return Err(not_found(&loc.addr)) };
-        let location = inst.location();
-        (inst.data, read.diags, location, inst.file)
+        let location = super::Location { file: inst.file.clone(), line: inst.line, column: None };
+        (inst.data, read.diags, (Some(location), None), inst.file)
     };
     let alias = loc.addr.alias.as_deref();
     let resolve = |a: &Address| target_from(world, alias, a);
@@ -277,37 +297,35 @@ fn single(world: &World, target: &str) -> Result<(Vec<Diagnostic>, InstanceCheck
     diag::sort(&mut diags);
     let mut outgoing = Vec::new();
     for r in canon::refs(decl, &data) {
-        let (location, status) = match Address::parse(&r.target).map(|a| resolve(&a)) {
-            Some(Target::Found(l)) => (l, "found"),
-            Some(Target::Missing) | None => ("not found".to_string(), "missing"),
-            Some(Target::External) => ("external store: adm read runs its op get".to_string(), "external"),
-            Some(Target::Unavailable(why)) => (why, "unavailable"),
-            Some(Target::Unchecked) => ("upstream of an upstream: not followed".to_string(), "unchecked"),
+        let (location, status, reason) = match Address::parse(&r.target).map(|a| resolve(&a)) {
+            Some(Target::Found(l)) => (Some(l), RefStatus::Found, None),
+            Some(Target::Missing) | None => (None, RefStatus::Missing, None),
+            Some(Target::External) => (None, RefStatus::External, None),
+            Some(Target::Unavailable(why)) => (None, RefStatus::Unavailable, Some(why)),
+            Some(Target::Unchecked) => (None, RefStatus::Unchecked, None),
         };
-        outgoing.push(RefLine { address: r.target, field: r.field_path, inside: r.child_path, location, status: status.into() });
+        outgoing.push(RefLine { address: r.target, field: r.field_path, inside: r.child_path, location, status, reason });
     }
     // Incoming: references written in this model's instances.
     let wanted = address.clone();
     let mut incoming = Vec::new();
     for r in world.own.refs_to(&loc.addr).map_err(|e| CmdError::cannot_run("index-error", e.to_string()))? {
         let row = world.own.get(&r.from_entity, &r.from_id).ok().flatten();
-        let location = match row.as_ref().and_then(|row| row.line) {
-            Some(l) => format!("{}:{l}", r.path),
-            None => format!("{}:{}", r.path, r.line),
-        };
+        let location = super::Location::line(r.path.clone(), row.as_ref().and_then(|row| row.line).unwrap_or(r.line));
         incoming.push(RefLine {
             address: format!("{}/{}", r.from_entity, r.from_id),
             field: r.field_path,
             inside: r.from_path,
-            location,
-            status: "found".into(),
+            location: Some(location),
+            status: RefStatus::Found,
+            reason: None,
         });
     }
     let mut notes = Vec::new();
     let qualified = loc.addr.qualified_entity();
     for e in model.root_entities() {
         if e.repository.as_ref().is_some_and(|r| r.medium == "external") && targets_of(e).contains(&qualified) {
-            notes.push(format!("incoming refs from external Entity {} are not indexed", e.name));
+            notes.push(super::Note::ExternalIncomingNotIndexed { entity: e.name.clone() });
         }
     }
     let invariants = owner
@@ -323,8 +341,17 @@ fn single(world: &World, target: &str) -> Result<(Vec<Diagnostic>, InstanceCheck
                 .collect()
         })
         .unwrap_or_default();
-    let check =
-        InstanceCheck { address: wanted, entity: qualified, title: decl.title.clone(), location, invariants, outgoing, incoming, notes };
+    let check = InstanceCheck {
+        address: wanted,
+        entity: qualified,
+        title: decl.title.clone(),
+        location,
+        command,
+        invariants,
+        outgoing,
+        incoming,
+        notes,
+    };
     Ok((diags, check))
 }
 

@@ -24,7 +24,7 @@ $ adm check --json
       "code": "policy-unused",
       "file": ".adm/model.adm",
       "line": 16,
-      "col": 8,
+      "column": 8,
       "message": "top-level policy `Unused` is not used by any Entity: add `use Unused` inside the Entities it applies to"
     },
     {
@@ -32,7 +32,7 @@ $ adm check --json
       "code": "policy-unknown",
       "file": ".adm/model.adm",
       "line": 27,
-      "col": 7,
+      "column": 7,
       "message": "`ConfirmBeforePay` is a model-wide Policy and already applies everywhere: only top-level policies are used"
     },
     {
@@ -40,14 +40,16 @@ $ adm check --json
       "code": "policy-unknown",
       "file": ".adm/model.adm",
       "line": 28,
-      "col": 7,
+      "column": 7,
       "message": "no top-level policy `NoSuchPolicy` in this model"
     }
   ],
   "errors": 3,
   "warnings": 0,
   "notes": [
-    "instance checks skipped: declaration errors"
+    {
+      "kind": "instance_checks_skipped"
+    }
   ]
 }
 

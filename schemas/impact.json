@@ -138,12 +138,41 @@
           "type": "string"
         },
         "location": {
-          "type": "string"
+          "$ref": "#/$defs/Location"
         }
       },
       "required": [
         "address",
         "location"
+      ]
+    },
+    "Location": {
+      "description": "A place in an instance or another file: `{file, line?, column?}`.",
+      "type": "object",
+      "properties": {
+        "file": {
+          "description": "As shown: relative to the model root, or the upstream location joined with the file.",
+          "type": "string"
+        },
+        "line": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "format": "uint32",
+          "minimum": 0
+        },
+        "column": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "format": "uint32",
+          "minimum": 0
+        }
+      },
+      "required": [
+        "file"
       ]
     }
   }

@@ -80,7 +80,7 @@ impl<'m> World<'m> {
             return Target::External;
         }
         match self.find(a) {
-            Ok(Some(f)) => Target::Found(f.row.location(&f.prefix)),
+            Ok(Some(f)) => Target::Found(f.row.place(&f.prefix)),
             Ok(None) => Target::Missing,
             Err(why) => Target::Unavailable(why),
         }

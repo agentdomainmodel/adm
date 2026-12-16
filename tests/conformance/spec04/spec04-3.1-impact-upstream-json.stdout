@@ -32,12 +32,18 @@
         {
           "address": "LodgingBooking/namba-hotel",
           "detail": "confirmation → home.Email/abc123",
-          "location": "adm_instances/LodgingBooking/namba-hotel.yaml:3"
+          "location": {
+            "file": "adm_instances/LodgingBooking/namba-hotel.yaml",
+            "line": 3
+          }
         },
         {
           "address": "ReplyTask/r-1",
           "detail": "mail → home.Email/abc123",
-          "location": "adm_instances/ReplyTask/r-1.yaml:1"
+          "location": {
+            "file": "adm_instances/ReplyTask/r-1.yaml",
+            "line": 1
+          }
         }
       ]
     }

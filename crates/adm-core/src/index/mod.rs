@@ -233,12 +233,9 @@ pub struct Row {
 }
 
 impl Row {
-    /// `file` or `file:line`, with the model's display prefix.
-    pub fn location(&self, prefix: &str) -> String {
-        match self.line {
-            Some(l) => format!("{prefix}{}:{l}", self.path),
-            None => format!("{prefix}{}", self.path),
-        }
+    /// Its file (and `jsonl` line), with the model's display prefix.
+    pub fn place(&self, prefix: &str) -> crate::command::Location {
+        crate::command::Location { file: format!("{prefix}{}", self.path), line: self.line, column: None }
     }
 
     /// The canonical form, read back through the declaration.
