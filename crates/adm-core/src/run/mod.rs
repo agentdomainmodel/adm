@@ -139,6 +139,26 @@ pub fn execute(cmd: &str, args: &[String], root: &Path, guard: Guard, capture_st
     Ok(Output { exit_code: status.code().unwrap_or(-1), stdout, stderr })
 }
 
+/// Run a declared command directly on the CLI: no shell, working directory and `ADM_ROOT` set to
+/// `root`, inheriting stdio with no timeout or output cap (`spec/04` 3.3).
+pub fn execute_streaming(cmd: &str, args: &[String], root: &Path) -> Result<i32, RunError> {
+    use std::process::{Command, Stdio};
+    let tokens = tokenize(cmd).map_err(RunError::Command)?;
+    let program = if tokens[0].contains('/') { root.join(&tokens[0]).to_string_lossy().into_owned() } else { tokens[0].clone() };
+    let mut command = Command::new(&program);
+    command
+        .args(&tokens[1..])
+        .args(args)
+        .current_dir(root)
+        .env("ADM_ROOT", root)
+        .stdin(Stdio::inherit())
+        .stdout(Stdio::inherit())
+        .stderr(Stdio::inherit());
+    let mut child = command.spawn().map_err(|e| RunError::Start { program: tokens[0].clone(), message: e.to_string() })?;
+    let status = child.wait().map_err(|e| RunError::Command(e.to_string()))?;
+    Ok(status.code().unwrap_or(1))
+}
+
 type Collected = (std::process::ExitStatus, Vec<u8>, String);
 
 /// Read what a non-blocking pipe holds now, up to `cap` bytes past which reading stops; `true` at its end.

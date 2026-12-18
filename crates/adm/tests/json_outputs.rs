@@ -55,7 +55,7 @@ fn schema_of(args: &[String], v: &Value) -> Option<&'static str> {
         "check" => Some("check"),
         "impact" => Some("impact"),
         "import" => Some("import"),
-        "op" => Some("op"),
+        "run" => Some("run"),
         _ => None,
     }
 }
@@ -64,7 +64,7 @@ fn wants_json(args: &[String]) -> bool {
     let before_dashdash: Vec<&String> = args.iter().take_while(|a| a.as_str() != "--").collect();
     match args.first().map(String::as_str) {
         Some("ir") => true,
-        Some("op") => before_dashdash.get(1).is_some_and(|a| a.as_str() == "--json"),
+        Some("run") => before_dashdash.get(1).is_some_and(|a| a.as_str() == "--json"),
         _ => before_dashdash.iter().any(|a| a.as_str() == "--json"),
     }
 }

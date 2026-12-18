@@ -42,5 +42,7 @@ entity LodgingBooking (숙소 예약) {
     rationale 일정이 바뀔 때 수수료를 물지 않기 위해서다.
   }
 
-  method cancel (예약 취소) skill .adm/skills/lodging-booking/cancel
+  method cancel (예약 취소) {
+    skill .adm/skills/lodging-booking/cancel
+  }
 }

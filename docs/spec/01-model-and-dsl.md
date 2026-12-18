@@ -32,7 +32,7 @@
     .adm/
       model.adm          # 모델 선언 (유일)
       skills/…           # Skill 패키지 (관례)
-      scripts/…          # 저장소·모델 보조 스크립트 (관례)
+      scripts/…          # 단독 run 스크립트 (관례)
       index.db           # 순수 파생 색인 (03 문서)
     adm_instances/…      # 인스턴스 기본 위치 (02 문서)
     …                    # 열린 세계: 업무 폴더·파일은 무엇이든
@@ -47,7 +47,7 @@
   ```
   `summary`는 한 줄이다. 이 모델을 외부 모델로 등록한 쪽의 브리프에 그대로 실린다.
 - **이름에 쓰는 글자**: 영문·숫자·`_`·`-`. 대소문자 관례(Entity는 PascalCase, 필드는 snake_case 등)는 모델링 스킬이 안내하며 검사하지 않는다.
-- **이름의 유일 범위**: root Entity·Service와 모델 수준 Policy(`model` 블록 안·최상위 공유)의 이름은 모델 안에서 유일하다. 내장 파일 매체 root Entity 이름은 파일·폴더 이름으로 그대로 쓰이므로 macOS 등 대소문자 비구분 파일시스템의 충돌을 막기 위해 대소문자 무시 기준으로도 유일해야 한다. Entity 안의 이름(필드·Entity 안 `policy`·Specification·메서드·경계 안 Entity)은 그 Entity 블록 안에서 유일하다(`use <별칭>.<Entity>` 블록 안의 `policy`·`spec`·`method`도 그 블록 안에서 유일하며 상류 Entity의 것과 겹치지 않는다). 같은 Entity 안에서 같은 대상을 두 번 `use`하거나 `ref` 후보에 같은 대상을 두 번 적는 것도 `name-duplicate`다.
+- **이름의 유일 범위**: root Entity·Service와 모델 수준 Policy(`model` 블록 안·최상위 공유)의 이름은 모델 안에서 유일하다. 내장 파일 매체 root Entity 이름은 파일·폴더 이름으로 그대로 쓰이므로 macOS 등 대소문자 비구분 파일시스템의 충돌을 막기 위해 대소문자 무시 기준으로도 유일해야 한다. Entity 안의 이름(필드·Entity 안 `policy`·Specification·메서드·`repository` `op`·경계 안 Entity)은 그 Entity 블록 안에서 유일하다(`use <별칭>.<Entity>` 블록 안의 `policy`·`spec`·`method`도 그 블록 안에서 유일하며 상류 Entity의 것과 겹치지 않는다). 같은 Entity 안에서 같은 대상을 두 번 `use`하거나 `ref` 후보에 같은 대상을 두 번 적는 것도 `name-duplicate`다.
 - **Skill 경로**: `skill` 뒤의 경로는 **모델 루트 기준** 상대 경로로 적는다(예: `skill .adm/skills/lodging-booking/cancel`). Skill 패키지는 `.adm/skills/` 아래에 두는 것이 관례이며, 가리킨 경로의 존재와 모델 루트 안에 있음(절대 경로·`..`로 모델 루트 이탈 금지)을 검사한다. `adm`의 모든 상대 경로(`path`·`run`·`upstream`·`skill`·부속 파일 값)는 모델 루트를 유일한 기준으로 삼는다.
 - **브리프 순서**: 브리프의 지도에는 최상위 대상과 활동(root Entity·Service, `use`로 들인 외부 Entity·Service 포함)을 **적은 순서대로** 싣는다. 목차나 정렬 규칙을 따로 두지 않는다. 최상위 공유 Policy는 지도에 싣지 않는다(`04` 1절).
 
@@ -64,11 +64,10 @@
 | **여러 줄 글** | `<칸> """` 다음 줄부터 닫는 `"""`까지. 닫는 `"""`의 들여쓰기를 기준으로 앞 공백을 걷어 낸다 |
 | **되풀이 칸** | `invariant`·`use`·`upstream`은 한 줄에 하나씩, 여러 번 적으면 목록이다 |
 | **이름 칸** | `<칸> <이름> <이름> …` — 공백으로 가른다 (`body`) |
-| **이름 있는 것** | `<키워드> <이름> (<title>)` 뒤에 블록, `skill <경로>`, 또는 `run <명령>`(저장소 항목). 필드는 키워드 없이 `<키> (<title>) <타입>`, `choice` 보기는 키워드·타입 없이 `<키> (<title>)` |
+| **이름 있는 것** | `<키워드> <이름> (<title>)` 뒤에 블록. 필드는 키워드 없이 `<키> (<title>) <타입>`, `choice` 보기는 키워드·타입 없이 `<키> (<title>)` |
 | **블록** | 여는 `{`는 헤더 줄 끝에, 닫는 `}`는 홀로 한 줄에 둔다. 한 줄 블록은 없다 |
 
 - `(title)`은 모든 이름 있는 것에 필수이며, "이름 있는 것"을 알아보는 표지를 겸한다. 그래서 필드 키가 `summary`여도 칸과 부딪히지 않는다. `(title)` 안에 괄호가 들어가면(`금액 (KRW)`) 괄호 짝을 맞춰 읽는다.
-- `op … run <명령>` 줄 끝에 `{`가 오면 블록 시작으로 본다.
 - 파서는 글이 `"`나 `:`로 시작하면 경고한다(다른 문법의 버릇이 글에 섞이는 것을 잡는다).
 
 ---
@@ -109,7 +108,7 @@
 | Policy | 업무가 선택한 원칙과 그 까닭 | `policy` |
 | Specification | 한 종류의 대상이 기준에 맞는지 가리는 이름 붙은 판별 기준 | `spec` |
 | 메서드 | 한 Aggregate 인스턴스에 하는 일의 방법 | `entity` 안 `method` |
-| Service | 한 Entity에 갇히지 않는 활동. 표준 스킬과 같은 모양 | 최상위 `service` |
+| Service | 한 Entity에 갇히지 않는 활동 | 최상위 `service` |
 
 두지 않는 것: Factory, 기본값·기계가 채우는 필드, 도메인 이벤트, `Module`, 공유 값 종류.
 
@@ -208,22 +207,31 @@ spec <이름> (<title>) {
 - `where`는 `criteria`의 뜻을 빠짐없이 담을 때만 적는다. 또는·괄호가 필요한 기준은 `criteria` 글로만 적는다.
 - 필드 경로와 판정 규칙(여럿을 지나는 경로의 같은 원소 묶음 판정, 스칼라 `many` 판정, 날짜 비교)은 `adm search --where`와 같으며 `04` 2.3절이 정한다.
 
-### 5.5 메서드 · Service
+### 5.5 활동의 공통 모양 · 메서드 · Service
 
-활동의 자연어는 `description` 하나에 담는다. 짧으면 선언에 글로, 길거나 딸린 파일(스크립트·참고 자료)이 있으면 Skill 패키지로 쓴다.
+`adm`에서 이름을 붙여 선언하는 활동은 역할(자리)에 따라 `repository` 안의 **`op`**, `entity` 안의 **`method`**, 최상위의 **`service`** 셋으로 나뉘고, **수행 형태와 블록 문법은 셋이 완전히 같다.**
 
 ```text
-method <이름> (<title>) {           # 짧은 활동: 무엇을 언제 어떻게
-  description <글>
+<op|method|service> <이름> (<title>) {
+  description <글>                   # 짧은 글 활동: 무엇을 언제 어떻게
 }
-method <이름> (<title>) skill <모델 루트 기준 경로>   # 긴 활동·딸린 파일
-service <이름> (<title>) skill <모델 루트 기준 경로>  # Service는 늘 Skill
+<op|method|service> <이름> (<title>) {
+  run <명령>                         # 기계 실행 활동: 단일 명령
+  description <글>                   # 선택: 인자·쓰임 안내
+}
+<op|method|service> <이름> (<title>) {
+  skill <모델 루트 기준 경로>          # 긴 절차·단계별 보조 스크립트·참고 자료
+}
 ```
 
-- **메서드**는 글 또는 Skill이다. **`Service`는 Skill만** 쓴다(최상위에 서고 겉면만 보이다 수행할 때 펼치는 표준 스킬과 같다).
-- 선언의 `(title)` + `description`은 표준 스킬의 `name`·`description`과 같은 모양이다. Skill 패키지의 `SKILL.md` 머리말에는 표준 `name`·`description`만 쓰고, `title`은 `.adm` 헤더에 있다.
-- `SKILL.md` 머리말의 `name`은 표준 스킬 관례대로 그 Skill 폴더 이름과 같다. `.adm`의 선언 키와는 같을 필요가 없다(`method cancel (예약 취소) skill .adm/skills/lodging-booking/cancel`).
-- 메서드 `description`이 길면(처음 기준 10줄) `adm check`가 Skill로 옮기기를 권하는 경고를 낸다.
+- **세 가지 수행 형태**:
+  - **글 (`description`)**: 에이전트가 직접 수행하는 짧은 활동.
+  - **명령 (`run` + 선택적 `description`)**: `adm run`으로 실행하는 단일 명령 활동. 언어는 상관없다. 셸 없이 실행하고 인자를 명령 뒤에 붙여 넘기며, 실행 위치와 `ADM_ROOT`는 선언한 모델의 루트 기준이다(들인 상류 요소의 `run`은 상류 모델 루트, 이 모델의 `use` 블록에 더한 `method`의 `run`은 이 모델 루트).
+  - **스킬 (`skill`)**: 지침이 길거나 단계별 보조 스크립트·참고 자료가 딸린 활동. `SKILL.md`가 설명과 절차를 소유하므로 `skill`이 있는 블록에는 `run`과 `description`을 함께 적지 않는다(`slot-conflict`).
+- **경로·머리말**: Skill 패키지의 `SKILL.md` 머리말에는 표준 `name`·`description`만 쓰고 `name`은 그 Skill 폴더 이름과 같아야 한다(`.adm` 선언 키와는 같을 필요가 없다). `(title)`은 `.adm` 헤더에 있다.
+- **스크립트 관례**: `run`이 가리키는 단독 스크립트는 `.adm/scripts/`, `skill` 절차 안의 단계별 보조 스크립트는 `.adm/skills/<이름>/scripts/`에 둔다.
+- **길이 경고**: 어느 활동(`op`·`method`·`service`)이든 `description`이 10줄을 넘으면 `adm check`가 Skill로 옮기기를 권하는 경고(`activity-description-long`)를 낸다.
+- **부르는 법**: `run`이 있는 활동은 `adm run <Entity>.<op|method> [인자…]` 또는 `adm run <service> [인자…]`(상류는 `adm run <별칭>.<Entity>.<op|method>`·`adm run <별칭>.<service>`)로 실행한다. *(실행 규약은 `04` 3.3절)*
 
 ### 5.6 Repository
 
@@ -242,25 +250,20 @@ repository jsonl [{
 }]
 repository external {
   id <글>                                         # 필수: 식별자 표기 규약
-  op get (<title>) run <명령> [{ description … }] # 필수: 식별자로 되찾기 (run 또는 글)
+  op get (<title>) {                              # 필수: 식별자로 되찾기 (run·글·skill)
+    run <명령>
+  }
 }
 ```
 
-어느 매체든 블록에 조회 항목을 더할 수 있다(`repository yaml`도 블록을 달면 된다).
-
-```text
-  op <이름> (<title>) run <명령> [{ description … }]  # 기계가 실행하는 조회
-  op <이름> (<title>) { description … }             # 에이전트가 수행하는 조회(MCP 도구 등)
-```
+어느 매체든 블록에 조회 항목(`op`)을 더할 수 있다(`repository yaml`도 블록을 달면 된다). `op`의 본문 규칙은 5.5절 활동 공통 모양과 같다.
 
 - **`op`는 꺼내고 찾고 모으는 조회만 담는다.** 대상 하나에 하는 일(배포·취소·다시 짜기)은 메서드, 여러 대상을 엮거나 바깥 입력을 반영하는 일은 `Service`다.
-
 - **`get`은 예약된 이름**이다. 식별자 하나를 받아 그 인스턴스를 되찾는다. 외부 저장소(`external`) Entity는 `get`이 필수다(식별자로 탐색 없이 되찾을 수 있어야 Entity로 세운다). 첫 판의 예약 `op`는 `get` 하나다.
-- **`run`**: adm이 실행하는 명령이다. 언어는 상관없다. 셸 없이 실행하고, 인자를 명령 뒤에 붙여 넘기며, 표준 출력(데이터는 JSON)을 받고, 종료 코드가 0이 아니면 오류다. 실행 위치와 명령 속 경로 모두 그 `repository`를 선언한 모델의 루트 기준이며(들인 상류 Entity의 `run`은 상류 모델 루트에서 실행한다), 시간 제한과 출력 크기 가드를 건다. `run` 항목에는 `SKILL.md`를 두지 않고 사용법은 `description`이 보여 준다.
-- **부르는 법**: `adm op <Entity>.<op> [인자…]` (외부 모델은 `adm op <별칭>.<Entity>.<op> [인자…]`). `adm model <Entity>`가 각 항목의 부르는 법과 `description`을 보여 준다. `adm read <Entity>/<id>`는 외부 저장소에서 `get`을 실행한다. *(출력 형태는 `02` 4.1절, `run` 세부 규약은 `04` 3.3절)*
-- 같은 매체에 동일성이 다른 Entity가 여럿이면(메일 한 통과 대화 묶음) 저마다 자기 `get`을 둔다. 공통 수단은 같은 스크립트를 다른 인자로 가리키거나(`run python3 .adm/scripts/gmail.py thread`) `description`에 같은 도구를 적어 나눠 쓴다. 다른 Entity의 창구를 빌려 쓰는 위임 문법은 없다.
-- 접근 수단이 프로바이더에 등록된 MCP 도구라 adm이 실행할 수 없으면 `description` 글로 적고 에이전트가 수행한다. `get`이 글이면 `adm read <Entity>/<id>`는 꺼내 오는 대신 이 안내를 돌려준다.
-- `run`인 항목은 `adm check`가 실행 명령(첫 토큰)의 존재를 검사한다. 외부 `ref`가 살아 있는지 `get`으로 확인하는 일은 검사 옵션으로 둔다.
+- **`adm read`와 `op get`**: `adm read <Entity>/<id>`는 외부 저장소에서 `op get`을 실행한다. `op get`이 `run`이면 정본 JSON 출력(없으면 `null`과 종료 코드 `0`)과 엔진 가드(시간·출력 크기) 약속을 따른다(`02` 4.1절, `04` 3.3절). 접근 수단이 프로바이더에 등록된 MCP 도구 등이라 `run`이 아닌 글(`description`)이나 `skill`이면 `adm read`는 꺼내 오는 대신 그 안내를 돌려준다.
+- **다른 `op` 부르기**: `run`인 `op`는 다른 활동과 똑같이 `adm run <Entity>.<op> [인자…]`(상류는 `adm run <별칭>.<Entity>.<op> [인자…]`)로 부른다. `adm model <Entity>`가 각 항목의 부르는 법과 실행 위치를 보여 준다.
+- 같은 매체에 동일성이 다른 Entity가 여럿이면(메일 한 통과 대화 묶음) 저마다 자기 `get`을 둔다. 공통 수단은 같은 스크립트를 다른 인자로 가리키거나(`run python3 .adm/scripts/gmail.py thread`) `description`·`skill`에 같은 도구를 적어 나눠 쓴다. 다른 Entity의 창구를 빌려 쓰는 위임 문법은 없다.
+- `run`이 있는 모든 활동(`op`·`method`·`service`)은 `adm check`가 실행 명령(첫 토큰)의 존재를 검사한다. 외부 `ref`가 살아 있는지 `get`으로 확인하는 일은 검사 옵션으로 둔다.
 
 ---
 
@@ -307,7 +310,9 @@ use home.Email {
   spec UrgentReply (긴급 회신 필요 메일) {
     criteria 받은 지 24시간이 지나도록 회신하지 않은 거래처 메일.
   }
-  method draft-reply (회신 초안) skill .adm/skills/draft-reply
+  method draft-reply (회신 초안) {
+    skill .adm/skills/draft-reply
+  }
 }
 ```
 
@@ -342,7 +347,9 @@ entity LodgingBooking (숙소 예약) {
     rationale 일정이 바뀔 때 수수료를 물지 않기 위해서다.
   }
 
-  method cancel (예약 취소) skill .adm/skills/lodging-booking/cancel
+  method cancel (예약 취소) {
+    skill .adm/skills/lodging-booking/cancel
+  }
 }
 ```
 
@@ -383,7 +390,7 @@ entity LodgingBooking (숙소 예약) {
 
 ```ebnf
 file         = model-block , { top-item } ;            (* 빈 줄·주석 줄은 어디에나 *)
-top-item     = entity-block | policy-block | service | use-top ;
+top-item     = entity-block | policy-block | service-block | use-top ;
 
 model-block  = "model" NAME TITLE OPEN { model-item } CLOSE ;
 model-item   = "summary" TEXT | "upstream" NAME REST | policy-block ;
@@ -391,7 +398,7 @@ model-item   = "summary" TEXT | "upstream" NAME REST | policy-block ;
 entity-block = "entity" NAME TITLE OPEN { entity-item } CLOSE ;
 entity-item  = "summary" TEXT | "identity" TEXT | repository | field
              | "invariant" TEXT | "use" QNAME | policy-block | spec-block
-             | method | entity-block ;
+             | method-block | entity-block ;
 
 policy-block = "policy" NAME TITLE OPEN { "summary" TEXT | "rule" TEXT | "rationale" TEXT } CLOSE ;
 
@@ -401,15 +408,15 @@ condition    = PATH op VALUE | PATH ( "exists" | "absent" ) ;
 op           = "=" | "!=" | ">" | ">=" | "<" | "<=" ;   (* 앞뒤에 공백 하나 이상 *)
                                                        (* VALUE = 연산자 뒤 줄 끝까지, 앞뒤 공백 제거 *)
 
-method       = "method" NAME TITLE ( "skill" REST | OPEN { "description" TEXT } CLOSE ) ;
-service      = "service" NAME TITLE "skill" REST ;
-use-top      = "use" QNAME [ OPEN { policy-block | "use" QNAME | spec-block | method } CLOSE ] ;
+activity-body = { "description" TEXT | "run" REST | "skill" REST } ;
+method-block  = "method" NAME TITLE OPEN activity-body CLOSE ;
+service-block = "service" NAME TITLE OPEN activity-body CLOSE ;
+use-top       = "use" QNAME [ OPEN { policy-block | "use" QNAME | spec-block | method-block } CLOSE ] ;
 
 repository   = "repository" medium [ OPEN { repo-item } CLOSE ] ;
 medium       = "yaml" | "markdown" | "jsonl" | "external" ;
-repo-item    = "path" REST | "body" NAME { NAME } | "id" TEXT | op-item ;
-op-item      = "op" NAME TITLE ( "run" REST [ OPEN op-body CLOSE ] | OPEN op-body CLOSE ) ;
-op-body      = { "description" TEXT } ;                (* run REST가 " {"로 끝나면 그 "{"는 OPEN이다 *)
+repo-item    = "path" REST | "body" NAME { NAME } | "id" TEXT | op-block ;
+op-block     = "op" NAME TITLE OPEN activity-body CLOSE ;
 
 field        = NAME TITLE type { "many" | "required" } [ OPEN field-body CLOSE ] ;
 type         = "text" | "number" | "date" | "choice" | "group"
@@ -420,7 +427,7 @@ option       = NAME TITLE [ OPEN { "description" TEXT | field } CLOSE ] ;
 
 ### 8.3 줄 머리로 갈래를 정한다
 
-항목 줄의 갈래는 첫 낱말과 그 다음 토큰만 보고 정한다(되짚어 읽지 않는다). 아래 1·2번은 **필드나 보기가 올 수 있는 블록(`entity`·`group`·`choice`·`option`)에서만** 적용하며, 그 밖의 블록(`model`·`policy`·`spec`·`method`·`repository`·`use`)의 글 칸(`summary`·`rule`·`rationale`·`criteria`·`description`·`id`)은 `(`로 시작해도 늘 글이다.
+항목 줄의 갈래는 첫 낱말과 그 다음 토큰만 보고 정한다(되짚어 읽지 않는다). 아래 1·2번은 **필드나 보기가 올 수 있는 블록(`entity`·`group`·`choice`·`option`)에서만** 적용하며, 그 밖의 블록(`model`·`policy`·`spec`·`op`·`method`·`service`·`repository`·`use`)의 글 칸(`summary`·`rule`·`rationale`·`criteria`·`description`·`id`)은 `(`로 시작해도 늘 글이다.
 
 1. **첫 낱말 다음이 `(`이면 이름 있는 것**(필드나 보기)이다. 첫 낱말이 키워드와 같아도 그렇다. 그래서 필드 키가 `summary`·`policy`여도 칸·블록과 부딪히지 않는다(3절).
 2. **단, 첫 낱말이 그 자리의 글 칸**(`summary`·`identity`·`description`·`invariant`)**이면 줄이 필드 머리(또는 `choice` 블록에서는 보기 머리 `description TITLE [OPEN]`으로 끝나고 뒤에 글이 없음)로 온전히 읽힐 때만 필드·보기다.** 필드 머리로 온전히 읽힌다는 것은 `TITLE` 뒤에 공백·`type`·꾸밈말·(줄 끝 `OPEN`)만 오고 그 밖에 아무것도 없다는 뜻이다. 그렇지 않으면 그 칸의 글이다. 업무 글은 괄호로 시작하는 일이 흔해서(`summary (주)한빛상사와 맺은 납품 계약 하나`, `description (선택) 할인 코드`) 그런 글을 막거나 예약어를 두지 않으려는 것이다.
@@ -450,7 +457,7 @@ option       = NAME TITLE [ OPEN { "description" TEXT | field } CLOSE ] ;
 | 경계 안 `entity` | `summary`, `identity` | — | 필드, 경계 안 `entity`. 그 밖의 root 전용 항목은 오류(`5.1절`) |
 | `policy` | `summary`, `rule`, `rationale` | — | — |
 | `spec` | `criteria` | `where` (조건 하나 이상) | — |
-| `method` 블록 | `description` | — | — |
+| `op` · `method` · `service` 블록 | `skill` 단독, 또는 `run`·`description` 중 하나 이상 (`skill`은 `run`·`description`과 함께 불가) | `run`, `skill`, `description` | — |
 | `use` 블록 | — | — | `policy`, `use <Policy>`, `spec`, `method`. 상류 Service에는 블록을 달 수 없다(`6절`) |
 | 필드 블록 (`text`·`number`·`date`·`ref`) | — | `description` | — |
 | 필드 블록 (`group`) | 하위 필드 하나 이상 | `description` | 하위 필드 |
@@ -459,13 +466,11 @@ option       = NAME TITLE [ OPEN { "description" TEXT | field } CLOSE ] ;
 | `repository yaml`·`jsonl` | — | `path` | `op` |
 | `repository markdown` | `body` | `path` | `op` |
 | `repository external` | `id`, `op get` | — | `op` |
-| `op` (`run`) 블록 | — | `description` | — |
-| `op` (글) 블록 | `description` | — | — |
 
 - 필드의 `many`·`required`는 각각 많아야 한 번, 순서는 자유다.
 - `choice`·`group` 필드는 블록이 꼭 있어야 한다(보기·하위 필드가 그 안에 있다). 빈 블록(`{` 다음 줄 `}`)은 문법상 허용되고 개수 규칙으로 걸린다.
 - 이름의 유일 범위(2절)·`ref` 대상·`use` 대상·경로 같은 뜻 검사는 1계층 검사가 맡는다(`03` 4.1절).
-- **경고**: 한 줄 `TEXT`가 `"`나 `:`로 시작한다(3절), 메서드 `description`이 10줄을 넘는다(5.5절).
+- **경고**: 한 줄 `TEXT`가 `"`나 `:`로 시작한다(3절), 활동(`op`·`method`·`service`)의 `description`이 10줄을 넘는다(5.5절).
 
 ### 8.6 이 절에서 닫은 자리
 

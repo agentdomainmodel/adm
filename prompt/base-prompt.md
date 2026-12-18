@@ -28,9 +28,9 @@ The first time in a session that you deal with an Entity, call `adm model <Entit
 
 - Code blocks under `## Declaration` and `## Applied Policies` are verbatim `.adm` source—the header gives the exact `<file>:<lines>` if you need to edit the declaration.
 - `## References`, `## Methods`, `## Repository`, and `## Instance Template` are computed by `adm`.
-- For an `external` Entity, `## Repository` shows how to fetch it (`adm read <addr>` or `adm op <Entity>.<op>`).
+- For an `external` Entity, `## Repository` shows how to fetch it (`adm read <addr>` or `adm run <Entity>.<op>`).
 - To explore latent elements in an upstream model, run `adm model <alias>.` or `adm model <alias>.<Element>`.
-- When an activity (`method` or `service`) is linked to a Skill, open and read its `SKILL.md` only when you are about to perform it.
+- When an activity (`op`, `method`, or `service`) uses `run`, invoke it with `adm run <target> [args…]` (`<Entity>.<op|method>`, `<service>`, or upstream `<alias>.…`); when it links to a Skill, open and read its `SKILL.md` only when you are about to perform it.
 
 ## Working with Instances
 
@@ -40,7 +40,7 @@ The first time in a session that you deal with an Entity, call `adm model <Entit
   - For shallow (`0–1` layer) `yaml` or `markdown` instances, read the file directly.
   - For deep (`2+` layers) Aggregates, large files, `jsonl`, or `external` Entities, use `adm read <Entity>/<id>` (shows the current layer and 1 layer of children by default; drill deeper with `adm read <Entity>/<id> <Child>/<child-id>` or `--depth`).
   - For cross-cutting lookups, structured filters, regex search, or reverse references, use `adm search` (`--where`, `--spec`, `--pattern`, `--ref-to`, `--related-to`, `--values`, `--count`).
-  - For specialized Repository queries, use `adm op <Entity>.<op> [args…]`.
+  - For specialized Repository queries or declared `run` activities, use `adm run <target> [args…]`.
 - **Settled present only (replace whole values)**: Record only the confirmed, current state of an instance. Never append change logs, past values, or unverified guesses to field values. When a fact changes, replace the field value cleanly so it reads as the current state. History and rollback belong to version control (such as `git`), not field prose.
 - **Do not delete referenced or externalized instances**: Once an instance is referenced by others or represents a real externalized record, do not delete it when it finishes—update its status field to a closed/ended value instead. Never change an instance's `id` after creation; edit its fields if its display name changes.
 - **Never ignore unreadable data**: If `adm read` or `adm search` reports parse errors or skipped entries, treat them as broken data to fix—never as "empty" or "not found".
@@ -78,4 +78,4 @@ Keep files owned by an instance in its sibling attachment folder `<id>/`, never 
 
 ## Evolving the Model and Writing Scripts
 
-Load the `adm-modeling` skill **as soon as a conversation turns to how the work should be modeled, structured, or evolved**—before proposing Entities, fields, rules, definitions, or alternatives, not right before editing `.adm/model.adm`. Also load it when fixing declaration errors, switching media, adding `upstream` models, or writing model support scripts (`repository` `op run`, `.adm/skills/.../scripts/`, or instance-specific helper scripts; do not apply it to external software repositories that are the subject of your work). Always check `adm impact <target>` before renaming or removing elements.
+Load the `adm-modeling` skill **as soon as a conversation turns to how the work should be modeled, structured, or evolved**—before proposing Entities, fields, rules, definitions, or alternatives, not right before editing `.adm/model.adm`. Also load it when fixing declaration errors, switching media, adding `upstream` models, or writing model support scripts (`.adm/scripts/` `run` scripts, `.adm/skills/.../scripts/`, or instance-specific helper scripts; do not apply it to external software repositories that are the subject of your work). Always check `adm impact <target>` before renaming or removing elements.

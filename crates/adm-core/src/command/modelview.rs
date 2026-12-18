@@ -55,12 +55,20 @@ pub struct InRef {
     pub title: String,
 }
 
+/// Computed info for a `skill` or `run` method (`spec/04` 2.1). Prose-only methods are already in `## Declaration`.
 #[derive(Debug, Clone, Serialize, JsonSchema)]
-pub struct MethodSkill {
-    pub name: String,
-    pub skill_md: String,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub description: Option<String>,
+#[serde(tag = "form", rename_all = "snake_case")]
+pub enum MethodView {
+    Skill {
+        name: String,
+        skill_md: String,
+        #[serde(skip_serializing_if = "Option::is_none")]
+        description: Option<String>,
+    },
+    Run {
+        name: String,
+        runs_in: RunsIn,
+    },
 }
 
 /// How an op is called.
@@ -71,13 +79,17 @@ pub enum OpCall {
     Read,
     /// `get` performed by the agent: `adm read` shows how.
     ReadShowsHow,
-    /// Another op with a command: `adm op <Entity>.<op>`.
-    Op,
+    /// `get` as a Skill package: `adm read` points at its `SKILL.md`.
+    ReadSkill,
+    /// Another op with a command: `adm run <Entity>.<op>`.
+    Run,
+    /// Another op as a Skill package.
+    Skill,
     /// An op performed by the agent.
     Agent,
 }
 
-/// Where an op's command runs.
+/// Where a `run` command runs.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, JsonSchema)]
 #[serde(tag = "kind", rename_all = "snake_case")]
 pub enum RunsIn {
@@ -91,6 +103,10 @@ pub struct OpView {
     pub call: OpCall,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub runs_in: Option<RunsIn>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub skill_md: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub description: Option<String>,
 }
 
 #[derive(Debug, Clone, Serialize, JsonSchema)]
@@ -231,7 +247,7 @@ pub struct ModelReport {
     pub outgoing: Option<Vec<OutRef>>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub incoming: Option<Vec<InRef>>,
-    pub methods: Vec<MethodSkill>,
+    pub methods: Vec<MethodView>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub repository: Option<RepoView>,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -239,9 +255,12 @@ pub struct ModelReport {
     /// A Policy's reach.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub reach: Option<PolicyReach>,
-    /// A Service's Skill.
+    /// A Service's Skill (when the Service is a Skill).
     #[serde(skip_serializing_if = "Option::is_none")]
     pub skill: Option<ServiceSkill>,
+    /// Where a `run` Service executes (when the Service has `run`).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub runs_in: Option<RunsIn>,
     /// `adm model <alias>.`: the upstream's latent map.
     pub map: Vec<LatentItem>,
 }
@@ -273,6 +292,7 @@ impl ModelReport {
             template: None,
             reach: None,
             skill: None,
+            runs_in: None,
             map: vec![],
         }
     }
@@ -328,11 +348,20 @@ fn element(
         r.title = Some(s.title.clone());
         r.span = Some(s.span.clone());
         r.used = used;
-        r.declaration.push(DeclPart { from: DeclFrom::Own, source: head(owner, s.span.start_line), span: s.span.clone() });
-        r.skill = Some(ServiceSkill {
-            skill_md: format!("{}{}/SKILL.md", owner.prefix, s.skill.path.trim_end_matches('/')),
-            description: s.skill.description.clone(),
-        });
+        let pc = piece(owner, &s.span);
+        r.declaration.push(DeclPart { from: DeclFrom::Own, source: pc.source, span: pc.span });
+        if let Some(sk) = &s.skill {
+            r.skill = Some(ServiceSkill {
+                skill_md: format!("{}{}/SKILL.md", owner.prefix, sk.path.trim_end_matches('/')),
+                description: sk.description.clone(),
+            });
+        }
+        if s.run.is_some() {
+            r.runs_in = Some(match alias {
+                Some(_) => RunsIn::UpstreamRoot { location: owner.prefix.trim_end_matches('/').to_string() },
+                None => RunsIn::ModelRoot,
+            });
+        }
         return Ok(());
     }
     let model_wide = owner.ir.model.policies.iter().find(|p| p.name == name);
@@ -452,26 +481,29 @@ fn entity(model: &Model, world: Option<&World>, owner: &Model, alias: Option<&st
         }
     }
     r.incoming = Some(incoming);
-    // Skill methods: the declaring model's, then those added here.
-    let mut methods: Vec<(&ir::Method, &Model)> = e.methods.iter().map(|m| (m, owner)).collect();
+    // Skill and run methods: the declaring model's, then those added here.
+    let owner_runs_in = match alias {
+        Some(_) => RunsIn::UpstreamRoot { location: owner.prefix.trim_end_matches('/').to_string() },
+        None => RunsIn::ModelRoot,
+    };
+    let mut methods: Vec<(&ir::Method, &Model, RunsIn)> = e.methods.iter().map(|m| (m, owner, owner_runs_in.clone())).collect();
     if let Some(u) = used {
-        methods.extend(u.methods.iter().map(|m| (m, model)));
+        methods.extend(u.methods.iter().map(|m| (m, model, RunsIn::ModelRoot)));
     }
-    for (m, mm) in methods {
+    for (m, mm, m_runs_in) in methods {
         if let Some(s) = &m.skill {
-            r.methods.push(MethodSkill {
+            r.methods.push(MethodView::Skill {
                 name: m.name.clone(),
                 skill_md: format!("{}{}/SKILL.md", mm.prefix, s.path.trim_end_matches('/')),
                 description: s.description.clone(),
             });
+        } else if m.run.is_some() {
+            r.methods.push(MethodView::Run { name: m.name.clone(), runs_in: m_runs_in });
         }
     }
     // Repository.
     if let Some(repo) = &e.repository {
-        let runs_in = match alias {
-            Some(_) => RunsIn::UpstreamRoot { location: owner.prefix.trim_end_matches('/').to_string() },
-            None => RunsIn::ModelRoot,
-        };
+        let runs_in = owner_runs_in;
         let mut view = RepoView {
             medium: repo.medium.clone(),
             place_declared: repo.path.is_some(),
@@ -504,13 +536,19 @@ fn entity(model: &Model, world: Option<&World>, owner: &Model, alias: Option<&st
             }
         }
         for op in &repo.ops {
-            let call = match (op.name.as_str(), &op.run) {
-                ("get", Some(_)) => OpCall::Read,
-                ("get", None) => OpCall::ReadShowsHow,
-                (_, Some(_)) => OpCall::Op,
-                (_, None) => OpCall::Agent,
+            let (call, skill_md, description) = match (op.name.as_str(), &op.run, &op.skill) {
+                ("get", Some(_), _) => (OpCall::Read, None, None),
+                ("get", None, Some(sk)) => {
+                    (OpCall::ReadSkill, Some(format!("{}{}/SKILL.md", owner.prefix, sk.path.trim_end_matches('/'))), sk.description.clone())
+                }
+                ("get", None, None) => (OpCall::ReadShowsHow, None, None),
+                (_, Some(_), _) => (OpCall::Run, None, None),
+                (_, None, Some(sk)) => {
+                    (OpCall::Skill, Some(format!("{}{}/SKILL.md", owner.prefix, sk.path.trim_end_matches('/'))), sk.description.clone())
+                }
+                (_, None, None) => (OpCall::Agent, None, None),
             };
-            view.ops.push(OpView { name: op.name.clone(), call, runs_in: op.run.as_ref().map(|_| runs_in.clone()) });
+            view.ops.push(OpView { name: op.name.clone(), call, runs_in: op.run.as_ref().map(|_| runs_in.clone()), skill_md, description });
         }
         r.repository = Some(view);
     }

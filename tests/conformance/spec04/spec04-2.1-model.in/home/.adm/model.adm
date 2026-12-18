@@ -33,4 +33,6 @@ entity Contact (연락처) {
   use AskBeforeDelete
 }
 
-service backup (백업) skill .adm/skills/backup
+service backup (백업) {
+  skill .adm/skills/backup
+}

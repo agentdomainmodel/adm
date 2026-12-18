@@ -140,27 +140,20 @@ pub struct Condition {
     pub pos: Pos,
 }
 
+/// Common syntax node for `op`, `method` and `service` blocks (`spec/01` 5.5, 8.2).
 #[derive(Debug, Clone)]
-pub enum MethodBody {
-    Skill(Word),
-    Block(Vec<Text>),
-}
-
-#[derive(Debug, Clone)]
-pub struct Method {
+pub struct Activity {
     pub name: Word,
     pub title: Word,
-    pub body: MethodBody,
+    pub runs: Vec<Word>,
+    pub skills: Vec<Word>,
+    pub descriptions: Vec<Text>,
     pub lines: Lines,
 }
 
-#[derive(Debug, Clone)]
-pub struct Service {
-    pub name: Word,
-    pub title: Word,
-    pub skill: Word,
-    pub lines: Lines,
-}
+pub type Method = Activity;
+pub type Service = Activity;
+pub type OpItem = Activity;
 
 #[derive(Debug, Clone)]
 pub struct UseTop {
@@ -208,15 +201,6 @@ pub struct Repository {
     pub bodies: Vec<Vec<Word>>,
     pub ids: Vec<Text>,
     pub ops: Vec<OpItem>,
-    pub lines: Lines,
-}
-
-#[derive(Debug, Clone)]
-pub struct OpItem {
-    pub name: Word,
-    pub title: Word,
-    pub run: Option<Word>,
-    pub descriptions: Vec<Text>,
     pub lines: Lines,
 }
 

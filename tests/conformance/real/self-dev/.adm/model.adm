@@ -32,7 +32,8 @@ entity Codebase (코드 저장소) {
     """
   repository external {
     id 저장소 이름(agent-home, adm) 또는 그 안의 패키지 이름(core)을 그대로 쓴다.
-    op get (저장소 되찾기) run sh .adm/scripts/codebase-get.sh {
+    op get (저장소 되찾기) {
+      run sh .adm/scripts/codebase-get.sh
       description """
         저장소 이름을 받아 그 저장소의 경로와 언어·빌드 도구를 정본 JSON으로 내고, 모르는 이름이면 null을 낸다.
         저장소는 /home/agent/Developer/projects/ 아래 제품별 git 저장소이며(agent-home은 TypeScript·Bun, adm은 Rust·cargo), 실제 작업은 파일 도구·git과 그 저장소의 빌드 CLI로 그 자리에서 직접 한다.
@@ -170,8 +171,12 @@ entity DocSet (문서 세트) {
     criteria 장·편의 추가·통합·분리·폐기·순서 변경, 내용이 다뤄지는 편의 이동, 또는 판의 집필 전략(thesis, structure, voice, principles)을 바꾸는 개정.
   }
 
-  method revise (문서 세트 개정) skill .adm/skills/doc-set/revise
-  method publish (사본 반영) skill .adm/skills/doc-set/publish
+  method revise (문서 세트 개정) {
+    skill .adm/skills/doc-set/revise
+  }
+  method publish (사본 반영) {
+    skill .adm/skills/doc-set/publish
+  }
 
   entity Edition (판) {
     summary 세트 전체를 한 집필 전략 아래 통째로 엮은 한 판
@@ -374,7 +379,9 @@ entity ReferenceSystem (참고 시스템) {
     rationale 참고 시스템 가운데 하루 수백 커밋이 쌓이고 빌드 산출물·영상까지 커밋하는 저장소는 전체 이력이 수 GB를 넘어 기기에 담을 수 없고, 조사는 대부분 최신 코드만 보며 이력은 일부 범위만 쓰기 때문이다. gh api만으로는 blame·코드 변경 검색이 없고 비교 결과 수에 한도가 있어 범위 이력은 로컬로 받는다.
   }
 
-  method update (최신으로 올리기) skill .adm/skills/reference-system/update
+  method update (최신으로 올리기) {
+    skill .adm/skills/reference-system/update
+  }
 }
 
 entity Survey (조사) {
@@ -393,4 +400,6 @@ entity Survey (조사) {
   }
 }
 
-service observe (관측) skill .adm/skills/observe
+service observe (관측) {
+  skill .adm/skills/observe
+}

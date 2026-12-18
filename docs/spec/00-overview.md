@@ -99,5 +99,5 @@
 | `01-model-and-dsl.md` | 모델 루트, 10개 모델 요소, `.adm` 선언 언어와 형식 문법(8절), `upstream`·`use` |
 | `02-storage-and-instances.md` | 정본 형태, 내장 파일 3매체(`yaml`·`markdown`·`jsonl`) + `external`, 주소·부속 파일, 매체 전환 |
 | `03-index-and-consistency.md` | 순수 파생 색인(`index.db`), 개방 쓰기 신선도, 상류 색인 경계, 3계층 `adm check` |
-| `04-interfaces.md` | 출력 원칙, `adm brief`, 일상 CLI(`model`·`read`·`search`·`check`), 개정·적재·실행(`impact`·`export`/`import`·`op`), IR·`--json`·JSON Schema |
+| `04-interfaces.md` | 출력 원칙, `adm brief`, 일상 CLI(`model`·`read`·`search`·`check`), 개정·적재·실행(`impact`·`export`/`import`·`run`), IR·`--json`·JSON Schema |
 | `05-host-integration.md` | 임베딩 경계(`adm serve`), 세션에 모델 걸기, 여러 모델 엮기, 열린 세계 도구, 동시 쓰기·신뢰 경계 |

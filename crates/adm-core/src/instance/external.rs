@@ -16,6 +16,8 @@ pub enum Got {
     Missing,
     /// `get` is written for the agent, not run by adm.
     Agent(String),
+    /// `get` is a Skill package, not run by adm.
+    Skill { skill_md: String, description: Option<String> },
     /// The command failed or broke the `op get` promise.
     Failed(String),
 }
@@ -45,6 +47,12 @@ pub fn get(owner: &Model, decl: &ir::Entity, address: &str, id: &str, capture_st
         return Got::Failed(format!("{} declares no op get", decl.name));
     };
     let Some(cmd) = &op.run else {
+        if let Some(sk) = &op.skill {
+            return Got::Skill {
+                skill_md: format!("{}{}/SKILL.md", owner.prefix, sk.path.trim_end_matches('/')),
+                description: sk.description.clone(),
+            };
+        }
         return Got::Agent(op.description.clone().unwrap_or_default());
     };
     let out = match run::execute(cmd, &[id.to_string()], &owner.root, Guard::default(), capture_stderr) {

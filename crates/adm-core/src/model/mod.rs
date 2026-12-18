@@ -298,12 +298,7 @@ impl Model {
             .map(|item| match item {
                 ast::TopItem::Entity(e) => ir::Element::Entity(self.entity_ir(e, true)),
                 ast::TopItem::Policy(p) => ir::Element::Policy(self.policy(p, ir::PolicyScope::Shared)),
-                ast::TopItem::Service(s) => ir::Element::Service(ir::Service {
-                    name: s.name.value.clone(),
-                    title: s.title.value.clone(),
-                    skill: self.skill(&s.skill.value),
-                    span: self.span(s.lines),
-                }),
+                ast::TopItem::Service(s) => ir::Element::Service(self.activity_ir(s)),
                 ast::TopItem::Use(u) => ir::Element::Use(self.use_ir(u)),
             })
             .collect();
@@ -390,7 +385,7 @@ impl Model {
             applied_policies: vec![],
             policies: e.policies.iter().map(|p| self.policy(p, ir::PolicyScope::Entity)).collect(),
             specs: e.specs.iter().map(|s| self.spec_ir(s)).collect(),
-            methods: e.methods.iter().map(|m| self.method_ir(m)).collect(),
+            methods: e.methods.iter().map(|m| self.activity_ir(m)).collect(),
             entities: e.entities.iter().map(|c| self.entity_ir(c, false)).collect(),
         }
     }
@@ -411,17 +406,7 @@ impl Model {
             resolved_path: resolved,
             body: r.bodies.first().map(|b| b.iter().map(|w| w.value.clone()).collect()).unwrap_or_default(),
             id: r.ids.first().map(|t| t.value.clone()),
-            ops: r
-                .ops
-                .iter()
-                .map(|o| ir::Op {
-                    name: o.name.value.clone(),
-                    title: o.title.value.clone(),
-                    run: o.run.as_ref().map(|w| w.value.clone()),
-                    description: o.descriptions.first().map(|t| t.value.clone()),
-                    span: self.span(o.lines),
-                })
-                .collect(),
+            ops: r.ops.iter().map(|o| self.activity_ir(o)).collect(),
             span: self.span(r.lines),
         }
     }
@@ -474,12 +459,15 @@ impl Model {
         }
     }
 
-    fn method_ir(&self, m: &ast::Method) -> ir::Method {
-        let (description, skill) = match &m.body {
-            ast::MethodBody::Skill(p) => (None, Some(self.skill(&p.value))),
-            ast::MethodBody::Block(d) => (d.first().map(|t| t.value.clone()), None),
-        };
-        ir::Method { name: m.name.value.clone(), title: m.title.value.clone(), description, skill, span: self.span(m.lines) }
+    fn activity_ir(&self, a: &ast::Activity) -> ir::Activity {
+        ir::Activity {
+            name: a.name.value.clone(),
+            title: a.title.value.clone(),
+            description: a.descriptions.first().map(|t| t.value.clone()),
+            run: a.runs.first().map(|w| w.value.clone()),
+            skill: a.skills.first().map(|p| self.skill(&p.value)),
+            span: self.span(a.lines),
+        }
     }
 
     fn use_ir(&self, u: &ast::UseTop) -> ir::UseElement {
@@ -510,7 +498,7 @@ impl Model {
             uses: b.uses.iter().map(|w| w.value.clone()).collect(),
             applied_policies: vec![],
             specs: b.specs.iter().map(|s| self.spec_ir(s)).collect(),
-            methods: b.methods.iter().map(|m| self.method_ir(m)).collect(),
+            methods: b.methods.iter().map(|m| self.activity_ir(m)).collect(),
         }
     }
 }

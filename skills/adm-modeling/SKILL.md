@@ -1,6 +1,6 @@
 ---
 name: adm-modeling
-description: Use as soon as a conversation turns to designing, structuring, or evolving an adm domain model—before proposing Entities, fields, Policies, or definitions, not right before editing .adm/model.adm. Also use when initializing a model, refactoring concepts, switching storage media, connecting upstream models, writing repository op run or model Skill scripts, or fixing adm check declaration errors.
+description: Use as soon as a conversation turns to designing, structuring, or evolving an adm domain model—before proposing Entities, fields, Policies, or definitions, not right before editing .adm/model.adm. Also use when initializing a model, refactoring concepts, switching storage media, connecting upstream models, writing model run or Skill scripts, or fixing adm check declaration errors.
 ---
 
 # Domain Modeling with `adm`
@@ -31,7 +31,7 @@ Read only the reference needed for your task:
 | Discussing, designing, or revising concepts, boundaries, fields, media, rules, activities, or placement | `references/judgment.md` *(before proposing)* → `references/syntax-and-formats.md` |
 | Purely mechanical syntax edits, checking instance formats, or fixing `adm check` errors | `references/syntax-and-formats.md` |
 | Initializing a model, evolving/refactoring declarations, handling migration, switching media, splitting models, or connecting `upstream` models | `references/evolution-and-upstream.md` → `references/judgment.md` |
-| Writing `repository` `op run`, `.adm/skills/.../scripts/`, or instance helper scripts | `references/scripts.md` |
+| Writing `.adm/scripts/` `run` scripts, `.adm/skills/.../scripts/`, or instance helper scripts | `references/scripts.md` |
 
 ## Closing Checklist for Any Model Change
 

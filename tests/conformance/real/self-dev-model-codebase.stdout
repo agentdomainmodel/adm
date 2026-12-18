@@ -1,5 +1,5 @@
 # Codebase (코드 저장소) · Aggregate root
-→ declared at .adm/model.adm:26-87
+→ declared at .adm/model.adm:26-88
 
 ## Declaration
 ```adm
@@ -12,7 +12,8 @@ entity Codebase (코드 저장소) {
     """
   repository external {
     id 저장소 이름(agent-home, adm) 또는 그 안의 패키지 이름(core)을 그대로 쓴다.
-    op get (저장소 되찾기) run sh .adm/scripts/codebase-get.sh {
+    op get (저장소 되찾기) {
+      run sh .adm/scripts/codebase-get.sh
       description """
         저장소 이름을 받아 그 저장소의 경로와 언어·빌드 도구를 정본 JSON으로 내고, 모르는 이름이면 null을 낸다.
         저장소는 /home/agent/Developer/projects/ 아래 제품별 git 저장소이며(agent-home은 TypeScript·Bun, adm은 Rust·cargo), 실제 작업은 파일 도구·git과 그 저장소의 빌드 CLI로 그 자리에서 직접 한다.

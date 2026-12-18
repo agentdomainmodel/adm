@@ -56,7 +56,7 @@ fn unreadable_files_and_folders_are_reported() {
     std::fs::create_dir_all(root.join(".adm/skills/s")).expect("dir");
     std::fs::write(root.join(".adm/skills/s/SKILL.md"), "---\nname: s\ndescription: d\n---\nNote\n").expect("skill");
     let src = std::fs::read_to_string(root.join(".adm/model.adm")).expect("model");
-    std::fs::write(root.join(".adm/model.adm"), format!("{src}\nservice s (스킬) skill .adm/skills/s\n")).expect("model");
+    std::fs::write(root.join(".adm/model.adm"), format!("{src}\nservice s (스킬) {{\n  skill .adm/skills/s\n}}\n")).expect("model");
     chmod(&root.join(".adm/skills/s/SKILL.md"), 0o000);
     let ir = adm_core::command::impact::run(&ctx, "Note", false).expect("impact");
     chmod(&root.join(".adm/skills/s/SKILL.md"), 0o644);

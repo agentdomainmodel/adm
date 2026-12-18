@@ -10,8 +10,8 @@ $ adm impact LodgingBooking
 → models that use this one as upstream are not known to adm
 
 ## Declarations
-- .adm/model.adm:119 `booking (예약) ref LodgingBooking`
-- .adm/model.adm:144 `booking (예약) ref LodgingBooking`
+- .adm/model.adm:121 `booking (예약) ref LodgingBooking`
+- .adm/model.adm:148 `booking (예약) ref LodgingBooking`
 
 ## Instances
 → 2 instances of LodgingBooking
@@ -30,7 +30,7 @@ $ adm impact LodgingBooking.status
 → models that use this one as upstream are not known to adm
 
 ## Declarations
-- .adm/model.adm:83 `status = cancelled`
+- .adm/model.adm:85 `status = cancelled`
 
 ## Instances
 → 2 instances with LodgingBooking.status
@@ -46,7 +46,7 @@ $ adm impact LodgingBooking.status.cancelled
 → models that use this one as upstream are not known to adm
 
 ## Declarations
-- .adm/model.adm:83 `status = cancelled`
+- .adm/model.adm:85 `status = cancelled`
 
 ## Instances
 → 1 instance choosing LodgingBooking.status = cancelled
@@ -58,7 +58,7 @@ $ adm impact LodgingBooking.status.cancelled
 - .adm/model.adm:57 description 사용자나 숙소가 예약을 취소했다. 일정을 바꿔 다시 잡으면 새 예약이다.
 - .adm/model.adm:73 summary 무료 취소 가능 예약만 잡는다.
 - .adm/model.adm:74 rule 예약 전에 취소 규정을 확인해 체크인 전날까지 수수료 없이 취소할 수 있는 요금만 고른다. 그런 요금이 없으면 잡지 않고 사용자에게 묻는다.
-- .adm/model.adm:81 criteria 취소된 예약. FreeCancelOnly 원칙이 지켜졌는지 볼 때 쓴다.
+- .adm/model.adm:83 criteria 취소된 예약. FreeCancelOnly 원칙이 지켜졌는지 볼 때 쓴다.
 - .adm/skills/lodging-booking/cancel/SKILL.md:3 description: 숙소 예약을 취소하고 확인 메일을 남긴다.
 
 $ adm impact Trip.Day
@@ -101,7 +101,7 @@ $ adm impact LodgingBooking.FreeCancelOnly
 → none
 
 ## Text mentions (candidates)
-- .adm/model.adm:81 criteria 취소된 예약. FreeCancelOnly 원칙이 지켜졌는지 볼 때 쓴다.
+- .adm/model.adm:83 criteria 취소된 예약. FreeCancelOnly 원칙이 지켜졌는지 볼 때 쓴다.
 
 $ adm impact LodgingBooking.Cancelled
 → model root [CWD] (found from cwd)
@@ -112,7 +112,7 @@ $ adm impact LodgingBooking.Cancelled
 → none
 
 ## Text mentions (candidates)
-- .adm/model.adm:81 criteria 취소된 예약. FreeCancelOnly 원칙이 지켜졌는지 볼 때 쓴다.
+- .adm/model.adm:83 criteria 취소된 예약. FreeCancelOnly 원칙이 지켜졌는지 볼 때 쓴다.
 
 $ adm impact LodgingBooking.cancel
 → model root [CWD] (found from cwd)
@@ -155,11 +155,11 @@ $ adm impact home.
 ## Declarations
 - .adm/model.adm:3 `upstream home home`
 - .adm/model.adm:66 `confirmation (확정 출처) ref home.Email`
-- .adm/model.adm:118 `mail (메일) ref home.Email required`
-- .adm/model.adm:122 `use home.Email`
-- .adm/model.adm:126 `use home.AskBeforeDelete`
-- .adm/model.adm:129 `use home.Contact`
-- .adm/model.adm:133 `use home.backup`
+- .adm/model.adm:120 `mail (메일) ref home.Email required`
+- .adm/model.adm:124 `use home.Email`
+- .adm/model.adm:128 `use home.AskBeforeDelete`
+- .adm/model.adm:131 `use home.Contact`
+- .adm/model.adm:137 `use home.backup`
 
 ## Instances
 → 2 ref values written with home.
@@ -175,7 +175,7 @@ $ adm impact home.AskBeforeDelete
 → models that use this one as upstream are not known to adm
 
 ## Declarations
-- .adm/model.adm:126 `use home.AskBeforeDelete`
+- .adm/model.adm:128 `use home.AskBeforeDelete`
 
 ## Text mentions (candidates)
 → none

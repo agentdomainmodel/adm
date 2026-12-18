@@ -44,14 +44,14 @@ enum Cmd {
         #[arg(long)]
         json: bool,
     },
-    /// Run a Repository op: `adm op [--json] <Entity>.<op> [--] [args…]`
+    /// Run a declared `run` activity: `adm run [--json] <target> [--] [args…]`
     ///
-    /// Everything after `<Entity>.<op>` goes to the command as it is; one `--` right after the target
+    /// Everything after `<target>` goes to the command as it is; one `--` right after the target
     /// only marks the end of adm's own arguments (`spec/04` 3.3).
-    Op {
+    Run {
         #[arg(long)]
         json: bool,
-        /// `<Entity>.<op>` or `<alias>.<Entity>.<op>`
+        /// `<Entity>.<op|method>`, `<service>`, `<alias>.<Entity>.<op|method>` or `<alias>.<service>`
         target: String,
         /// Passed to the command as they are
         #[arg(trailing_var_arg = true, allow_hyphen_values = true)]
@@ -121,7 +121,7 @@ enum Cmd {
     },
     /// Show what follows a change to an element before making it
     Impact {
-        /// `<Entity>`, `<Entity>.<field path>`, `<Entity>.<choice>.<option>`, `<Entity>.<Policy|Spec|method>`, `<Policy>`, `<Service>`, `<alias>.`, `<alias>.<element>`
+        /// `<Entity>`, `<Entity>.<field path>`, `<Entity>.<choice>.<option>`, `<Entity>.<Policy|Spec|method|op>`, `<Policy>`, `<Service>`, `<alias>.`, `<alias>.<element>`
         target: String,
         /// Lift the size guard
         #[arg(long)]
@@ -233,13 +233,22 @@ fn run(cmd: &Cmd, ctx: &Context) -> Result<Outcome, CmdError> {
             let r = command::modelview::run(ctx, target.as_deref())?;
             Ok(outcome(&r, render::model(&r), false))
         }
-        Cmd::Op { json, target, args } => {
-            let r = command::op::run(ctx, target, args, *json)?;
+        Cmd::Run { json: true, target, args } => {
+            let r = command::run::run(ctx, target, args, true)?;
             let mut o = outcome(&r, String::new(), false);
-            o.raw = Some(r.stdout_bytes.clone());
             o.exit = u8::try_from(r.exit_code).unwrap_or(1);
             o.own_header = true;
             Ok(o)
+        }
+        Cmd::Run { json: false, target, args } => {
+            let code = command::run::stream(ctx, target, args)?;
+            Ok(Outcome {
+                text: String::new(),
+                raw: None,
+                json: serde_json::Value::Null,
+                exit: u8::try_from(code).unwrap_or(1),
+                own_header: true,
+            })
         }
         Cmd::Read { address, inside, depth, offset, limit, all, .. } => {
             let args = command::read::ReadArgs {
@@ -338,7 +347,7 @@ fn json_flag(cmd: &Cmd) -> bool {
         Cmd::Export { .. } | Cmd::Serve => false,
         Cmd::Brief { json }
         | Cmd::Model { json, .. }
-        | Cmd::Op { json, .. }
+        | Cmd::Run { json, .. }
         | Cmd::Check { json, .. }
         | Cmd::Read { json, .. }
         | Cmd::Search { json, .. }
@@ -348,11 +357,11 @@ fn json_flag(cmd: &Cmd) -> bool {
     }
 }
 
-/// `adm op` takes its arguments before clap sees them: `[--json] <Entity>.<op> [--] [args…]`, and
-/// nothing after the target is an adm flag (`spec/04` 3.3). `None` when the line is not an `op` call
+/// `adm run` takes its arguments before clap sees them: `[--json] <target> [--] [args…]`, and
+/// nothing after the target is an adm flag (`spec/04` 3.3). `None` when the line is not a `run` call
 /// with a target (help and missing targets go through clap).
-fn parse_op(argv: &[String]) -> Option<Cmd> {
-    let rest = argv.get(1).filter(|a| a.as_str() == "op").map(|_| &argv[2..])?;
+fn parse_run(argv: &[String]) -> Option<Cmd> {
+    let rest = argv.get(1).filter(|a| a.as_str() == "run").map(|_| &argv[2..])?;
     let (json, rest) = match rest.first().map(String::as_str) {
         Some("--json") => (true, &rest[1..]),
         _ => (false, rest),
@@ -362,7 +371,7 @@ fn parse_op(argv: &[String]) -> Option<Cmd> {
     if args.first().is_some_and(|a| a == "--") {
         args = &args[1..];
     }
-    Some(Cmd::Op { json, target, args: args.to_vec() })
+    Some(Cmd::Run { json, target, args: args.to_vec() })
 }
 
 /// An argument the command line cannot take. With `--json` it is an `invalid-argument` error document,
@@ -397,7 +406,7 @@ fn argument_error(e: clap::Error, argv: &[String]) -> ExitCode {
 
 fn main() -> ExitCode {
     let argv: Vec<String> = std::env::args().collect();
-    let cli = match parse_op(&argv) {
+    let cli = match parse_run(&argv) {
         Some(command) => Cli { command },
         None => match Cli::try_parse_from(&argv) {
             Ok(cli) => cli,
@@ -408,11 +417,11 @@ fn main() -> ExitCode {
         return ExitCode::from(serve::serve(std::env::var_os("HOME").map(PathBuf::from), std::env::var_os("PATH")));
     }
     let json = json_flag(&cli.command);
-    let mut stdout = std::io::stdout().lock();
     let home = std::env::var_os("HOME").map(PathBuf::from);
     let found = find_root();
     let path = std::env::var_os("PATH");
     let result = found.clone().and_then(|(root, anchor)| run(&cli.command, &Context::new(root, anchor, home).with_path(path)));
+    let mut stdout = std::io::stdout().lock();
     let code = match result {
         Ok(out) => {
             if json {

@@ -479,7 +479,7 @@ impl<'a> Parser<'a> {
             let item = match kw.value.as_str() {
                 "entity" => TopItem::Entity(self.entity_block(i, c)?),
                 "policy" => TopItem::Policy(self.policy_block(i, c)?),
-                "service" => TopItem::Service(self.service(i, c)?),
+                "service" => TopItem::Service(self.activity(i, c, "service")?),
                 "use" => TopItem::Use(self.use_top(i, c)?),
                 "model" => return self.err(kw.pos, "only one `model` block is allowed"),
                 other => {
@@ -586,7 +586,7 @@ impl<'a> Parser<'a> {
                         e.specs.push(s);
                     }
                     "method" => {
-                        let m = p.method(j, c)?;
+                        let m = p.activity(j, c, "method")?;
                         e.methods.push(m);
                     }
                     "entity" => {
@@ -811,56 +811,53 @@ impl<'a> Parser<'a> {
         Ok(w)
     }
 
-    fn method(&mut self, i: usize, mut c: Cur<'a>) -> R<Method> {
-        let name = self.name(&mut c, "method name")?;
+    fn activity(&mut self, i: usize, mut c: Cur<'a>, kind: &str) -> R<Activity> {
+        let label = match kind {
+            "op" => "op name",
+            "method" => "method name",
+            "service" => "Service name",
+            _ => "name",
+        };
+        let name = self.name(&mut c, label)?;
         let title = self.title(&mut c)?;
-        let l = i as u32 + 1;
-        let save = c.pos;
-        c.ws();
-        if c.rest().starts_with("skill") {
-            let kw = c.word();
-            if kw.value == "skill" {
-                let path = self.rest(&mut c, "Skill path")?;
-                return Ok(Method { name, title, body: MethodBody::Skill(path), lines: Lines { start: l, end: l } });
-            }
-        }
-        c.pos = save;
-        self.expect_open(&mut c).or_else(|_| self.err(c.here(), "expected `skill <path>` or ` {` after the method (title)"))?;
+        self.expect_open(&mut c)?;
         let open = name.pos;
-        let mut descs = Vec::new();
+        let mut a =
+            Activity { name, title, runs: vec![], skills: vec![], descriptions: vec![], lines: Lines { start: i as u32 + 1, end: 0 } };
         let end = self.block(open, |p, j| {
             let mut c = p.cur(j);
             let kw = c.word();
-            if kw.value != "description" {
-                return p.err(kw.pos, format!("unexpected `{}` in a method block: expected description", kw.value));
+            match kw.value.as_str() {
+                "description" => {
+                    let t = p.text(&mut c, "description", false)?;
+                    if t.line_count > 10 {
+                        p.warnings.push(Diagnostic::warning(
+                            codes::ACTIVITY_DESCRIPTION_LONG,
+                            p.file.clone(),
+                            kw.pos.line,
+                            Some(kw.pos.col),
+                            format!("{kind} description is {} lines: move it into a Skill package", t.line_count),
+                        ));
+                    }
+                    a.descriptions.push(t);
+                }
+                "run" => {
+                    let cmd = p.rest(&mut c, "command")?;
+                    a.runs.push(cmd);
+                }
+                "skill" => {
+                    let path = p.rest(&mut c, "Skill path")?;
+                    a.skills.push(path);
+                }
+                other => {
+                    let article = if kind == "op" { "an" } else { "a" };
+                    return p.err(kw.pos, format!("unexpected `{other}` in {article} {kind} block: expected description, run or skill"));
+                }
             }
-            let t = p.text(&mut c, "description", false)?;
-            if t.line_count > 10 {
-                p.warnings.push(Diagnostic::warning(
-                    codes::METHOD_DESCRIPTION_LONG,
-                    p.file.clone(),
-                    kw.pos.line,
-                    Some(kw.pos.col),
-                    format!("method description is {} lines: move it into a Skill package", t.line_count),
-                ));
-            }
-            descs.push(t);
             Ok(())
         })?;
-        Ok(Method { name, title, body: MethodBody::Block(descs), lines: Lines { start: l, end } })
-    }
-
-    fn service(&mut self, i: usize, mut c: Cur<'a>) -> R<Service> {
-        let name = self.name(&mut c, "Service name")?;
-        let title = self.title(&mut c)?;
-        c.ws();
-        let kw = c.word();
-        if kw.value != "skill" {
-            return self.err(kw.pos, "a service is `service <name> (<title>) skill <path>`");
-        }
-        let skill = self.rest(&mut c, "Skill path")?;
-        let l = i as u32 + 1;
-        Ok(Service { name, title, skill, lines: Lines { start: l, end: l } })
+        a.lines.end = end;
+        Ok(a)
     }
 
     fn use_top(&mut self, i: usize, mut c: Cur<'a>) -> R<UseTop> {
@@ -889,7 +886,7 @@ impl<'a> Parser<'a> {
                     b.specs.push(s);
                 }
                 "method" => {
-                    let m = p.method(j, c)?;
+                    let m = p.activity(j, c, "method")?;
                     b.methods.push(m);
                 }
                 other => {
@@ -969,7 +966,7 @@ impl<'a> Parser<'a> {
                     r.ids.push(t);
                 }
                 _ => {
-                    let op = p.op_item(j, c)?;
+                    let op = p.activity(j, c, "op")?;
                     r.ops.push(op);
                 }
             }
@@ -977,60 +974,6 @@ impl<'a> Parser<'a> {
         })?;
         r.lines.end = end;
         Ok(r)
-    }
-
-    fn op_item(&mut self, i: usize, mut c: Cur<'a>) -> R<OpItem> {
-        let name = self.name(&mut c, "op name")?;
-        let title = self.title(&mut c)?;
-        let l = i as u32 + 1;
-        let mut op = OpItem { name, title, run: None, descriptions: vec![], lines: Lines { start: l, end: l } };
-        let save = c.pos;
-        let spaced = c.ws() > 0;
-        let open;
-        if c.rest().starts_with("run") {
-            if !spaced {
-                return self.err(c.here(), "expected a space before `run`");
-            }
-            let kw = c.word();
-            if kw.value != "run" {
-                return self.err(kw.pos, "expected `run <command>` or ` {` after the op (title)");
-            }
-            let mut cmd = self.rest(&mut c, "command")?;
-            if let Some(stripped) = cmd.value.strip_suffix('{') {
-                if stripped.ends_with(is_ws) {
-                    cmd.value = stripped.trim_end_matches(is_ws).to_string();
-                    if cmd.value.is_empty() {
-                        return self.err(cmd.pos, "expected a command");
-                    }
-                    open = true;
-                } else {
-                    open = false;
-                }
-            } else {
-                open = false;
-            }
-            op.run = Some(cmd);
-        } else {
-            c.pos = save;
-            self.expect_open(&mut c).or_else(|_| self.err(c.here(), "expected `run <command>` or ` {` after the op (title)"))?;
-            open = true;
-        }
-        if !open {
-            return Ok(op);
-        }
-        let opened = op.name.pos;
-        let end = self.block(opened, |p, j| {
-            let mut c = p.cur(j);
-            let kw = c.word();
-            if kw.value != "description" {
-                return p.err(kw.pos, format!("unexpected `{}` in an op block: expected description", kw.value));
-            }
-            let t = p.text(&mut c, "description", false)?;
-            op.descriptions.push(t);
-            Ok(())
-        })?;
-        op.lines.end = end;
-        Ok(op)
     }
 }
 

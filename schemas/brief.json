@@ -202,11 +202,15 @@
             "null"
           ]
         },
-        "skill": {
-          "description": "`SKILL.md` description of a Service.",
-          "type": [
-            "string",
-            "null"
+        "service": {
+          "description": "How a Service is performed (skill, run or prose).",
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ServiceBrief"
+            },
+            {
+              "type": "null"
+            }
           ]
         },
         "policies": {
@@ -275,6 +279,69 @@
         "file",
         "start_line",
         "end_line"
+      ]
+    },
+    "ServiceBrief": {
+      "description": "How a Service on the brief map is performed (`spec/04` 1.2).",
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "form": {
+              "type": "string",
+              "const": "skill"
+            },
+            "skill_md": {
+              "type": "string"
+            },
+            "description": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          "required": [
+            "form",
+            "skill_md"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "form": {
+              "type": "string",
+              "const": "run"
+            },
+            "description": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          "required": [
+            "form"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "form": {
+              "type": "string",
+              "const": "prose"
+            },
+            "description": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          "required": [
+            "form"
+          ]
+        }
       ]
     },
     "Titled": {

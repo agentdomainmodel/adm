@@ -75,13 +75,27 @@ fn multiline_summary_is_an_error() {
 }
 
 #[test]
-fn op_run_with_block() {
-    let e = entity(
-        "  repository external {\n    id 메일 id\n    op get (메일 읽기) run python3 .adm/get.py {\n      description 메일 하나\n    }\n  }",
-    );
+fn activity_blocks_for_op_method_and_service() {
+    let f = ok(&format!(
+        "{HEAD}entity E (이) {{\n  repository external {{\n    id 메일 id\n    op get (메일 읽기) {{\n      run python3 .adm/get.py\n      description 메일 하나\n    }}\n    op search (검색) {{\n      skill .adm/skills/search\n    }}\n  }}\n  method sync (동기화) {{\n    run .adm/scripts/sync.sh\n    description 동기화한다\n  }}\n}}\nservice batch (일괄) {{\n  run .adm/scripts/batch.sh\n}}\n"
+    ));
+    let TopItem::Entity(e) = &f.items[0] else { panic!() };
     let op = &e.repositories[0].ops[0];
-    assert_eq!(op.run.as_ref().map(|w| w.value.as_str()), Some("python3 .adm/get.py"));
+    assert_eq!(op.runs[0].value, "python3 .adm/get.py");
     assert_eq!(op.descriptions.len(), 1);
+    assert_eq!(e.repositories[0].ops[1].skills[0].value, ".adm/skills/search");
+    assert_eq!(e.methods[0].runs[0].value, ".adm/scripts/sync.sh");
+    let TopItem::Service(s) = &f.items[1] else { panic!() };
+    assert_eq!(s.runs[0].value, ".adm/scripts/batch.sh");
+}
+
+#[test]
+fn header_skill_and_run_are_syntax_errors() {
+    assert!(err(&format!("{HEAD}service s (스) skill .adm/skills/s\n")).contains("syntax-error"));
+    assert!(err(&format!("{HEAD}entity E (이) {{\n  method m (메) skill .adm/skills/m\n}}\n")).contains("syntax-error"));
+    assert!(
+        err(&format!("{HEAD}entity E (이) {{\n  repository external {{\n    op get (읽기) run ls\n  }}\n}}\n")).contains("syntax-error")
+    );
 }
 
 #[test]

@@ -1,5 +1,5 @@
 # DocSet (문서 세트) · Aggregate root
-→ declared at .adm/model.adm:89-208
+→ declared at .adm/model.adm:90-213
 
 ## Declaration
 ```adm
@@ -87,8 +87,12 @@ entity DocSet (문서 세트) {
     criteria 장·편의 추가·통합·분리·폐기·순서 변경, 내용이 다뤄지는 편의 이동, 또는 판의 집필 전략(thesis, structure, voice, principles)을 바꾸는 개정.
   }
 
-  method revise (문서 세트 개정) skill .adm/skills/doc-set/revise
-  method publish (사본 반영) skill .adm/skills/doc-set/publish
+  method revise (문서 세트 개정) {
+    skill .adm/skills/doc-set/revise
+  }
+  method publish (사본 반영) {
+    skill .adm/skills/doc-set/publish
+  }
 
   entity Edition (판) {
     summary 세트 전체를 한 집필 전략 아래 통째로 엮은 한 판

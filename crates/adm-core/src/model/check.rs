@@ -24,7 +24,7 @@ pub(super) fn check(m: &Model, with_upstreams: bool) -> (Vec<Diagnostic>, Vec<Di
         match item {
             ast::TopItem::Entity(e) => c.entity(e, true),
             ast::TopItem::Policy(p) => c.policy(p),
-            ast::TopItem::Service(s) => c.skill(&s.skill),
+            ast::TopItem::Service(s) => c.activity(s, "service"),
             ast::TopItem::Use(u) => c.use_top(u),
         }
     }
@@ -176,13 +176,16 @@ impl<'a> Ck<'a> {
                 );
             }
         }
-        // Names inside the Entity block share one scope.
+        // Names inside the Entity block share one scope (including repository ops, `spec/01` 2).
         let mut seen: BTreeMap<String, &str> = BTreeMap::new();
         let mut names: Vec<(&ast::Word, &str)> = Vec::new();
         names.extend(e.fields.iter().map(|f| (&f.key, "field")));
         names.extend(e.policies.iter().map(|p| (&p.name, "policy")));
         names.extend(e.specs.iter().map(|s| (&s.name, "spec")));
         names.extend(e.methods.iter().map(|m| (&m.name, "method")));
+        if root && let Some(r) = e.repositories.first() {
+            names.extend(r.ops.iter().map(|o| (&o.name, "op")));
+        }
         names.extend(e.entities.iter().map(|c| (&c.name, "entity")));
         names.sort_by_key(|(w, _)| (w.pos.line, w.pos.col));
         for (w, kind) in names {
@@ -212,7 +215,7 @@ impl<'a> Ck<'a> {
             self.spec(s, ir);
         }
         for m in &e.methods {
-            self.method(m);
+            self.activity(m, "method");
         }
         for c in &e.entities {
             self.entity(c, false);
@@ -365,28 +368,8 @@ impl<'a> Ck<'a> {
         {
             self.err(codes::PATH_INVALID, p.pos, msg);
         }
-        let mut seen = BTreeSet::new();
         for op in &r.ops {
-            if !seen.insert(op.name.value.clone()) {
-                self.err(codes::NAME_DUPLICATE, op.name.pos, format!("op `{}` is declared twice", op.name.value));
-            }
-            let what = format!("op `{}`", op.name.value);
-            match &op.run {
-                Some(cmd) => {
-                    self.texts(&op.descriptions, op.name.pos, "description", &what, false);
-                    match crate::run::tokenize(&cmd.value) {
-                        Ok(tokens) => match crate::run::program_found(&tokens[0], &self.m.root, self.m.search_path.as_deref()) {
-                            Ok(true) => {}
-                            Ok(false) => self.err(codes::RUN_COMMAND_MISSING, cmd.pos, format!("command `{}` is not found", tokens[0])),
-                            Err(why) => {
-                                self.err(codes::RUN_COMMAND_MISSING, cmd.pos, format!("command `{}` cannot be looked up: {why}", tokens[0]))
-                            }
-                        },
-                        Err(msg) => self.err(codes::RUN_COMMAND_MISSING, cmd.pos, msg),
-                    }
-                }
-                None => self.texts(&op.descriptions, op.name.pos, "description", &what, true),
-            }
+            self.activity(op, "op");
         }
     }
 
@@ -452,10 +435,40 @@ impl<'a> Ck<'a> {
         }
     }
 
-    fn method(&mut self, m: &ast::Method) {
-        match &m.body {
-            ast::MethodBody::Skill(p) => self.skill(p),
-            ast::MethodBody::Block(d) => self.texts(d, m.name.pos, "description", &format!("method `{}`", m.name.value), true),
+    fn run_cmd(&mut self, cmd: &ast::Word) {
+        match crate::run::tokenize(&cmd.value) {
+            Ok(tokens) => match crate::run::program_found(&tokens[0], &self.m.root, self.m.search_path.as_deref()) {
+                Ok(true) => {}
+                Ok(false) => self.err(codes::RUN_COMMAND_MISSING, cmd.pos, format!("command `{}` is not found", tokens[0])),
+                Err(why) => self.err(codes::RUN_COMMAND_MISSING, cmd.pos, format!("command `{}` cannot be looked up: {why}", tokens[0])),
+            },
+            Err(msg) => self.err(codes::RUN_COMMAND_MISSING, cmd.pos, msg),
+        }
+    }
+
+    /// Common body checks for `op`, `method` and `service` (`spec/01` 5.5, 8.5).
+    fn activity(&mut self, a: &ast::Activity, kind: &str) {
+        let what = format!("{kind} `{}`", a.name.value);
+        self.count(&a.runs, |w| w.pos, a.name.pos, "run", &what, false);
+        self.count(&a.skills, |w| w.pos, a.name.pos, "skill", &what, false);
+        self.texts(&a.descriptions, a.name.pos, "description", &what, false);
+        if a.runs.is_empty() && a.skills.is_empty() && a.descriptions.is_empty() {
+            self.err(codes::SLOT_MISSING, a.name.pos, format!("{what} needs `description`, `run` or `skill`"));
+            return;
+        }
+        if !a.skills.is_empty() {
+            if let Some(r) = a.runs.first() {
+                self.err(codes::SLOT_CONFLICT, r.pos, format!("{what} has `skill`: remove `run`"));
+            }
+            if let Some(d) = a.descriptions.first() {
+                self.err(codes::SLOT_CONFLICT, d.pos, format!("{what} has `skill`: remove `description` (SKILL.md holds it)"));
+            }
+        }
+        if let Some(p) = a.skills.first() {
+            self.skill(p);
+        }
+        if let Some(cmd) = a.runs.first() {
+            self.run_cmd(cmd);
         }
     }
 
@@ -493,7 +506,7 @@ impl<'a> Ck<'a> {
                 self.policy(p);
             }
             for m in &b.methods {
-                self.method(m);
+                self.activity(m, "method");
             }
         }
         // What a use block holds is checked even when its upstream cannot be read (`D120`).
@@ -539,6 +552,7 @@ impl<'a> Ck<'a> {
                 .map(|p| p.name.as_str())
                 .chain(e.specs.iter().map(|s| s.name.as_str()))
                 .chain(e.methods.iter().map(|m| m.name.as_str()))
+                .chain(e.repository.iter().flat_map(|r| r.ops.iter().map(|o| o.name.as_str())))
                 .collect();
             let mut names: Vec<&ast::Word> = Vec::new();
             names.extend(b.policies.iter().map(|p| &p.name));

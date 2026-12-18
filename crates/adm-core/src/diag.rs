@@ -66,9 +66,10 @@ pub mod codes {
     // Layer 1: declarations (`spec/03` 4.1).
     pub const SYNTAX_ERROR: &str = "syntax-error";
     pub const TEXT_LEADING_QUOTE: &str = "text-leading-quote";
-    pub const METHOD_DESCRIPTION_LONG: &str = "method-description-long";
+    pub const ACTIVITY_DESCRIPTION_LONG: &str = "activity-description-long";
     pub const SLOT_MISSING: &str = "slot-missing";
     pub const SLOT_DUPLICATE: &str = "slot-duplicate";
+    pub const SLOT_CONFLICT: &str = "slot-conflict";
     pub const ROOT_ONLY_ITEM: &str = "root-only-item";
     pub const NAME_DUPLICATE: &str = "name-duplicate";
     pub const RESERVED_KEY: &str = "reserved-key";
@@ -116,9 +117,10 @@ pub mod codes {
     pub const ALL: &[&str] = &[
         SYNTAX_ERROR,
         TEXT_LEADING_QUOTE,
-        METHOD_DESCRIPTION_LONG,
+        ACTIVITY_DESCRIPTION_LONG,
         SLOT_MISSING,
         SLOT_DUPLICATE,
+        SLOT_CONFLICT,
         ROOT_ONLY_ITEM,
         NAME_DUPLICATE,
         RESERVED_KEY,

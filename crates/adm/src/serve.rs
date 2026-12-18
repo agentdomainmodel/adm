@@ -11,7 +11,7 @@ use std::path::PathBuf;
 /// Version of the request/response protocol.
 pub const PROTOCOL_VERSION: &str = "1.0";
 
-const METHODS: &[&str] = &["brief", "model", "read", "search", "check", "impact", "export", "import", "op", "ir"];
+const METHODS: &[&str] = &["brief", "model", "read", "search", "check", "impact", "export", "import", "run", "ir"];
 
 /// Read one `Content-Length` framed message. `None` at the end of input.
 fn read_message(r: &mut impl BufRead) -> Result<Option<String>, String> {
@@ -257,9 +257,9 @@ fn call(method: &str, p: &Value, home: Option<PathBuf>, path: Option<std::ffi::O
             };
             to_value(&command::transfer::import(&ctx, &entity, &input, &label, b(p, "dry_run")?)?)
         }
-        "op" => {
-            let target = s(p, "target")?.ok_or_else(|| bad("op takes `target`: <Entity>.<op>"))?;
-            to_value(&command::op::run(&ctx, &target, &strings(p, "args")?, true)?)
+        "run" => {
+            let target = s(p, "target")?.ok_or_else(|| bad("run takes `target`: <Entity>.<op|method> or <service>"))?;
+            to_value(&command::run::run(&ctx, &target, &strings(p, "args")?, true)?)
         }
         "ir" => match s(p, "instance_schema")? {
             Some(e) => command::ir::instance_schema(&ctx, &e),

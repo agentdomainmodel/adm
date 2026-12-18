@@ -2,6 +2,10 @@ model skills (스킬) {
   summary 읽지 못한 SKILL.md는 없는 것이 아니다.
 }
 
-service bad (나쁜 스킬) skill .adm/skills/bad
+service bad (나쁜 스킬) {
+  skill .adm/skills/bad
+}
 
-service latin (라틴 스킬) skill .adm/skills/latin
+service latin (라틴 스킬) {
+  skill .adm/skills/latin
+}

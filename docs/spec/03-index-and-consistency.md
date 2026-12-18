@@ -104,7 +104,7 @@
 
 | 계층 | 대상 | 주요 검사 항목 |
 |---|---|---|
-| **1. 모델 선언** | `.adm/model.adm`, `SKILL.md`, `upstream` 선언 | 문법·어휘 오류, 이름 유일성(내장 파일 매체 root Entity는 대소문자 무시 유일 포함), `ref` 대상 존재·root 여부·종류 간 비순환(자기 참조 허용, `ref A \| B` 전체 대상)·상류 대상의 최상위 `use` 선행 여부, 예약 필드 키(`id`), `use <Policy>` 대상 존재·미사용 최상위 Policy, `repository` `path` 모델 루트 이탈·`.adm/` 침범·Entity 간(대소문자 무시) 겹침/중첩·`jsonl` `.jsonl` 확장자, `markdown` `body`가 root 단일 `text` 필드(`many` 불가)인지, `skill` 경로(모델 루트 기준)의 루트 이탈 및 `<경로>/SKILL.md` 존재·머리말(`name`·`description`, `name`과 폴더 이름 일치), `run` 실행 명령(첫 토큰) 존재, `upstream` 경로·별칭·최상위 `use` 대상(Entity·Service 여부, Service 블록 금지, `use` 블록 안 상류 이름 충돌 금지), `spec.where` 경로·연산자·값 자료형 유효성(들인 상류 Entity에 붙인 `spec` 포함). *(경고: 글 첫 글자 `"`·`:`, 메서드 `description` 10줄 초과)* |
+| **1. 모델 선언** | `.adm/model.adm`, `SKILL.md`, `upstream` 선언 | 문법·어휘 오류, 개수·충돌(`slot-missing`·`slot-duplicate`·`slot-conflict`), 이름 유일성(내장 파일 매체 root Entity는 대소문자 무시 유일 포함, Entity 안 `op` 포함 단일 이름공간), `ref` 대상 존재·root 여부·종류 간 비순환(자기 참조 허용, `ref A \| B` 전체 대상)·상류 대상의 최상위 `use` 선행 여부, 예약 필드 키(`id`), `use <Policy>` 대상 존재·미사용 최상위 Policy, `repository` `path` 모델 루트 이탈·`.adm/` 침범·Entity 간(대소문자 무시) 겹침/중첩·`jsonl` `.jsonl` 확장자, `markdown` `body`가 root 단일 `text` 필드(`many` 불가)인지, `skill` 경로(모델 루트 기준)의 루트 이탈 및 `<경로>/SKILL.md` 존재·머리말(`name`·`description`, `name`과 폴더 이름 일치), `run` 실행 명령(첫 토큰) 존재(`op`·`method`·`service` 공통), `upstream` 경로·별칭·최상위 `use` 대상(Entity·Service 여부, Service 블록 금지, `use` 블록 안 상류 이름 충돌 금지), `spec.where` 경로·연산자·값 자료형 유효성(들인 상류 Entity에 붙인 `spec` 포함). *(경고: 글 첫 글자 `"`·`:`, 활동 `description` 10줄 초과)* |
 | **2. 닫힌 자리** | `adm_instances/`, 커스텀 `path` | `adm_instances/` 바로 아래 미선언 파일·폴더, `yaml`·`markdown` 폴더 안 미선언 파일·확장자(`.yml` 거부), `jsonl` 부속 폴더 안 잘못된 항목(`02` 1.3절). OS·git 메타 파일(`.DS_Store`, `._*`, `.gitkeep`)은 무시한다. *(경고: 본체 없는 고아 `<id>/` 부속 폴더)* |
 | **3. 인스턴스 형식·참조** | 내장 파일 3매체 (`yaml`·`markdown`·`jsonl`) | 파일/줄 파싱 오류(YAML, 마크다운 H1·미선언 `##`·고아 텍스트·중복 키, JSONL 비객체 줄·파싱 오류), `id` 소문자 kebab-case 위반, `jsonl` 같은 파일 안 중복 `id`, 선언에 없는 키, `required` 누락(빈 값 정규화), 자료형 불일치(`number`, ISO 8601 `date`), `choice` 보기 밖 키·하위 필드 불일치, `many` 비목록, `ref` 주소 형식·대상 Entity 종류(`ref A \| B` 포함)·대상 인스턴스 존재(`index.db` 및 상류 `index.db` 조인) |
 
@@ -123,4 +123,4 @@
 - **외부 생존·출력 검사 (`--check-external` 또는 `adm check <external Entity>/<id>`)**:
   - `op get`이 `run`이면 실행해 생존 여부를 확인하고, 반환된 JSON 최상위에 `"id"`가 있으면 요청한 `<id>`와 일치하는지 검사한다(없어도 허용). 필드가 선언되어 있으면 반환된 정본 JSON을 내장 파일 매체와 같은 규칙(선언에 없는 키 오류 포함, `required`·자료형·내부 `ref`)에 대 본다(`01` 5.1절, `02` 4.1절).
   - 한 번의 검사 안에서 같은 외부 주소를 여러 `ref`가 가리키면 `op get`은 주소당 한 번만 실행해 결과를 재사용한다(시간 제한·출력 크기 가드는 `01` 5.6절 `run` 규약을 따른다).
-  - `op get`이 글(`description`)뿐이면 기계 확인 불가로 건너뜀을 알린다(오류 아님).
+  - `op get`이 `run`이 아니면(글 `description` 또는 `skill`) 기계 확인 불가로 건너뜀을 알린다(오류 아님).

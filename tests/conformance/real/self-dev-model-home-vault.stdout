@@ -1,9 +1,9 @@
 # home.SecretVault (비밀 보관소) · Aggregate root from upstream home
-→ declared at ../home/.adm/model.adm:6-62
+→ declared at ../home/.adm/model.adm:6-66
 → not used in this model: add "use home.SecretVault" to use it
 
 ## Declaration (upstream home)
-../home/.adm/model.adm:6-62
+../home/.adm/model.adm:6-66
 ```adm
 entity SecretVault (비밀 보관소) {
   summary Home과 에이전트가 비밀을 보관·등록·전달하는 체계 하나
@@ -59,8 +59,12 @@ entity SecretVault (비밀 보관소) {
     rationale 1Password UI에서 사람이 이름을 정리해도 자동화가 깨지지 않으면서, 제공자별로 키가 한데 모이게 하기 위해서다.
   }
 
-  method sync (비밀 사본 동기화) skill .adm/skills/secret-vault/sync
-  method export (비밀 임시 추출) skill .adm/skills/secret-vault/export
+  method sync (비밀 사본 동기화) {
+    skill .adm/skills/secret-vault/sync
+  }
+  method export (비밀 임시 추출) {
+    skill .adm/skills/secret-vault/export
+  }
 }
 ```
 

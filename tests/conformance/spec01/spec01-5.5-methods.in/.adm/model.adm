@@ -9,11 +9,26 @@ entity Order (주문) {
   note (메모) text {
     description "따옴표로 시작한 글"
   }
-  method cancel (주문 취소) skill .adm/skills/order/cancel
-  method refund (환불) skill .adm/skills/order/refund
-  method audit (감사) skill .adm/skills/order/nofm
-  method lost (분실) skill .adm/skills/order/missing
-  method escape (탈출) skill ../outside
+  method cancel (주문 취소) {
+    skill .adm/skills/order/cancel
+  }
+  method refund (환불) {
+    skill .adm/skills/order/refund
+  }
+  method audit (감사) {
+    skill .adm/skills/order/nofm
+  }
+  method lost (분실) {
+    skill .adm/skills/order/missing
+  }
+  method escape (탈출) {
+    skill ../outside
+  }
+  method clash (충돌) {
+    skill .adm/skills/order/cancel
+    run echo hi
+    description 중복 설명
+  }
   method pack (포장) {
     description """
       1. 상자를 고른다.
@@ -34,4 +49,15 @@ entity Order (주문) {
   }
 }
 
-service plan-route (동선 짜기) skill .adm/skills/plan-route
+service plan-route (동선 짜기) {
+  skill .adm/skills/plan-route
+}
+
+service quick-sync (빠른 동기화) {
+  run sh -c 'echo ok'
+  description 모든 상태를 빠르게 맞춘다.
+}
+
+service short-note (짧은 서비스) {
+  description 글로만 적는 짧은 서비스다.
+}

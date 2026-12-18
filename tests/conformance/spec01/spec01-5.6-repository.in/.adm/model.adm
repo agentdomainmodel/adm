@@ -28,8 +28,12 @@ entity Log (기록) {
   identity 기록 하나
   repository jsonl {
     path data/log.jsonl
-    op recent (최근 기록) run python3-does-not-exist .adm/scripts/recent.py
-    op tail (끝) run .adm/scripts/missing.sh
+    op recent (최근 기록) {
+      run python3-does-not-exist .adm/scripts/recent.py
+    }
+    op tail (끝) {
+      run .adm/scripts/missing.sh
+    }
   }
 }
 
@@ -78,7 +82,9 @@ entity Mail (메일) {
   identity 하나
   repository external {
     id Gmail 메시지 id
-    op get (메일 읽기) run sh .adm/scripts/get.sh
+    op get (메일 읽기) {
+      run sh .adm/scripts/get.sh
+    }
     op search (메일 찾기) {
       description Gmail MCP 도구로 찾는다.
     }

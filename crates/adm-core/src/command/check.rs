@@ -214,7 +214,7 @@ fn external_problems(world: &World) -> Result<Vec<Diagnostic>, CmdError> {
             }
             Got::Missing => out.push(at(codes::REF_MISSING, format!("`{}` points at {address}: op get returned null", r.field_path))),
             Got::Failed(why) => out.push(at(codes::EXTERNAL_GET_FAILED, format!("`{}` → {address}: {why}", r.field_path))),
-            Got::Agent(_) => {
+            Got::Agent(_) | Got::Skill { .. } => {
                 if agent_noted.insert(r.to.qualified_entity()) {
                     out.push(Diagnostic::warning(
                         codes::EXTERNAL_GET_SKIPPED,
@@ -252,7 +252,7 @@ fn single(world: &World, target: &str) -> Result<(Vec<Diagnostic>, InstanceCheck
         match get(owner, decl, &address, &loc.addr.id, false) {
             Got::Found { data, problems, .. } => (data.unwrap_or_default(), problems, shown, label),
             Got::Missing => return Err(CmdError::result("not-found", format!("not found: {address} · op get returned null"))),
-            Got::Agent(_) => (
+            Got::Agent(_) | Got::Skill { .. } => (
                 Default::default(),
                 vec![Diagnostic::warning(
                     codes::EXTERNAL_GET_SKIPPED,

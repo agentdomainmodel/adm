@@ -98,6 +98,7 @@ pub enum ImpactKind {
     Policy,
     Spec,
     Method,
+    Op,
     Service,
     Upstream,
     UpstreamElement,
@@ -115,6 +116,7 @@ impl ImpactKind {
             ImpactKind::Policy => "policy",
             ImpactKind::Spec => "spec",
             ImpactKind::Method => "method",
+            ImpactKind::Op => "op",
             ImpactKind::Service => "service",
             ImpactKind::Upstream => "upstream",
             ImpactKind::UpstreamElement => "upstream element",
@@ -215,6 +217,9 @@ fn resolve<'m>(m: &'m Model, t: &str) -> Result<Target<'m>, CmdError> {
         if let Some(x) = root.methods.iter().find(|x| x.name == n) {
             return Ok(Target::EntityPart { root, kind: ImpactKind::Method, name: n.into(), title: x.title.clone() });
         }
+        if let Some(o) = root.repository.as_ref().and_then(|r| r.ops.iter().find(|o| o.name == n)) {
+            return Ok(Target::EntityPart { root, kind: ImpactKind::Op, name: n.into(), title: o.title.clone() });
+        }
     }
     // A path inside the Entity: a child Entity, a field, or an option.
     let rest = parts[1..].join(".");
@@ -298,8 +303,11 @@ fn text_candidates(m: &Model, unreadable: &mut Vec<super::Note>, key: &str, titl
     let mut skills: BTreeSet<String> = BTreeSet::new();
     for e in m.root_entities() {
         skills.extend(e.methods.iter().filter_map(|x| x.skill.as_ref().map(|s| s.path.clone())));
+        if let Some(r) = &e.repository {
+            skills.extend(r.ops.iter().filter_map(|x| x.skill.as_ref().map(|s| s.path.clone())));
+        }
     }
-    skills.extend(m.services().map(|s| s.skill.path.clone()));
+    skills.extend(m.services().filter_map(|s| s.skill.as_ref().map(|sk| sk.path.clone())));
     for u in m.uses() {
         skills.extend(u.methods.iter().filter_map(|x| x.skill.as_ref().map(|s| s.path.clone())));
     }

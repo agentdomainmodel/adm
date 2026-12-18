@@ -152,16 +152,23 @@ pub struct Repository {
     pub span: Span,
 }
 
+/// Common IR shape for `op`, `method` and `service` (`spec/01` 5.5).
 #[derive(Debug, Clone, Serialize, JsonSchema)]
-pub struct Op {
+pub struct Activity {
     pub name: String,
     pub title: String,
     #[serde(skip_serializing_if = "Option::is_none")]
+    pub description: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
     pub run: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
-    pub description: Option<String>,
+    pub skill: Option<Skill>,
     pub span: Span,
 }
+
+pub type Op = Activity;
+pub type Method = Activity;
+pub type Service = Activity;
 
 #[derive(Debug, Clone, Serialize, JsonSchema)]
 pub struct Field {
@@ -224,31 +231,12 @@ pub struct Invariant {
 }
 
 #[derive(Debug, Clone, Serialize, JsonSchema)]
-pub struct Method {
-    pub name: String,
-    pub title: String,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub description: Option<String>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub skill: Option<Skill>,
-    pub span: Span,
-}
-
-#[derive(Debug, Clone, Serialize, JsonSchema)]
 pub struct Skill {
     /// Path as written (model-root relative).
     pub path: String,
     /// `SKILL.md` frontmatter description, if it could be read.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub description: Option<String>,
-}
-
-#[derive(Debug, Clone, Serialize, JsonSchema)]
-pub struct Service {
-    pub name: String,
-    pub title: String,
-    pub skill: Skill,
-    pub span: Span,
 }
 
 #[derive(Debug, Clone, Serialize, JsonSchema)]

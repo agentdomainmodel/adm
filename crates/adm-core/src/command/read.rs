@@ -338,7 +338,14 @@ fn external(ctx: &Context, loc: &super::Located, address: &str, args: &ReadArgs)
     let (json, data, problems) = match get(loc.owner, decl, address, &loc.addr.id, false) {
         Got::Found { json, data, problems } => (json, data, problems),
         Got::Missing => return Err(CmdError::result("not-found", format!("not found: {address} · op get returned null"))),
-        Got::Agent(d) => return Err(CmdError::result("agent-op", format!("get is performed by the agent: {d}"))),
+        Got::Agent(d) => return Err(CmdError::result("agent-activity", format!("get is performed by the agent: {d}"))),
+        Got::Skill { skill_md, description } => {
+            let msg = match description {
+                Some(d) => format!("get is a Skill: {skill_md} · {d}"),
+                None => format!("get is a Skill: {skill_md}"),
+            };
+            return Err(CmdError::result("agent-activity", msg));
+        }
         Got::Failed(why) => return Err(CmdError::failed("run-failed", why)),
     };
     let mut report = ReadReport {

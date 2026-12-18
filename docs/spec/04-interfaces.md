@@ -36,9 +36,9 @@ adm의 출력에는 성격이 다른 두 가지가 실린다.
 
 | 규약 | 내용 |
 |---|---|
-| 명령 | `adm brief` · `adm model` · `adm read` · `adm search` · `adm check` · `adm impact` · `adm export` · `adm import` · `adm op` · `adm ir`, 그리고 호스트용 `adm serve`(`05` 1절). 모델 루트를 만드는 `adm init`은 두지 않는다(`.adm/model.adm`을 쓰면 모델 루트가 선다. 색인과 `.adm/.gitignore`는 첫 실행 때 adm이 만든다) |
+| 명령 | `adm brief` · `adm model` · `adm read` · `adm search` · `adm check` · `adm impact` · `adm export` · `adm import` · `adm run` · `adm ir`, 그리고 호스트용 `adm serve`(`05` 1절). 모델 루트를 만드는 `adm init`은 두지 않는다(`.adm/model.adm`을 쓰면 모델 루트가 선다. 색인과 `.adm/.gitignore`는 첫 실행 때 adm이 만든다) |
 | 자기 모델 | CLI는 `ADM_ROOT`, 없으면 `cwd`에서 찾는다. 찾기로 정했으면 텍스트 출력 첫 줄에 `→ model root <루트> (found from cwd)`(1.5절) |
-| 종료 코드 | `0` 성공(경고만 있어도 성공, `adm brief`의 1계층 검사 오류 표시 포함) · `1` 결과가 실패다(검사 오류—`adm check`의 선언 문법 오류 포함—, 없는 주소, `run` 실패, 실행할 수 없는 글 `op`) · `2` 부를 수 없다(모델 루트 없음, 인자 오류, 입출력 오류 `io-error`(읽을 때든 쓸 때든), 등록되지 않은 상류 별칭·열지 못한 상류, `adm check` 외 명령에서 선언 문법 오류로 모델을 읽지 못함, 색인·인스턴스 명령 `search`·`read`·`export`·`import` 실행 시 로컬 1계층 선언 오류 존재) |
+| 종료 코드 | `0` 성공(경고만 있어도 성공, `adm brief`의 1계층 검사 오류 표시 포함) · `1` 결과가 실패다(검사 오류—`adm check`의 선언 문법 오류 포함—, 없는 주소, `run` 실패, 실행할 수 없는 글·스킬 활동) · `2` 부를 수 없다(모델 루트 없음, 인자 오류, 입출력 오류 `io-error`(읽을 때든 쓸 때든), 등록되지 않은 상류 별칭·열지 못한 상류, `adm check` 외 명령에서 선언 문법 오류로 모델을 읽지 못함, 색인·인스턴스 명령 `search`·`read`·`export`·`import` 실행 시 로컬 1계층 선언 오류 존재) |
 | 출력 자리 | 결과는 표준 출력, 진행·경고 메시지는 표준 오류. 텍스트 출력은 0.1·0.2절을 따른다. 진단 목록이 아닌 명령 오류(모델 루트 없음 등)는 표준 오류에 `error <code> <message>` 한 줄로 낸다 |
 | `--json` | `adm export` 밖의 모든 명령이 받는다(`adm export`는 정본 JSONL 자체를 내므로 `--json`을 받지 않고, 주면 인자 오류다). 표준 출력에 JSON 문서 하나를 내며 키는 영어 snake_case이고 늘 `root`를 싣는다. 진단 목록을 돌려주는 명령(`adm check`·`adm import --dry-run`)은 종료 코드 `1`이어도 정상 결과 구조(진단 배열)를 내고, 그 밖의 호출·실행 실패는 `{"error": {"code": …, "message": …}}`를 낸다(모델 루트를 찾았으면 `root`·`anchor`도 싣는다. 코드는 `no-model-root`·`syntax-error`·`declaration-errors`·`io-error`·`invalid-argument` 등)(4절). 인자를 해석하는 단계의 오류(빠진 인자, 모르는 플래그, 틀린 값)도 `--json`이면 같은 모양의 `invalid-argument`다(텍스트 출력에서는 인자 해석기의 메시지와 사용법을 그대로 낸다) |
 | 크기 가드 | 한 번에 많이 내는 명령(`read`·`search`·`check`)은 건수·크기 가드를 걸고, 잘랐으면 `→ truncated …: <다음에 볼 방법>`으로 밝힌다. 가드는 `--all`로 푼다 |
@@ -79,8 +79,8 @@ adm의 출력에는 성격이 다른 두 가지가 실린다.
 | root Entity (내장 파일 매체) | `` `entity <키> (<title>)` <summary> `` | `→ <매체> · <해석된 위치> · <건수> instances`. 위치는 `yaml`·`markdown`이면 인스턴스 폴더, `jsonl`이면 파일 |
 | root Entity (`external`) | 같음 | `→ external`. 위치와 건수는 adm이 알 수 없어 싣지 않는다 |
 | 들인 상류 Entity | `` `use <별칭>.<Entity>` `` (상류의 `title`) 상류의 `summary` | 내장 파일 매체: `→ <매체> · <상류 선언 위치>/<해석된 위치> · <건수> instances · from upstream <별칭>` / `external`: `→ external · from upstream <별칭>` (상류 파일 경로는 텍스트 출력에서 상류 선언 위치 기준, `--json`에서는 해석된 절대 경로로 낸다) |
-| 들인 상류 Service | `` `use <별칭>.<Service>` `` (상류의 `title`) | `→ SKILL.md: <description> · from upstream <별칭>` |
-| Service | `` `service <키> (<title>) skill <경로>` `` | `→ SKILL.md: <description>` |
+| 들인 상류 Service | `` `use <별칭>.<Service>` `` (상류의 `title`) | 아래 Service 아랫줄에 `· from upstream <별칭>`을 덧붙인다 |
+| Service | `` `service <키> (<title>)` `` | 형태에 따라 `→ skill <경로>/SKILL.md · <설명 1줄>`, `→ run · adm run <대상> · <설명 1줄>`, 또는 `→ <설명 1줄>`. 설명이 여러 줄이면 첫 줄 뒤에 `… · adm model <대상>`으로 접어 브리프 시야를 지킨다 |
 
 Entity 줄(root Entity와 들인 상류 Entity)에는 걸린 원칙이나 메서드가 있을 때만 아랫줄 밑에 `→ policies: <title> · <title> …`와 `→ methods: <title> · …`를 더 단다(1.1절). 원칙은 `use`한 공유 원칙을 적은 순서대로, 그다음 Entity 안 원칙을 적은 순서대로 싣는다. 들인 상류 Entity는 상류 선언의 것 다음에 이 모델이 `use` 블록에 덧붙인 것을 싣는다. `--json`에서는 같은 것을 지도 항목의 `policies`·`methods`(`name`과 `title`)로 낸다.
 
@@ -100,8 +100,8 @@ Entity 줄(root Entity와 들인 상류 Entity)에는 걸린 원칙이나 메서
   → jsonl · adm_instances/MailLog.jsonl · 3402 instances
 - `use home.Email` (메일) 사용자의 Gmail 메일 한 통
   → external · from upstream home
-- `service plan-route (동선 짜기) skill .adm/skills/plan-route`
-  → SKILL.md: 여행의 일차별 동선을 짠다. …
+- `service plan-route (동선 짜기)`
+  → skill .adm/skills/plan-route/SKILL.md · 여행의 일차별 동선을 짠다. …
 
 ## Model Policies
 .adm/model.adm:3-7
@@ -187,8 +187,8 @@ policy NoPlainSecret (비밀값 평문 금지) { … }
 | `## Declaration` | 원문 | Entity 블록 그대로. 들인 상류 Entity는 `## Declaration (upstream <별칭>)`과 `## Declaration (added here)` 두 절로 상류의 블록과 이 모델의 `use` 블록을 각각 위치와 함께 |
 | `## Applied Policies` | 원문 | Entity 안 `use`로 건 공유 원칙(상류 것 포함)의 블록을 `use <이름> → <위치>`와 함께 |
 | `## References (other Aggregates)` | 계산 | `outgoing`: `ref` 칸마다 대상 Entity와 그 `summary`. `incoming`: 이 모델 안에서 이 대상을 `ref`하는 칸. 상류 선언 안의 이름은 상류 기준이므로 별칭을 붙여(`home.Contact`) 푼다. 상류가 또 다른 상류를 가리키는 `ref`는 비전이이므로 풀지 않고 `<이름> (upstream of <별칭>, not resolved)`로 보인다 |
-| `## Methods` | 계산 | Skill로 잇는 메서드마다 `SKILL.md` 위치와 `description`(겉면). 글로 쓴 메서드는 선언 블록에 이미 보인다 |
-| `## Repository` | 계산 | 내장 파일 매체: 매체, 해석된 위치(`path` 생략이면 `path omitted →`로 밝힘), 건수. `external`: 쓰기는 adm을 거치지 않고 그 저장소의 수단으로 함을 밝힘. **매체와 상관없이** 선언된 `op`마다 부르는 법(`adm op …`, `op get`은 `adm read <주소>`)과 `run` 실행 위치만 싣는다(`op`의 `description`은 `## Declaration` 원문에 이미 있으므로 되풀이하지 않는다) |
+| `## Methods` | 계산 | `skill` 메서드는 `SKILL.md` 위치와 `description`(겉면), `run` 메서드는 부르는 법(`adm run …`)과 실행 위치. 글로만 쓴 메서드는 선언 블록에 이미 보인다 |
+| `## Repository` | 계산 | 내장 파일 매체: 매체, 해석된 위치(`path` 생략이면 `path omitted →`로 밝힘), 건수. `external`: 쓰기는 adm을 거치지 않고 그 저장소의 수단으로 함을 밝힘. **매체와 상관없이** 선언된 `op`마다 부르는 법(`adm run …`, `op get`은 `adm read <주소>`, `skill`은 `SKILL.md` 위치·설명)과 `run` 실행 위치를 싣는다(`op`의 `description`은 `## Declaration` 원문에 이미 있으므로 되풀이하지 않는다) |
 | `## Instance Template` | 계산 | 내장 파일 매체만. 선언과 같은 말(`required`·`<text>`)을 쓴다 |
 
 - **경계 안 Entity**: 중첩 블록이 원문 그대로 보이고, 인스턴스 모양이 그 중첩을 그대로 보인다. "블록이 중첩되면 인스턴스도 이렇게 중첩된다"를 보는 것이 Aggregate 감각이다. 선언은 깊이와 상관없이 전부 보인다(선언은 개념이 늘 때만 커지고, 경계 안 전체가 함께 맞춰야 하는 단위다).
@@ -219,7 +219,9 @@ entity LodgingBooking (숙소 예약) {
   invariant 상태가 확정인 예약에는 확정 출처가 있다.
   use BudgetFirst
   policy FreeCancelOnly (무료 취소 원칙) { … }
-  method cancel (예약 취소) skill .adm/skills/lodging-booking/cancel
+  method cancel (예약 취소) {
+    skill .adm/skills/lodging-booking/cancel
+  }
 }
 ```
 
@@ -256,7 +258,7 @@ confirmation: home.Email/<id>
 ```
 ````
 
-**출력의 모양**: `## Applied Policies`는 원칙마다 `use <이름> → <파일>:<첫 줄>`과 원문 블록, `## References`는 `outgoing` `- <칸 경로> → <대상> (<title>): <summary>`·`incoming` `- <Entity>.<칸 경로> (<Entity title>)`이고 없으면 `→ none`, `## Methods`는 Skill 메서드가 있을 때만 싣는다. `## Repository`의 `op` 줄은 `- <op> → <부르는 법> · runs in the model root`(상류는 `upstream root <위치>`), 글 `op`는 `performed by the agent`, 글 `get`은 `adm read <주소> (shows how the agent gets it)`다. 들인 상류 Entity의 두 선언 절에는 각 블록 위에 `<파일>:<줄>`을 단다. Policy는 `# <이름> (<title>) · Policy`, Service는 `# <이름> (<title>) · Service`를 머리로 블록 뒤에 `→ applied to: …`·`→ SKILL.md: <위치>`를 단다. 없는 이름은 `→ no element <이름> · adm brief`와 종료 코드 `1`이다.
+**출력의 모양**: `## Applied Policies`는 원칙마다 `use <이름> → <파일>:<첫 줄>`과 원문 블록, `## References`는 `outgoing` `- <칸 경로> → <대상> (<title>): <summary>`·`incoming` `- <Entity>.<칸 경로> (<Entity title>)`이고 없으면 `→ none`, `## Methods`는 `skill`·`run` 메서드가 있을 때만 싣는다(`skill`은 `- <이름> → <경로>/SKILL.md` + 설명, `run`은 `- <이름> → adm run <Entity>.<이름> [args…] · runs in <위치>`). `## Repository`의 `op` 줄은 `run`이면 `- <op> → <부르는 법> · runs in the model root`(상류는 `upstream root <위치>`), `skill`이면 `- <op> → <경로>/SKILL.md` + 설명(또는 `op get`은 `adm read <주소> (skill: <경로>/SKILL.md)` + 설명), 글 `op`는 `performed by the agent`, 글 `get`은 `adm read <주소> (shows how the agent gets it)`다. 들인 상류 Entity의 두 선언 절에는 각 블록 위에 `<파일>:<줄>`을 단다. Policy는 `# <이름> (<title>) · Policy`, Service는 `# <이름> (<title>) · Service`를 머리로 선언 블록 뒤에 Policy는 `→ applied to: …`, Service는 형태에 따라 `→ SKILL.md: <위치>`(+ 설명) 또는 `→ adm run <대상> [args…] · runs in <위치>`를 단다. 없는 이름은 `→ no element <이름> · adm brief`와 종료 코드 `1`이다.
 
 **인스턴스 모양 양식**: 빈 인스턴스를 만드는 명령이 없으므로(`02` 0절) 에이전트는 이 양식을 보고 파일을 직접 쓴다. 안내 없이 쓰면 경계 안 Entity를 식별자 없는 목록으로, `choice`를 판별 키로 적는 실수가 난다. 그래서 양식은 이 대상의 파일이 정확히 어떻게 생기는지를 보인다.
 - 선언된 모든 칸을 선언 순서대로 싣는다(`required`가 아닌 칸도). 빠진 칸은 없는 칸으로 읽힌다.
@@ -289,7 +291,7 @@ decided_on: <date>
 | `adm model <Entity>` | 위 구성 |
 | `adm model <경계 안 Entity>` | `→ Day is inside Aggregate Trip: adm model Trip`(같은 이름의 경계 안 Entity가 여러 root에 있으면 모두 나열). root가 유일한 입구다(`01` 5.1절) |
 | `adm model <Policy>` | 모델 수준 Policy(`model` 블록 안 또는 최상위 공유)면 Policy 블록(원문)과 `→ model-wide Policy (declared in model block)` 또는 `→ applied to: <use한 Entity들>`. Entity 안 `policy`만 있으면 경계 안 Entity와 같이 `→ FreeCancelOnly is inside Aggregate LodgingBooking: adm model LodgingBooking`(여러 root에 있으면 모두 나열)으로 root를 안내한다 |
-| `adm model <Service>` | `service` 줄(원문)과 `SKILL.md` 위치·`description`. 본문은 활동 층이라 수행할 때 `SKILL.md`를 직접 연다 |
+| `adm model <Service>` | `service` 블록(원문)과 형태별 계산 줄(`skill`이면 `SKILL.md` 위치·`description`, `run`이면 `adm run` 호출·실행 위치). Skill 본문은 활동 층이라 수행할 때 `SKILL.md`를 직접 연다 |
 | `adm model <별칭>.` | 상류의 잠재 지도(아래) |
 | `adm model <별칭>.<요소>` | 들였으면 위 구성(`01` 6절 대칭 투영). 들이지 않았으면 같은 모양에 `→ not used in this model: add "use <별칭>.<요소>" to use it`를 더한다. 들이기 전에 보고 판단할 수 있어야 하고, 이 한 줄이 `use` 관문을 가르친다 |
 | `adm model` (인자 없음) | `→ for the model map, run adm brief`. 지도는 브리프가 맡는다(같은 것을 두 명령이 내지 않는다) |
@@ -306,7 +308,7 @@ decided_on: <date>
   → external · used here as home.Email
 - `entity Contact (연락처)` 사용자가 연락하는 사람 하나
   → yaml · 140 instances · not used here
-- `service backup (백업) skill .adm/skills/backup`
+- `service backup (백업)`
   → not used here
 - `policy AskBeforeDelete (지우기 전 확인)` 지우기 전에 사용자에게 묻는다.
   → shared Policy · apply with "use home.AskBeforeDelete" inside an Entity
@@ -325,7 +327,7 @@ adm read <주소> [<경계 안 위치>] [--depth <N|all>] [--offset N] [--limit 
 - **본문 (원문 모양)**: 그 매체가 적는 모양으로 보인다(0.1절). `yaml`은 YAML, `markdown`은 frontmatter와 본문 섹션, `jsonl`·`external`은 펼친 JSON(`jsonc`)이다. 펼치지 않은 경계 안 인스턴스는 `day-2: …` 한 줄에 그 안의 칸·하위 Entity 수와 여는 명령을 주석으로 단다(YAML·markdown은 `# → 2 fields, Stop ×3 · adm read Trip/osaka-2026 Day/day-2`, `jsonl`·`external`은 `// → …`). 줄 번호는 붙이지 않는다(파일 줄 번호와 어긋나 오편집을 부른다). 접은 자리가 있으므로 본문을 그대로 파일에 옮겨 적지 않고, 고칠 자리는 머리의 원본 위치로 가서 파일을 직접 고친다.
 - **가드**: 한 층에 보일 경계 안 인스턴스는 종류마다 기본 50개, 출력은 기본 32 KiB까지다. 넘으면 `→ truncated: showing Day 1-50 of 180 · next: --offset 50`처럼 밝힌다. `--offset`·`--limit`은 가장 바깥에서 펼친 층의 경계 안 인스턴스를 넘기며, 형제 경계 안 Entity가 여럿일 때 특정 종류만 넘기려면 `<경계 안 위치>`에 종류 이름 단독(`adm read Trip/osaka-2026 Day --offset 50`)을 줄 수 있다. `--all`은 가드를 푼다. 숫자는 구현에서 조정할 수 있는 기본값이다.
 - **가드·머리 문구**: 경계 안 위치를 주면 첫 줄은 `# <주소> › <위치> · <root Entity> (<title>)`, 종류 이름 단독 위치는 그 종류의 인스턴스만 보인다. 깊은 층의 가드는 `→ truncated: showing Stop 1-50 of 70 in Day/day-1 · next: adm read <주소> Day/day-1/Stop --offset 50`, 32 KiB를 넘으면 줄 경계에서 자르고 연 펜스와 같은 길이로 닫은 뒤 `→ truncated: output over 32 KiB · next: --depth 0, --limit or --all`. 본문 펜스는 본문 안 가장 긴 백틱 줄보다 길게 연다. 보일 범위가 비면(끝을 넘은 `--offset`, `--limit 0`) `→ truncated: showing no Day of 60`이고 `next`를 붙이지 않는다.
-- **`external`**: `op get`을 실행하고(`01` 5.6절, 3.3절) 돌려받은 정본 JSON을 같은 규칙으로 보인다. `get`이 글이면 꺼내는 대신 `→ get is performed by the agent: <description>`을 내고 종료 코드 `1`이다.
+- **`external`**: `op get`을 실행하고(`01` 5.6절, 3.3절) 돌려받은 정본 JSON을 같은 규칙으로 보인다. `get`이 글이면 `→ get is performed by the agent: <description>`, `skill`이면 `→ get is a Skill: <경로>/SKILL.md`(+ 설명)를 내고 종료 코드 `1`이다.
 - **없는 주소**: `→ not found: Trip/osaka-2027 · adm search Trip`과 종료 코드 `1`.
 - **형식 오류가 있는 인스턴스**: 읽은 만큼 보이고 머리 아래에 `→ <N> problems in this instance · adm check <주소>`를 붙인다. 선언에 없는 키나 틀린 형의 값처럼 정본에 담지 못한 값은 본문에 없으므로 이 줄이 빠짐을 알린다(`external`의 `→ op get output does not fit the declaration`과 같은 결). 파일을 아예 파싱하지 못하면 본문 없이 `→ parse error <위치> <내용> · fix the file first`와 종료 코드 `1`이다. `--json`은 문제 개수(`problems`)를 싣고, 파싱 실패는 `code`가 `parse-error`인 오류 문서다.
 - `adm read`는 인스턴스만 보인다. 그 인스턴스의 불변식과 경계 밖 참조는 `adm check <주소>`가 보인다(2.5절).
@@ -408,7 +410,7 @@ adm check [<주소>] [--check-external] [--all] [--json]
   - 외부 저장소(`--check-external`·외부 단건): `external-get-failed`, 경고 `external-get-skipped`.
   - `adm import`: `id-exists`, `medium-unfit`(그 밖은 3계층 코드를 입력 위치로 쓴다).
   - 2계층: `undeclared-entry`, 경고 `orphan-attachment`. 3계층: `parse-error`·`duplicate-key`·`markdown-structure`, 이름 `id-invalid`·`id-duplicate`, 값 `undeclared-key`·`required-missing`·`type-mismatch`·`choice-unknown`, 참조 `ref-invalid`·`ref-missing`·`upstream-unavailable`, 경고 `ref-unchecked`(상류의 상류).
-  - 1계층: `syntax-error`, 개수 `slot-missing`·`slot-duplicate`, `root-only-item`, `name-duplicate`, `reserved-key`, 참조 `ref-target-unknown`·`ref-target-not-root`·`ref-target-not-used`·`ref-cycle`, 원칙 `policy-unknown`·`policy-unused`, 저장소 `path-invalid`·`path-overlap`·`body-invalid`·`run-command-missing`, `skill-invalid`, 상류 `upstream-invalid`·`use-target-unknown`·`use-block-invalid`, `where-invalid`. 경고 `text-leading-quote`·`method-description-long`.
+  - 1계층: `syntax-error`, 개수·충돌 `slot-missing`·`slot-duplicate`·`slot-conflict`, `root-only-item`, `name-duplicate`, `reserved-key`, 참조 `ref-target-unknown`·`ref-target-not-root`·`ref-target-not-used`·`ref-cycle`, 원칙 `policy-unknown`·`policy-unused`, 저장소 `path-invalid`·`path-overlap`·`body-invalid`·`run-command-missing`, `skill-invalid`, 상류 `upstream-invalid`·`use-target-unknown`·`use-block-invalid`, `where-invalid`. 경고 `text-leading-quote`·`activity-description-long`.
 - **단건 검사 `adm check <주소>`**: 그 인스턴스의 형식·`ref` 문제와 함께 두 가지를 보인다. 에이전트가 뜻으로 확인할 `## Invariants`(root 블록의 `invariant` 줄 원문)와 `## References`(그 인스턴스의 `outgoing`·`incoming` 주소와 원본 위치)다. 인스턴스를 고친 뒤 정합성을 살피고 맞추는 데 필요한 자료가 한 화면에 모인다. 이 Entity를 `ref`로 선언한 `external` Entity가 있으면 `→ incoming refs from external Entity <X> are not indexed`를 함께 알린다. 상류 주소(`<별칭>.<Entity>/<id>`)를 넘기면 상류 선언 기준으로 검사하고 상류 `invariant`와 이 모델 안 `incoming`을 보인다(상류가 또 다른 상류를 가리키는 `ref`는 비전이이므로 존재 검사를 건너뛰고 미확인임을 알린다).
 - **단건 출력의 모양**: 머리 `# <주소> · <Entity> (<title>)`와 `→ <원본 위치>`, 문제 줄과 끝줄, `## Invariants`(invariant마다 `<파일>:<줄>`과 원문 블록, 없으면 `→ no invariants declared`), `## References`(`outgoing` `- <칸> → <주소> · <대상 위치>`, `incoming` `- <주소> › <칸> · <파일>:<줄>`, 경계 안이면 `<위치> › <칸>`, 없으면 `→ none`). 없는 주소는 `→ not found: <주소> · adm search <Entity>`와 종료 코드 `1`.
 - **`--check-external`**: `external`을 가리키는 `ref`마다 `op get`을 실행해 살아 있는지와 출력 모양을 본다(`03` 4.3절).
@@ -416,7 +418,7 @@ adm check [<주소>] [--check-external] [--all] [--json]
 
 ---
 
-## 3. 개정·적재·저장소 실행
+## 3. 개정·적재·활동 실행
 
 ### 3.1 `adm impact`: 고치기 전에 영향 범위 보기
 
@@ -426,7 +428,7 @@ adm check [<주소>] [--check-external] [--all] [--json]
 adm impact <대상> [--all] [--json]
 ```
 
-- **대상**: Entity(`LodgingBooking`), 경계 안 Entity(`Trip.Day`), 칸 경로(`LodgingBooking.amount`, `Trip.Day.date`), 보기(`LodgingBooking.status.cancelled`), Entity 안 Policy(`LodgingBooking.FreeCancelOnly`), Specification(`LodgingBooking.FreeCancel`), 메서드(`LodgingBooking.cancel`), 모델 수준 Policy, Service, 상류 별칭(`home.`, `adm model`과 같은 마침표 표기), 들인 상류 요소(`home.Email`, `home.NoPlainSecret`), 인스턴스 주소(`LodgingBooking/namba-hotel`, 상류 인스턴스는 `home.Email/abc123`).
+- **대상**: Entity(`LodgingBooking`), 경계 안 Entity(`Trip.Day`), 칸 경로(`LodgingBooking.amount`, `Trip.Day.date`), 보기(`LodgingBooking.status.cancelled`), Entity 안 Policy(`LodgingBooking.FreeCancelOnly`), Specification(`LodgingBooking.FreeCancel`), 메서드(`LodgingBooking.cancel`), 저장소 `op`(`Email.list`), 모델 수준 Policy, Service, 상류 별칭(`home.`, `adm model`과 같은 마침표 표기), 들인 상류 요소(`home.Email`, `home.NoPlainSecret`), 인스턴스 주소(`LodgingBooking/namba-hotel`, 상류 인스턴스는 `home.Email/abc123`).
 - **보이는 것**:
   - **선언의 구조적 언급**: `ref` 자료형, `use` 줄, `body` 목록, `spec`의 `where` 경로 등을 `파일:줄`과 함께.
   - **인스턴스**: 로컬 선언 오류가 있으면 싣지 않고 `→ instance data skipped: declaration errors`를 밝힌다(`03` 0절). 그 밖에는 그 칸·보기 값을 가진 인스턴스 수와 주소, 그 Entity를 가리키는 `ref`의 수와 주소(가드 적용). 별칭이면 그 별칭을 적은 `ref` 값 전부. 인스턴스 주소면 이 모델의 인스턴스에 적힌, 그 주소를 가리키는 `ref`만 보인다(자기 색인). 상류의 색인과 `op get`은 열지 않고 대상 인스턴스가 있는지도 보지 않으므로, 이미 지운 인스턴스를 가리키는 `ref`도 찾는다. 그 주소를 가리킬 수 있는 이 모델의 `external` Entity는 `→ incoming refs from external Entity <E> are not indexed`로 밝힌다.
@@ -453,23 +455,26 @@ adm import <Entity> [<파일>|-] [--dry-run] [--json]
 - **출력**: 문제는 `<입력>:<줄> <code> <message>`, 끝줄은 `→ <N> errors: nothing imported`·`→ <N> instances checked: ready to import (dry run)`·`→ imported <N> instances into <자리>`. 입력을 생략하면 표준 입력을 읽는다. 이미 있는 `id`는 `id-exists`, 매체에 그대로 담을 수 없는 값은 `medium-unfit`이다. `adm export`는 이름순으로 내고, 그 Entity 파일에 형식 오류가 있으면 `export-blocked`(종료 코드 `1`)로 멈춘다.
 - **전환 중의 옛 파일**: `yaml` → `jsonl`처럼 옮기면 import 뒤 옛 파일이 새 선언의 닫힌 자리에 남는다. import는 이것 때문에 거부하지 않으며, 끝에 `→ old files remain: adm_instances/Trip/*.yaml · remove them, then run adm check`로 안내한다(`02` 6.2절 4단계).
 
-### 3.3 `adm op`와 `run` 실행 규약
+### 3.3 `adm run`과 `run` 실행 규약
 
-**관점**: `repository`의 `run` 명령은 모델이 선언한 조회 창구다. 셸 없이 직접 실행해 주입 위험과 환경 편차를 줄이고, 선언한 모델 루트와 `ADM_ROOT`를 자동으로 맞춰 어느 위치에서 불러도 같게 동작하게 한다.
+**관점**: `op`·`method`·`service`의 `run` 명령은 모델이 선언한 실행 창구다. 셸 없이 직접 실행해 주입 위험과 환경 편차를 줄이고, 선언한 모델 루트와 `ADM_ROOT`를 자동으로 맞춰 어느 위치에서 불러도 같게 동작하게 한다.
 
 ```text
-adm op [--json] <Entity>.<op> [--] [인자…]  # 상류: adm op [--json] <별칭>.<Entity>.<op> [--] [인자…]
+adm run [--json] <대상> [--] [인자…]
+# 대상: <Entity>.<op|method> · <service>
+# 상류: <별칭>.<Entity>.<op|method> · <별칭>.<service>
 ```
-- `--json`은 `<Entity>.<op>` 앞에 두고, `<Entity>.<op>`(또는 `--`) 뒤의 인자는 `adm` 플래그로 해석하지 않고 하위 명령에 그대로 넘긴다.
+- `--json`은 `<대상>` 앞에 두고, `<대상>`(또는 바로 뒤의 `--` 하나) 뒤의 인자는 `adm` 플래그로 해석하지 않고 하위 명령에 그대로 넘긴다.
 
 - **토큰화**: 선언의 `run <명령>`은 셸 없이 실행한다. 명령 글은 공백으로 가르고 따옴표(`'…'`·`"…"`)만 묶음으로 본다. 변수 확장·파이프·리다이렉트는 없다. 부를 때 준 인자는 다시 가르지 않고 그대로 뒤에 붙인다.
-- **실행 환경**: 실행 위치는 그 `repository`를 선언한 모델의 루트다(상류 Entity면 상류 루트, `01` 5.6절). 환경변수는 물려받고 `ADM_ROOT`를 그 선언한 모델의 루트로 맞춘다. 그래서 스크립트 안에서 다시 부르는 `adm`도 같은 모델을 본다.
-- **가드**: 시간 제한 기본 30초, 표준 출력 기본 1 MiB. 넘으면 끊고 오류다. 시간 제한은 하위 명령이 띄운 자손 프로세스까지(프로세스 그룹) 함께 끊으며, 하위 명령이 끝난 뒤 출력 파이프를 쥔 자손을 기다리지 않는다. 표준 오류는 그대로 adm의 표준 오류로 넘긴다.
-- **`op get`의 약속**: 표준 출력에 정본 형태의 JSON 객체 하나(최상위 `"id"`는 없어도 되고, 있으면 요청한 이름과 같아야 한다). **없는 대상은 `null`을 내고 종료 코드 `0`**이다. 0이 아닌 종료 코드는 실행 오류다. 그래서 `adm read`·`adm check`가 "없음"과 "실행 실패"를 가른다.
-- **다른 `op`의 출력**: adm은 모양을 검사하지 않고 그대로 넘긴다(무엇을 돌려주는지는 `description`이 밝힌다). 종료 코드도 그대로 넘긴다. `--json`을 주면 `{root, anchor, exit_code, stdout, stderr}` 구조로 감싸 낸다. 상류 Entity의 `op`는 `use`로 들이지 않았어도 탐색·조회를 위해 부를 수 있다.
-- **글 `op`**: 실행할 수 없으므로 `→ performed by the agent: <description>`을 내고 종료 코드 `1`이다.
-- `adm op <Entity>.get <이름>`도 부를 수 있으며 `get`의 출력을 그대로 낸다. 검사하고 시야 규칙으로 보이는 길은 `adm read`다.
-- **출력과 오류 갈래**: `adm op`는 표준 출력을 그대로 넘기므로 `cwd` 찾기 안내 줄을 붙이지 않고 종료 코드도 하위 명령의 것을 낸다. 대상 바로 뒤의 `--` 하나는 인자 끝 표지이고 그 뒤의 `--`는 그대로 넘긴다. 없는 `op`는 `invalid-argument`(종료 코드 `2`), 실행 실패·가드·`op get` 약속 위반은 표준 오류의 `error run-failed <까닭>`(종료 코드 `1`), 글 `op`는 `agent-op`(종료 코드 `1`)다. `adm read`의 외부 인스턴스는 머리에 `→ op get: <명령> <id>`, `null`이면 `→ not found: <주소> · op get returned null`이다. 칸을 선언한 `get` 출력의 문제는 `op get <주소>:<줄>:<칸>` 위치로 낸다(`read`는 `→ op get output does not fit the declaration: N problems · adm check <주소>`만 알린다). `"id"`가 다르면 `id-invalid`, 단건 검사의 글 `get`은 경고 `external-get-skipped`, `--check-external`의 `null`은 그 `ref` 자리의 `ref-missing`, 실행 실패는 `external-get-failed`다.
+- **실행 환경**: 실행 위치는 그 활동을 선언한 모델의 루트다(상류 요소의 `run`은 상류 루트, 이 모델의 `use <별칭>.<Entity>` 블록에 더한 `method`의 `run`은 이 모델 루트, `01` 5.5절). 환경변수는 물려받고 `ADM_ROOT`를 그 선언한 모델의 루트로 맞춘다. 그래서 스크립트 안에서 다시 부르는 `adm`도 같은 모델을 본다.
+- **직접 실행 vs 엔진 가드**:
+  - **CLI 직접 `adm run` (`--json` 없음)**: 표준 입출력·표준 오류를 그대로 잇고(스트리밍, 시간·출력 강제 중단 없음) 하위 명령의 종료 코드를 그대로 돌려준다. 출력에 `cwd` 찾기 안내 줄을 붙이지 않는다.
+  - **엔진이 출력을 파싱·포장하는 자리**(`adm read`·`adm check`가 부르는 `op get`, `adm run --json`, `adm serve`의 `run`): 메모리와 호스트 응답을 보호하기 위해 시간 제한 기본 30초, 표준 출력 기본 1 MiB 가드를 건다. 넘으면 하위 명령이 띄운 자손 프로세스까지(프로세스 그룹) 끊고 오류다. 하위 명령이 끝난 뒤 출력 파이프를 쥔 자손을 기다리지 않는다. `adm run --json`과 `adm serve`는 `{root, anchor, exit_code, stdout, stderr}` 구조로 감싸 낸다.
+- **`op get`의 약속**: `adm read`·`adm check`가 부르는 `op get`은 표준 출력에 정본 형태의 JSON 객체 하나(최상위 `"id"`는 없어도 되고, 있으면 요청한 이름과 같아야 한다)를 낸다. **없는 대상은 `null`을 내고 종료 코드 `0`**이다. 0이 아닌 종료 코드는 실행 오류다. 그래서 `adm read`·`adm check`가 "없음"과 "실행 실패"를 가른다. `adm run <Entity>.get <이름>`으로 직접 부르면 다른 활동과 같이 출력을 검사 없이 그대로 흘려보낸다.
+- **상류 요소 실행**: 상류의 `op`·`method`·`service`는 `use`로 들이지 않았어도 탐색·실행을 위해 부를 수 있다.
+- **실행할 수 없는 활동 (글·스킬)**: `run`이 없는 활동을 `adm run`으로 부르면 글은 `→ performed by the agent: <description>`, 스킬은 `→ skill: <경로>/SKILL.md`(+ 설명)를 내고 종료 코드 `1`(`agent-activity`)이다.
+- **오류 갈래**: 없는 대상은 `invalid-argument`(종료 코드 `2`), 실행 실패·가드·`op get` 약속 위반은 표준 오류의 `error run-failed <까닭>`(종료 코드 `1`), 글·스킬 활동은 `agent-activity`(종료 코드 `1`)다. `adm read`의 외부 인스턴스는 머리에 `→ op get: <명령> <id>`, `null`이면 `→ not found: <주소> · op get returned null`이다. 칸을 선언한 `get` 출력의 문제는 `op get <주소>:<줄>:<칸>` 위치로 낸다(`read`는 `→ op get output does not fit the declaration: N problems · adm check <주소>`만 알린다). `"id"`가 다르면 `id-invalid`, 단건 검사의 비-`run` `get`은 경고 `external-get-skipped`, `--check-external`의 `null`은 그 `ref` 자리의 `ref-missing`, 실행 실패는 `external-get-failed`다.
 
 ---
 
@@ -480,7 +485,7 @@ adm op [--json] <Entity>.<op> [--] [인자…]  # 상류: adm op [--json] <별�
 - **`--json`과 임베딩은 같은 데이터다**: 코어 크레이트의 함수와 `adm serve`의 메서드는 CLI 명령과 일대일이고, 돌려주는 구조는 그 명령의 `--json`과 같다. 임베딩은 모델 루트를 인자로 받는다(1.5절, `05` 1절).
 - **`--json`의 모양**: 키는 영어 snake_case. 늘 `root`와 `anchor`(`ADM_ROOT`·`cwd`·임베딩 호출은 `explicit`)를 싣는다. 선언 조각은 원문 글(`source`)과 위치(`span`)로, 계산한 것은 구조 필드로 싣는다(아래 구조 필드 원칙). 인스턴스 값은 정본 형태를 선언된 자료형대로(`02` 4.1절) `data`에 싣고, 펼치지 않은 경계 안 인스턴스는 필드 이름 충돌을 막기 위해 본문 안이 아니라 별도 `collapsed` 맵(`{"Day/day-2": {"fields": 1, "children": {"Stop": 3}}}`)으로 싣는다.
 - **`adm ir`**: 모델 전체를 해석한 표준 모델 데이터(IR)다. `--json`이 없어도 JSON 문서 하나를 내며(`cwd` 찾기 안내 줄 대신 `root`·`anchor`), 로컬 선언 오류가 있으면 best-effort IR에 `declaration_errors`를 싣는다. 요소마다 키·`title`·글 칸·자료형·자리(역할)·원문 위치, 해석된 결과(`path`, `use`가 가리키는 대상, 걸린 원칙, 상류 요약)를 담는다. 웹뷰·전용 앱은 이것으로 모델 화면을 그린다.
-- **구조 필드 원칙**: 호스트가 텍스트를 긁지 않아도 되도록 모든 명령(`brief`·`model`·`read`·`search`·`check`·`impact`·`import`·`op`·`ir`)의 `--json`과 `adm serve` 결과는 아래 넷을 지킨다.
+- **구조 필드 원칙**: 호스트가 텍스트를 긁지 않아도 되도록 모든 명령(`brief`·`model`·`read`·`search`·`check`·`impact`·`import`·`run`·`ir`)의 `--json`과 `adm serve` 결과는 아래 넷을 지킨다.
   1. **위치는 객체다**: 선언 위치는 `span`(`file`·`start_line`·`end_line`), 인스턴스·파일 위치는 `{file, line, column?}`이다. `파일:줄` 문자열로 싣지 않는다.
   2. **계산한 사실은 타입이다**: 종류·상태는 스키마에 열거한 enum, 목록은 배열, 참거짓은 bool, 수는 수다. 원칙이 걸린 범위(`scope`), 상류 요소를 들였는지(`used`), `path`를 적었는지(`place_declared`), 참조 대상의 상태, `impact` 묶음의 종류와 대상이 그 예다.
   3. **텍스트용 조립물은 싣지 않는다**: 이름·`title`·역할을 한 줄로 합친 머리, 다음 행동 안내(`→ … · adm model X`), 템플릿 설명 줄처럼 다른 필드로 다시 만들 수 있는 글은 JSON에 두지 않는다. 안내 대신 그 안내를 낳은 상태(`instance_data_skipped`, `declaration_errors` 등)를 싣는다. 다음 행동을 어떻게 보일지는 호스트가 자기 화면에 맞게 정한다.
@@ -488,4 +493,4 @@ adm op [--json] <Entity>.<op> [--] [인자…]  # 상류: adm op [--json] <별�
   - 텍스트 출력은 같은 필드에서 문장을 조립한다. 그래서 텍스트에 보이는 계산 사실은 모두 JSON 필드에도 있다.
 - **판 관리**: IR은 `ir_version`(유의적 버전)을 싣는다. 같은 주 판 안에서는 필드를 더하기만 하고 바꾸거나 빼지 않는다. 각 명령의 `--json`과 `adm serve` 결과도 첫 공개 판부터 같은 규칙을 따르며, 주 판은 `adm` 버전의 주 판이다. 첫 공개 전에는 자유롭게 바꾼다.
 - **스키마의 정본은 구현 타입이다**: IR과 각 명령 `--json`의 JSON Schema는 구현의 타입에서 생성해 저장소 안 `schemas/*.json`으로 함께 낸다(테스트가 구현 타입과 생성 파일의 일치를 검증한다). 스펙은 필드 목록을 옮겨 적지 않고 원칙과 예시만 둔다. 손으로 쓴 스키마나 스펙 속 필드 목록은 코드와 갈라지기 때문이다.
-- **타입 생성은 JSON Schema까지**: `adm ir --instance-schema <Entity>`는 그 Entity 정본 형태의 JSON Schema(Draft 2020-12, 닫힌 객체에 `additionalProperties: false`, `title`·`description`을 표준 키워드로 함께 실음)를 낸다. 출력은 스키마 문서 하나이며(`root`·`anchor`로 포장하지 않는다), `"id"`는 정본 형태가 아니라 들지 않는다. `choice`는 `oneOf`, `ref`·`date`는 `pattern`, `many`는 `minItems: 1`의 배열, 경계 안 Entity는 이름을 키로 한 객체다. 저장소의 `schemas/`에는 IR과 보고서마다 하나씩(`ir`·`brief`·`model`·`read`·`search`·`check`·`impact`·`import`·`op`·`error`) 둔다. TypeScript 등 언어별 타입은 JSON Schema를 받는 표준 도구로 만든다. 언어별 생성기를 코어에 두지 않는다(`00` 원리 5·8, 스펙·IR은 언어 중립).
+- **타입 생성은 JSON Schema까지**: `adm ir --instance-schema <Entity>`는 그 Entity 정본 형태의 JSON Schema(Draft 2020-12, 닫힌 객체에 `additionalProperties: false`, `title`·`description`을 표준 키워드로 함께 실음)를 낸다. 출력은 스키마 문서 하나이며(`root`·`anchor`로 포장하지 않는다), `"id"`는 정본 형태가 아니라 들지 않는다. `choice`는 `oneOf`, `ref`·`date`는 `pattern`, `many`는 `minItems: 1`의 배열, 경계 안 Entity는 이름을 키로 한 객체다. 저장소의 `schemas/`에는 IR과 보고서마다 하나씩(`ir`·`brief`·`model`·`read`·`search`·`check`·`impact`·`import`·`run`·`error`) 둔다. TypeScript 등 언어별 타입은 JSON Schema를 받는 표준 도구로 만든다. 언어별 생성기를 코어에 두지 않는다(`00` 원리 5·8, 스펙·IR은 언어 중립).

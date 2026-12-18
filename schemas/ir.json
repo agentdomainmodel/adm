@@ -351,7 +351,7 @@
               "const": "service"
             }
           },
-          "$ref": "#/$defs/Service",
+          "$ref": "#/$defs/Activity",
           "required": [
             "kind"
           ]
@@ -414,7 +414,7 @@
         "ops": {
           "type": "array",
           "items": {
-            "$ref": "#/$defs/Op"
+            "$ref": "#/$defs/Activity"
           }
         },
         "span": {
@@ -427,7 +427,8 @@
         "span"
       ]
     },
-    "Op": {
+    "Activity": {
+      "description": "Common IR shape for `op`, `method` and `service` (`spec/01` 5.5).",
       "type": "object",
       "properties": {
         "name": {
@@ -436,16 +437,26 @@
         "title": {
           "type": "string"
         },
+        "description": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
         "run": {
           "type": [
             "string",
             "null"
           ]
         },
-        "description": {
-          "type": [
-            "string",
-            "null"
+        "skill": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Skill"
+            },
+            {
+              "type": "null"
+            }
           ]
         },
         "span": {
@@ -456,6 +467,25 @@
         "name",
         "title",
         "span"
+      ]
+    },
+    "Skill": {
+      "type": "object",
+      "properties": {
+        "path": {
+          "description": "Path as written (model-root relative).",
+          "type": "string"
+        },
+        "description": {
+          "description": "`SKILL.md` frontmatter description, if it could be read.",
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "path"
       ]
     },
     "Field": {
@@ -621,60 +651,6 @@
         "span"
       ]
     },
-    "Method": {
-      "type": "object",
-      "properties": {
-        "name": {
-          "type": "string"
-        },
-        "title": {
-          "type": "string"
-        },
-        "description": {
-          "type": [
-            "string",
-            "null"
-          ]
-        },
-        "skill": {
-          "anyOf": [
-            {
-              "$ref": "#/$defs/Skill"
-            },
-            {
-              "type": "null"
-            }
-          ]
-        },
-        "span": {
-          "$ref": "#/$defs/Span"
-        }
-      },
-      "required": [
-        "name",
-        "title",
-        "span"
-      ]
-    },
-    "Skill": {
-      "type": "object",
-      "properties": {
-        "path": {
-          "description": "Path as written (model-root relative).",
-          "type": "string"
-        },
-        "description": {
-          "description": "`SKILL.md` frontmatter description, if it could be read.",
-          "type": [
-            "string",
-            "null"
-          ]
-        }
-      },
-      "required": [
-        "path"
-      ]
-    },
     "Entity": {
       "type": "object",
       "properties": {
@@ -747,7 +723,7 @@
         "methods": {
           "type": "array",
           "items": {
-            "$ref": "#/$defs/Method"
+            "$ref": "#/$defs/Activity"
           }
         },
         "entities": {
@@ -772,29 +748,6 @@
         "specs",
         "methods",
         "entities"
-      ]
-    },
-    "Service": {
-      "type": "object",
-      "properties": {
-        "name": {
-          "type": "string"
-        },
-        "title": {
-          "type": "string"
-        },
-        "skill": {
-          "$ref": "#/$defs/Skill"
-        },
-        "span": {
-          "$ref": "#/$defs/Span"
-        }
-      },
-      "required": [
-        "name",
-        "title",
-        "skill",
-        "span"
       ]
     },
     "UseKind": {
@@ -874,7 +827,7 @@
         "methods": {
           "type": "array",
           "items": {
-            "$ref": "#/$defs/Method"
+            "$ref": "#/$defs/Activity"
           }
         }
       },

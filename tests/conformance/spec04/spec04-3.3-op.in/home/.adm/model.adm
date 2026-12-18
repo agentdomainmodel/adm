@@ -7,7 +7,11 @@ entity Email (메일) {
   identity 메일 한 통
   repository external {
     id 메시지 id
-    op get (메일 읽기) run sh .adm/scripts/where.sh
-    op where (실행 위치) run sh .adm/scripts/where.sh
+    op get (메일 읽기) {
+      run sh .adm/scripts/where.sh
+    }
+    op where (실행 위치) {
+      run sh .adm/scripts/where.sh
+    }
   }
 }

@@ -17,12 +17,19 @@ entity Mail (메일) {
   identity 메일 한 통이 하나다.
   repository external {
     id Gmail 메시지 id. `/`가 들어갈 수 있다.
-    op get (메일 읽기) run sh .adm/scripts/get.sh {
+    op get (메일 읽기) {
+      run sh .adm/scripts/get.sh
       description 메일 하나를 정본 JSON으로 낸다.
     }
-    op args (인자 보기) run sh .adm/scripts/args.sh fixed "two words"
-    op fail (실패) run sh .adm/scripts/fail.sh
-    op big (큰 출력) run sh .adm/scripts/big.sh
+    op args (인자 보기) {
+      run sh .adm/scripts/args.sh fixed "two words"
+    }
+    op fail (실패) {
+      run sh .adm/scripts/fail.sh
+    }
+    op big (큰 출력) {
+      run sh .adm/scripts/big.sh
+    }
     op search (메일 찾기) {
       description Gmail MCP 도구의 search로 찾는다.
     }
@@ -42,7 +49,9 @@ entity Raw (원자료) {
   identity 자료 하나
   repository external {
     id 자료 id
-    op get (자료 읽기) run sh .adm/scripts/raw.sh
+    op get (자료 읽기) {
+      run sh .adm/scripts/raw.sh
+    }
   }
 }
 

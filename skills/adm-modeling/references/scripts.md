@@ -1,6 +1,6 @@
 # Writing Scripts for `adm` Models
 
-Use these rules when writing or editing scripts that support an `adm` model: `repository` `op run` commands, `.adm/skills/.../scripts/` activity helpers, instance-specific scripts, or ad-hoc model helper scripts. Do **not** apply these rules to external software repositories that are the subject of your work—follow those projects' own conventions instead.
+Use these rules when writing or editing scripts that support an `adm` model: `.adm/scripts/` `run` scripts (`op`, `method`, or `service`), `.adm/skills/.../scripts/` step helpers, instance-specific scripts, or ad-hoc model helper scripts. Do **not** apply these rules to external software repositories that are the subject of your work—follow those projects' own conventions instead.
 
 ---
 
@@ -9,14 +9,14 @@ Use these rules when writing or editing scripts that support an `adm` model: `re
 - **Code comes last**: Extract mechanical steps (parsing, extraction, aggregation, external DB/API queries, format conversion) into scripts only after inputs and outputs stabilize. Keep shifting judgment and exploration in prose.
 - **Place by lifespan and role**:
   - One-off script for the current session → `/tmp` or inline execution (leave nothing in the workspace).
-  - `repository` `op run` command → `.adm/scripts/` (or inside the model root outside `adm_instances/`).
-  - Single-Entity `method` or cross-Entity `Service` helper → `.adm/skills/<skill-name>/scripts/`.
+  - Standalone `run` command script (`op`, `method`, or `service`) → `.adm/scripts/` (invoked via `adm run <target>`).
+  - Multi-step `skill` procedure helper (`op`, `method`, or `service`) → `.adm/skills/<skill-name>/scripts/`.
   - Instance-specific script → sibling attachment folder `<id>/` beside that instance.
-  - Domain-agnostic utility shared across models → a `Service` Skill's `scripts/` in a shared `upstream` model.
+  - Domain-agnostic utility shared across models → a `Service` (`run` in `.adm/scripts/` or `skill` with `scripts/`) in a shared `upstream` model.
 
 ---
 
-## 2. `adm` CLI and `op run` Contracts
+## 2. `adm` CLI and `run` Contracts
 
 - **Read `adm` through machine outputs, never by scraping text**:
   - Single instance: `adm read <address> --json` (exact typed canonical JSON under `data`).
@@ -26,11 +26,11 @@ Use these rules when writing or editing scripts that support an `adm` model: `re
   - Validation: `adm check --json` or `adm check <address> --json`.
   - Bulk validated write into a built-in medium: pipe canonical JSONL into `adm import <Entity>` (test with `--dry-run` first).
   - **Never open `.adm/index.db` directly.** It is a pure derived cache whose internal schema may change.
-- **`repository` `op run` execution rules**:
+- **Activity `run` execution rules (`op`, `method`, `service`)**:
   - `adm` executes `run <command>` **without a shell** (whitespace-split with `'...'`/`"..."` quoting only—no pipes, globs, or `$VAR` expansion). Put any multi-step logic inside the script file.
-  - Working directory and `ADM_ROOT` are set automatically to the **declaring model's root** (for an imported upstream Entity, the upstream's model root), so calling `adm` inside the script targets the right model.
+  - Working directory and `ADM_ROOT` are set automatically to the **declaring model's root** (for an upstream element, the upstream's model root; for a `method` added in a local `use` block, the local model root), so calling `adm` inside the script targets the right model.
   - Inherited environment variables are passed through as-is.
-  - Stay within the default execution guards (**30 seconds** timeout, **1 MiB** `stdout`).
+  - Direct CLI `adm run <target> [args…]` streams `stdout`/`stderr` and returns the exit code without time or size limits. Engine-captured calls (`op get` via `adm read`/`adm check`, `adm run --json`, and `adm serve` `run`) enforce the default execution guards (**30 seconds** timeout, **1 MiB** `stdout`).
 - **`op get` contract (`repository external`)**:
   - Print a single canonical JSON object to `stdout` matching the Entity's declared fields and child Entities. Top-level `"id"` is optional; if present, it must match the requested `<id>`.
   - When the requested `<id>` does **not** exist, print `null` to `stdout` and exit **`0`**.
@@ -62,14 +62,14 @@ Use these rules when writing or editing scripts that support an `adm` model: `re
 - **Lightest tool first**: Do not pull in a headless browser or heavy framework when plain HTTP or text parsing suffices.
 - **Thin, structured `stdout`; diagnostics on `stderr`**: Keep `stdout` compact so it does not fill the agent's context window. Save bulky payloads to a file and print the path plus a summary. Send progress, debug logs, and errors to `stderr`.
 - **Timeouts and explicit failures**: Set timeouts on network and subprocess calls. On failure, write a one-line cause to `stderr` and exit non-zero—never return an empty result silently.
-- **Separate secrets from code, model, and outputs**: `adm` passes the session's environment variables to `op run` and does not manage secrets itself. Read API keys, tokens, and passwords from environment variables (or OS keychain / external credential files)—never put secret values in scripts, `.adm/model.adm`, instances, `SKILL.md`, CLI arguments, `stdout`, or `stderr`. If a required variable is missing, exit non-zero with a clear `stderr` message naming the variable so the user or host can supply it.
+- **Separate secrets from code, model, and outputs**: `adm` passes the session's environment variables to `run` commands and does not manage secrets itself. Read API keys, tokens, and passwords from environment variables (or OS keychain / external credential files)—never put secret values in scripts, `.adm/model.adm`, instances, `SKILL.md`, CLI arguments, `stdout`, or `stderr`. If a required variable is missing, exit non-zero with a clear `stderr` message naming the variable so the user or host can supply it.
 - **Separate reads from writes and support `--dry-run`**: Keep read-only `op` queries separate from side-effecting scripts (sending, paying, deleting, writing), and add `--dry-run` to hard-to-reverse actions where practical.
 
 ---
 
 ## 6. Paired Documentation
 
-Document every persistent script in its owning `SKILL.md` (or `op` `description`) so future sessions can invoke it without reading the source:
+Document every persistent script in its owning `description` (for `run` activities) or `SKILL.md` (for `skill` helpers) so future sessions can invoke it without reading the source:
 
 1. Exact command and arguments (e.g., `python3 scripts/parse-confirmation.py <email-file>`).
 2. Required environment variable names or credential sources (never values).

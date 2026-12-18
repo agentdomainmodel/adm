@@ -15,7 +15,7 @@ Exact rules for writing `.adm/model.adm`, built-in file instances, and resolving
   - Fields, choice options, `op`s, methods, Services, upstream aliases, model name: `snake_case` or `kebab-case` (`checked_in`, `draft-reply`, `home`).
 - **Uniqueness**:
   - Root Entities, Services, and model-level Policies (`model`-block and top-level shared) share one model-wide namespace. Built-in file root Entity names must also be **case-insensitively unique** (for case-insensitive filesystems).
-  - Names inside an Entity (fields, Entity-local Policies, Specs, methods, child Entities) must be unique within that Entity block. Duplicate `use` or duplicate `ref` union targets (`ref A | A`) are errors (`name-duplicate`).
+  - Names inside an Entity (fields, Entity-local Policies, Specs, methods, `repository` `op`s, child Entities) must be unique within that Entity block. Duplicate `use` or duplicate `ref` union targets (`ref A | A`) are errors (`name-duplicate`).
 - **No reserved keywords—only field key `id` is reserved**: Words like `from`, `to`, `none`, `status`, `summary`, or `policy` can all be used as field keys or option keys (because `(title)` distinguishes named items). Only the field key `id` is forbidden (reserved for instance identity).
 
 ---
@@ -43,7 +43,7 @@ Exact rules for writing `.adm/model.adm`, built-in file instances, and resolving
 - **Child Entities are data-only**: Only `summary`, `identity`, fields, and nested child Entities are allowed inside a child `entity`. Put `repository`, `invariant`, `use`, `policy`, `spec`, and `method` on the root.
 - **`where` operators require surrounding spaces**: `<path> = <value>` (supported: `=`, `!=`, `>`, `>=`, `<`, `<=`, plus `<path> exists` and `<path> absent`). No quotes around `<value>`.
 - **Skill `SKILL.md` frontmatter**: Must have `name` matching the skill directory's basename and a non-empty `description`.
-- **`op` `run` command**: Executed without a shell (whitespace-split, single/double quotes group tokens, no pipes or variable expansion). If a `run` line ends with ` {`, it opens a block for `description`.
+- **Activities (`op` · `method` · `service`)**: All three share `<kind> <name> (<title>) { … }` with one of three forms: `description` (prose), `run` (+ optional `description`), or `skill` (alone; combining `skill` with `run` or `description` is `slot-conflict`). `run` commands execute without a shell (whitespace-split, single/double quotes group tokens, no pipes or variable expansion) via `adm run <target> [--] [args…]`.
 
 ### Slot Cardinality Summary
 
@@ -55,7 +55,7 @@ Exact rules for writing `.adm/model.adm`, built-in file instances, and resolving
 | child `entity` | `summary`, `identity` | — | field, child `entity` |
 | `policy` | `summary`, `rule`, `rationale` | — | — |
 | `spec` | `criteria` | `where` (1+ conditions) | — |
-| `method` block | `description` | — | — |
+| `op` · `method` · `service` | `skill` alone, or `run`/`description` (at least one; `skill` conflicts with `run` and `description`) | `run`, `skill`, `description` | — |
 | top-level `use <alias>.<Entity>` block | — | — | `policy`, `use <Policy>`, `spec`, `method` *(no block on upstream Service)* |
 | `text`·`number`·`date`·`ref` field | — | `description` | — |
 | `group` field | 1+ sub-fields | `description` | sub-field |
@@ -64,8 +64,6 @@ Exact rules for writing `.adm/model.adm`, built-in file instances, and resolving
 | `repository yaml`·`jsonl` | — | `path` | `op` |
 | `repository markdown` | `body` | `path` | `op` |
 | `repository external` | `id`, `op get` | — | `op` |
-| `op` (`run`) block | — | `description` | — |
-| `op` (prose) block | `description` | — | — |
 
 Field modifiers `many` and `required` may appear in either order (`text many required` or `text required many`).
 
@@ -95,7 +93,9 @@ use home.Email {
   spec BookingConfirmation (Booking confirmation email) {
     criteria Confirmation email from a hotel or airline containing a reservation number.
   }
-  method draft-reply (Draft reply) skill .adm/skills/draft-reply
+  method draft-reply (Draft reply) {
+    skill .adm/skills/draft-reply
+  }
 }
 
 entity Trip (Trip) {
@@ -162,7 +162,9 @@ entity LodgingBooking (Lodging Booking) {
   method mark-cancelled (Mark cancelled) {
     description Record cancellation after confirming refund terms with the lodging provider.
   }
-  method cancel (Cancel booking) skill .adm/skills/lodging-booking/cancel
+  method cancel (Cancel booking) {
+    skill .adm/skills/lodging-booking/cancel
+  }
 }
 
 entity TripNote (Trip Note) {
@@ -193,8 +195,11 @@ entity ExternalReceipt (Receipt) {
   identity Identified by the receipt row ID in the accounting database.
   repository external {
     id Integer receipt ID as string (e.g., 1042)
-    op get (Fetch receipt) run python3 .adm/scripts/receipts.py get
-    op by-trip (Receipts for a trip) run python3 .adm/scripts/receipts.py by-trip {
+    op get (Fetch receipt) {
+      run python3 .adm/scripts/receipts.py get
+    }
+    op by-trip (Receipts for a trip) {
+      run python3 .adm/scripts/receipts.py by-trip
       description Pass <trip-id> to list matching receipt IDs and totals.
     }
   }
@@ -203,7 +208,9 @@ entity ExternalReceipt (Receipt) {
   amount (Amount) number required
 }
 
-service plan-route (Plan route) skill .adm/skills/plan-route
+service plan-route (Plan route) {
+  skill .adm/skills/plan-route
+}
 ```
 
 ---
@@ -295,10 +302,10 @@ Take the Nankai Rapi:t from KIX to Namba (38 min).
 
 | Layer | Common diagnostic codes | How to fix |
 |---|---|---|
-| **1. Declarations** | `syntax-error`, `slot-missing`, `slot-duplicate`, `root-only-item`, `name-duplicate`, `reserved-key` | Fix syntax/spacing, missing required slots (`summary`/`identity`/`rule`/`rationale`/`body`), remove root-only items from child Entities, rename duplicates or `id` field. |
+| **1. Declarations** | `syntax-error`, `slot-missing`, `slot-duplicate`, `slot-conflict`, `root-only-item`, `name-duplicate`, `reserved-key` | Fix syntax/spacing, missing/conflicting slots (e.g., `skill` cannot combine with `run` or `description`), remove root-only items from child Entities, rename duplicates (including `op`/`method` collisions) or `id` field. |
 | **1. References & Links** | `ref-target-unknown`, `ref-target-not-root`, `ref-target-not-used`, `ref-cycle`, `policy-unknown`, `policy-unused` | Target a root Entity; add top-level `use <alias>.<Entity>` before `ref`; break Entity-kind `ref` cycles; attach or remove unused top-level Policies. |
 | **1. Paths & Skills** | `path-invalid`, `path-overlap`, `body-invalid`, `skill-invalid`, `run-command-missing`, `upstream-invalid`, `use-target-unknown`, `use-block-invalid`, `where-invalid` | Keep `path` inside model root and outside `.adm/` (`.jsonl` suffix for `jsonl`); keep `skill` inside model root (convention: `.adm/skills/<name>`) with `SKILL.md` frontmatter `name` matching folder name; verify executable on `PATH` or relative to model root; fix `where` field path/operator/value type. |
-| **1. Warnings** | `text-leading-quote`, `method-description-long` | Remove leading `"`/`:` if unintentional; move >10-line method `description` to a Skill. |
+| **1. Warnings** | `text-leading-quote`, `activity-description-long` | Remove leading `"`/`:` if unintentional; move >10-line activity (`op`·`method`·`service`) `description` to a Skill. |
 | **2. Closed Places** | `undeclared-entry`, `orphan-attachment` *(warning)* | Move stray files/symlinks/dotfiles out of `adm_instances/` or custom `path` (only `.DS_Store`, `._*`, `.gitkeep` are ignored); rename `.yml` to `.yaml`; clean up or restore body for orphan `<id>/` folders. |
 | **3. Instances** | `parse-error`, `duplicate-key`, `markdown-structure`, `id-invalid`, `id-duplicate`, `undeclared-key`, `required-missing`, `type-mismatch`, `choice-unknown`, `ref-invalid`, `ref-missing`, `upstream-unavailable` | Fix malformed YAML/JSONL/Markdown, lowercase kebab-case IDs, remove undeclared keys, fill required fields, match declared type/choice/ref target, or check upstream health. |
 | **Import / External** | `id-exists`, `medium-unfit`, `external-get-failed`, `external-get-skipped` *(warning)* | Remove conflicting IDs before `adm import`; for `medium-unfit` on `markdown`, clean incompatible body lines (`#`/`##` at line start, `\r`, leading/trailing blank lines) or keep `yaml`/`jsonl`; fix failing `op get`. |

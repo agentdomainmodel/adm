@@ -1,5 +1,5 @@
-# Real fixture (M5): adm op Codebase.get adm
-args = ["op", "Codebase.get", "adm"]
+# Real fixture (M5): adm run Codebase.get adm
+args = ["run", "Codebase.get", "adm"]
 fs.base = "."
 fs.cwd = "self-dev"
 fs.sandbox = true

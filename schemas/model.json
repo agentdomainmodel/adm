@@ -126,7 +126,7 @@
     "methods": {
       "type": "array",
       "items": {
-        "$ref": "#/$defs/MethodSkill"
+        "$ref": "#/$defs/MethodView"
       }
     },
     "repository": {
@@ -161,10 +161,21 @@
       ]
     },
     "skill": {
-      "description": "A Service's Skill.",
+      "description": "A Service's Skill (when the Service is a Skill).",
       "anyOf": [
         {
           "$ref": "#/$defs/ServiceSkill"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "runs_in": {
+      "description": "Where a `run` Service executes (when the Service has `run`).",
+      "anyOf": [
+        {
+          "$ref": "#/$defs/RunsIn"
         },
         {
           "type": "null"
@@ -600,25 +611,88 @@
         "title"
       ]
     },
-    "MethodSkill": {
-      "type": "object",
-      "properties": {
-        "name": {
-          "type": "string"
+    "MethodView": {
+      "description": "Computed info for a `skill` or `run` method (`spec/04` 2.1). Prose-only methods are already in `## Declaration`.",
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "form": {
+              "type": "string",
+              "const": "skill"
+            },
+            "name": {
+              "type": "string"
+            },
+            "skill_md": {
+              "type": "string"
+            },
+            "description": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          "required": [
+            "form",
+            "name",
+            "skill_md"
+          ]
         },
-        "skill_md": {
-          "type": "string"
-        },
-        "description": {
-          "type": [
-            "string",
-            "null"
+        {
+          "type": "object",
+          "properties": {
+            "form": {
+              "type": "string",
+              "const": "run"
+            },
+            "name": {
+              "type": "string"
+            },
+            "runs_in": {
+              "$ref": "#/$defs/RunsIn"
+            }
+          },
+          "required": [
+            "form",
+            "name",
+            "runs_in"
           ]
         }
-      },
-      "required": [
-        "name",
-        "skill_md"
+      ]
+    },
+    "RunsIn": {
+      "description": "Where a `run` command runs.",
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "type": "string",
+              "const": "model_root"
+            }
+          },
+          "required": [
+            "kind"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "type": "string",
+              "const": "upstream_root"
+            },
+            "location": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind",
+            "location"
+          ]
+        }
       ]
     },
     "RepoView": {
@@ -695,6 +769,18 @@
               "type": "null"
             }
           ]
+        },
+        "skill_md": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "description": {
+          "type": [
+            "string",
+            "null"
+          ]
         }
       },
       "required": [
@@ -716,47 +802,24 @@
           "const": "read_shows_how"
         },
         {
-          "description": "Another op with a command: `adm op <Entity>.<op>`.",
+          "description": "`get` as a Skill package: `adm read` points at its `SKILL.md`.",
           "type": "string",
-          "const": "op"
+          "const": "read_skill"
+        },
+        {
+          "description": "Another op with a command: `adm run <Entity>.<op>`.",
+          "type": "string",
+          "const": "run"
+        },
+        {
+          "description": "Another op as a Skill package.",
+          "type": "string",
+          "const": "skill"
         },
         {
           "description": "An op performed by the agent.",
           "type": "string",
           "const": "agent"
-        }
-      ]
-    },
-    "RunsIn": {
-      "description": "Where an op's command runs.",
-      "oneOf": [
-        {
-          "type": "object",
-          "properties": {
-            "kind": {
-              "type": "string",
-              "const": "model_root"
-            }
-          },
-          "required": [
-            "kind"
-          ]
-        },
-        {
-          "type": "object",
-          "properties": {
-            "kind": {
-              "type": "string",
-              "const": "upstream_root"
-            },
-            "location": {
-              "type": "string"
-            }
-          },
-          "required": [
-            "kind",
-            "location"
-          ]
         }
       ]
     },

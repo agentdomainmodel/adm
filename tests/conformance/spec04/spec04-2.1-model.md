@@ -8,7 +8,7 @@ Aggregate point at their root; `<alias>.` shows the upstream's latent map; an up
 $ adm model LodgingBooking
 → model root [CWD] (found from cwd)
 # LodgingBooking (숙소 예약) · Aggregate root
-→ declared at .adm/model.adm:44-79
+→ declared at .adm/model.adm:44-81
 
 ## Declaration
 ```adm
@@ -46,7 +46,9 @@ entity LodgingBooking (숙소 예약) {
     rationale 일정이 바뀔 때 수수료를 물지 않기 위해서다.
   }
 
-  method cancel (예약 취소) skill .adm/skills/lodging-booking/cancel
+  method cancel (예약 취소) {
+    skill .adm/skills/lodging-booking/cancel
+  }
 }
 ```
 
@@ -147,7 +149,7 @@ Day:
 $ adm model Decision
 → model root [CWD] (found from cwd)
 # Decision (결정) · Aggregate root
-→ declared at .adm/model.adm:90-105
+→ declared at .adm/model.adm:92-107
 
 ## Declaration
 ```adm
@@ -195,7 +197,7 @@ decided_on: <date>
 $ adm model MailLog
 → model root [CWD] (found from cwd)
 # MailLog (메일 기록) · Aggregate root
-→ declared at .adm/model.adm:81-88
+→ declared at .adm/model.adm:83-90
 
 ## Declaration
 ```adm
@@ -250,7 +252,7 @@ entity Email (메일) {
 ```
 
 ## Declaration (added here)
-.adm/model.adm:115-120
+.adm/model.adm:117-122
 ```adm
 use home.Email {
   spec UrgentReply (긴급 회신 필요 메일) {
@@ -296,7 +298,7 @@ $ adm model home.
   → external · used here as home.Email
 - `entity Contact (연락처)` 사용자가 연락하는 사람 하나
   → yaml · 3 instances · used here as home.Contact
-- `service backup (백업) skill .adm/skills/backup`
+- `service backup (백업)`
   → used here as home.backup
 
 $ adm model BudgetFirst
@@ -362,9 +364,11 @@ $ adm model Stop
 $ adm model plan-route
 → model root [CWD] (found from cwd)
 # plan-route (동선 짜기) · Service
-→ declared at .adm/model.adm:124
+→ declared at .adm/model.adm:126-128
 ```adm
-service plan-route (동선 짜기) skill .adm/skills/plan-route
+service plan-route (동선 짜기) {
+  skill .adm/skills/plan-route
+}
 ```
 → SKILL.md: .adm/skills/plan-route/SKILL.md
   여행의 일차별 동선을 짠다.
@@ -372,9 +376,11 @@ service plan-route (동선 짜기) skill .adm/skills/plan-route
 $ adm model home.backup
 → model root [CWD] (found from cwd)
 # home.backup (백업) · Service
-→ declared at home/.adm/model.adm:36
+→ declared at home/.adm/model.adm:36-38
 ```adm
-service backup (백업) skill .adm/skills/backup
+service backup (백업) {
+  skill .adm/skills/backup
+}
 ```
 → SKILL.md: home/.adm/skills/backup/SKILL.md
   공유 자산을 백업한다.

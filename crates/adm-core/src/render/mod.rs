@@ -283,8 +283,32 @@ pub fn brief(r: &crate::command::brief::BriefReport) -> String {
         }
         let _ = writeln!(s, "{top}");
         let mut parts: Vec<String> = Vec::new();
-        if let Some(skill) = &m.skill {
-            parts.push(format!("SKILL.md: {skill}"));
+        if let Some(svc) = &m.service {
+            use crate::command::brief::ServiceBrief;
+            let one_line = |d: &str| {
+                let mut ls = d.lines();
+                let first = ls.next().unwrap_or_default().trim_end();
+                if ls.next().is_some() { format!("{first}… · adm model {}", m.name) } else { first.to_string() }
+            };
+            match svc {
+                ServiceBrief::Skill { skill_md, description } => {
+                    parts.push(format!("skill {skill_md}"));
+                    if let Some(d) = description {
+                        parts.push(one_line(d));
+                    }
+                }
+                ServiceBrief::Run { description } => {
+                    parts.push(format!("run · adm run {}", m.name));
+                    if let Some(d) = description {
+                        parts.push(one_line(d));
+                    }
+                }
+                ServiceBrief::Prose { description } => {
+                    if let Some(d) = description {
+                        parts.push(one_line(d));
+                    }
+                }
+            }
         }
         if let Some(md) = &m.medium {
             parts.push(md.clone());
@@ -348,7 +372,7 @@ pub fn brief(r: &crate::command::brief::BriefReport) -> String {
 
 /// `adm model` text (`spec/04` 2.1).
 pub fn model(r: &crate::command::modelview::ModelReport) -> String {
-    use crate::command::modelview::{DeclFrom, LatentUse, ModelKind as K, OpCall, PolicyReach, RunsIn};
+    use crate::command::modelview::{DeclFrom, LatentUse, MethodView, ModelKind as K, OpCall, PolicyReach, RunsIn};
     let mut s = String::new();
     let name = r.name.clone().unwrap_or_default();
     let title = r.title.clone().unwrap_or_default();
@@ -424,6 +448,13 @@ pub fn model(r: &crate::command::modelview::ModelReport) -> String {
                 let _ = writeln!(s, "  {d}");
             }
         }
+        if let Some(w) = &r.runs_in {
+            let where_str = match w {
+                RunsIn::ModelRoot => "the model root".to_string(),
+                RunsIn::UpstreamRoot { location } => format!("upstream root {location}"),
+            };
+            let _ = writeln!(s, "→ adm run {name} [args…] · runs in {where_str}");
+        }
         match &r.reach {
             Some(PolicyReach::ModelWide) => {
                 let _ = writeln!(s, "→ model-wide Policy (declared in model block)");
@@ -498,9 +529,20 @@ pub fn model(r: &crate::command::modelview::ModelReport) -> String {
     if !r.methods.is_empty() {
         let _ = writeln!(s, "\n## Methods");
         for m in &r.methods {
-            let _ = writeln!(s, "- {} → {}", m.name, m.skill_md);
-            if let Some(d) = &m.description {
-                let _ = writeln!(s, "  {d}");
+            match m {
+                MethodView::Skill { name: mn, skill_md, description } => {
+                    let _ = writeln!(s, "- {mn} → {skill_md}");
+                    if let Some(d) = description {
+                        let _ = writeln!(s, "  {d}");
+                    }
+                }
+                MethodView::Run { name: mn, runs_in } => {
+                    let where_str = match runs_in {
+                        RunsIn::ModelRoot => "the model root".to_string(),
+                        RunsIn::UpstreamRoot { location } => format!("upstream root {location}"),
+                    };
+                    let _ = writeln!(s, "- {mn} → adm run {name}.{mn} [args…] · runs in {where_str}");
+                }
             }
         }
     }
@@ -527,7 +569,9 @@ pub fn model(r: &crate::command::modelview::ModelReport) -> String {
             let call = match o.call {
                 OpCall::Read => format!("adm read {name}/<id>"),
                 OpCall::ReadShowsHow => format!("adm read {name}/<id> (shows how the agent gets it)"),
-                OpCall::Op => format!("adm op {name}.{} [args…]", o.name),
+                OpCall::ReadSkill => format!("adm read {name}/<id> (skill: {})", o.skill_md.as_deref().unwrap_or_default()),
+                OpCall::Run => format!("adm run {name}.{} [args…]", o.name),
+                OpCall::Skill => o.skill_md.clone().unwrap_or_default(),
                 OpCall::Agent => "performed by the agent".into(),
             };
             match &o.runs_in {
@@ -541,6 +585,9 @@ pub fn model(r: &crate::command::modelview::ModelReport) -> String {
                 None => {
                     let _ = writeln!(s, "- {} → {call}", o.name);
                 }
+            }
+            if let Some(d) = &o.description {
+                let _ = writeln!(s, "  {d}");
             }
         }
     }

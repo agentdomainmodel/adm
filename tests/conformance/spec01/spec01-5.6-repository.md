@@ -13,14 +13,14 @@ error .adm/model.adm:10:35 body-invalid body field `count` must be a single text
 error .adm/model.adm:10:41 body-invalid body names `missing`, which is not a root field of `Decision`
 error .adm/model.adm:10:49 body-invalid `background` is listed twice in body
 error .adm/model.adm:22:10 path-invalid a jsonl path names a file ending in .jsonl
-error .adm/model.adm:31:27 run-command-missing command `python3-does-not-exist` is not found
-error .adm/model.adm:32:21 run-command-missing command `.adm/scripts/missing.sh` is not found
-error .adm/model.adm:39 path-overlap instance places of `Log` and `LogEntry` overlap: give each Entity its own place
-error .adm/model.adm:48:10 path-invalid an absolute path is not allowed: write a path relative to the model root
-error .adm/model.adm:56:10 path-invalid the path leaves the model root
-error .adm/model.adm:64:10 path-invalid an instance place cannot be inside .adm/
-error .adm/model.adm:71 path-overlap instance places of `Decision` and `Docs` overlap: give each Entity its own place
-error .adm/model.adm:91:14 slot-missing `repository external` of `Thread` needs `op get`
+error .adm/model.adm:32:11 run-command-missing command `python3-does-not-exist` is not found
+error .adm/model.adm:35:11 run-command-missing command `.adm/scripts/missing.sh` is not found
+error .adm/model.adm:43 path-overlap instance places of `Log` and `LogEntry` overlap: give each Entity its own place
+error .adm/model.adm:52:10 path-invalid an absolute path is not allowed: write a path relative to the model root
+error .adm/model.adm:60:10 path-invalid the path leaves the model root
+error .adm/model.adm:68:10 path-invalid an instance place cannot be inside .adm/
+error .adm/model.adm:75 path-overlap instance places of `Decision` and `Docs` overlap: give each Entity its own place
+error .adm/model.adm:97:14 slot-missing `repository external` of `Thread` needs `op get`
 → instance checks skipped: declaration errors
 → 13 errors, 0 warnings
 

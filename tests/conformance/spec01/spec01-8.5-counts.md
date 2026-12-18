@@ -14,12 +14,12 @@ error .adm/model.adm:12:3 slot-duplicate field `tags` has `many` more than once
 error .adm/model.adm:14:17 slot-duplicate field `tags` has more than one `description`
 error .adm/model.adm:16:10 slot-missing policy `Careful` needs `rule`
 error .adm/model.adm:22:14 slot-duplicate spec `Big` has more than one `criteria`
-error .adm/model.adm:24:10 slot-missing method `ship` needs `description`
+error .adm/model.adm:24:10 slot-missing method `ship` needs `description`, `run` or `skill`
 error .adm/model.adm:29:16 root-only-item `repository` belongs to the Aggregate root: entity `Line` is inside a boundary
 error .adm/model.adm:30:15 root-only-item `invariant` belongs to the Aggregate root: entity `Line` is inside a boundary
 error .adm/model.adm:37:14 slot-missing `repository external` of `Mail` needs `id`
 error .adm/model.adm:37:14 slot-missing `repository external` of `Mail` needs `op get`
-error .adm/model.adm:38:8 slot-missing op `list` needs `description`
+error .adm/model.adm:38:8 slot-missing op `list` needs `description`, `run` or `skill`
 → instance checks skipped: declaration errors
 → 14 errors, 0 warnings
 

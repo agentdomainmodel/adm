@@ -1,6 +1,6 @@
 # spec04 0.3 · spec03 0: one rule for upstream aliases in every command
 
-An alias that is not registered is an argument error (exit 2) in `model`, `ir`, `op` and `read` alike.
+An alias that is not registered is an argument error (exit 2) in `model`, `ir`, `run` and `read` alike.
 `home` has declaration errors: its declarations still show (`adm model home.Note`), its instances do not
 (`adm read home.Note/a` is unavailable).
 
@@ -13,7 +13,7 @@ $ adm ir --instance-schema zz.Thing
 ? 2
 error invalid-argument no upstream `zz` in this model · adm brief
 
-$ adm op zz.Thing.get
+$ adm run zz.Thing.get
 ? 2
 error invalid-argument no upstream `zz` in this model · adm brief
 

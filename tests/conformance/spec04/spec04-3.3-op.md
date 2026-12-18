@@ -1,4 +1,4 @@
-# spec04 3.3, spec02 4.1, spec03 4.3: run, external stores and adm op
+# spec04 3.3, spec02 4.1, spec03 4.3: run, external stores and adm run
 
 `run` has no shell: the command is split on spaces with quotes grouping, call arguments are appended whole, it runs in the
 declaring model's root with `ADM_ROOT` set to it. `op get` prints one canonical JSON object or `null`; with fields declared
@@ -182,7 +182,7 @@ warning adm_instances/Trip/osaka.yaml:8:1 external-get-skipped Note: op get is p
 error op get Mail/extra:1:23 undeclared-key `color` is not a field or an Entity of Mail
 → 3 errors, 1 warning
 
-$ adm op Mail.args one "two three" -- --flag
+$ adm run Mail.args one "two three" -- --flag
 argc=6
 [fixed]
 [two words]
@@ -191,32 +191,32 @@ argc=6
 [--]
 [--flag]
 
-$ adm op Mail.args -- --json
+$ adm run Mail.args -- --json
 argc=3
 [fixed]
 [two words]
 [--json]
 
-$ adm op Mail.args --json
+$ adm run Mail.args --json
 argc=3
 [fixed]
 [two words]
 [--json]
 
-$ adm op Mail.args -h
+$ adm run Mail.args -h
 argc=3
 [fixed]
 [two words]
 [-h]
 
-$ adm op Mail.args -- -- x
+$ adm run Mail.args -- -- x
 argc=4
 [fixed]
 [two words]
 [--]
 [x]
 
-$ adm op Mail.args -- -- -- x
+$ adm run Mail.args -- -- -- x
 argc=5
 [fixed]
 [two words]
@@ -224,23 +224,30 @@ argc=5
 [--]
 [x]
 
-$ adm op Mail.search
+$ adm run Mail.search
 ? 1
 → model root [CWD] (found from cwd)
 → performed by the agent: Gmail MCP 도구의 search로 찾는다.
 
-$ adm op Mail.nope
+$ adm run Mail.nope
 ? 2
-error invalid-argument Mail has no op `nope` (ops: get, args, fail, big, search)
+error invalid-argument Mail has no op or method `nope` (activities: args, big, fail, get, search)
 
-$ adm op Mail.big
+$ adm run --json Mail.big
 ? 1
-error run-failed Mail.big: stopped: standard output passed 1048576 bytes (output limit)
+{
+  "root": "[CWD]",
+  "anchor": "cwd",
+  "error": {
+    "code": "run-failed",
+    "message": "Mail.big: stopped: standard output passed 1048576 bytes (output limit)"
+  }
+}
 
-$ adm op Mail.get abc
+$ adm run Mail.get abc
 {"id":"abc","subject":"예약 확인","place":"Place/osaka"}
 
-$ adm op home.Email.where
+$ adm run home.Email.where
 {"adm_root":"home","cwd":"home"}
 
 $ adm read home.Email/e-1
@@ -257,7 +264,7 @@ $ adm read home.Email/e-1
 $ adm model Mail
 → model root [CWD] (found from cwd)
 # Mail (메일) · Aggregate root
-→ declared at .adm/model.adm:15-32
+→ declared at .adm/model.adm:15-39
 
 ## Declaration
 ```adm
@@ -266,12 +273,19 @@ entity Mail (메일) {
   identity 메일 한 통이 하나다.
   repository external {
     id Gmail 메시지 id. `/`가 들어갈 수 있다.
-    op get (메일 읽기) run sh .adm/scripts/get.sh {
+    op get (메일 읽기) {
+      run sh .adm/scripts/get.sh
       description 메일 하나를 정본 JSON으로 낸다.
     }
-    op args (인자 보기) run sh .adm/scripts/args.sh fixed "two words"
-    op fail (실패) run sh .adm/scripts/fail.sh
-    op big (큰 출력) run sh .adm/scripts/big.sh
+    op args (인자 보기) {
+      run sh .adm/scripts/args.sh fixed "two words"
+    }
+    op fail (실패) {
+      run sh .adm/scripts/fail.sh
+    }
+    op big (큰 출력) {
+      run sh .adm/scripts/big.sh
+    }
     op search (메일 찾기) {
       description Gmail MCP 도구의 search로 찾는다.
     }
@@ -291,9 +305,9 @@ incoming
 external
 → not read by adm: write through the store's own tools
 - get → adm read Mail/<id> · runs in the model root
-- args → adm op Mail.args [args…] · runs in the model root
-- fail → adm op Mail.fail [args…] · runs in the model root
-- big → adm op Mail.big [args…] · runs in the model root
+- args → adm run Mail.args [args…] · runs in the model root
+- fail → adm run Mail.fail [args…] · runs in the model root
+- big → adm run Mail.big [args…] · runs in the model root
 - search → performed by the agent
 
 `````

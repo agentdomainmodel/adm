@@ -34,14 +34,14 @@
 | 메시지 | 내용 |
 |---|---|
 | `initialize` | 호스트와 `adm`이 프로토콜 판(`protocol_version`)과 IR 판(`ir_version`)을 맞춘다 |
-| 명령 메서드 | `brief`·`model`·`read`·`search`·`check`·`impact`·`export`·`import`·`op`·`ir`. 인자는 CLI 인자와 같은 이름(snake_case)이고 `root`(모델 루트)를 반드시 받는다. 결과는 그 명령의 `--json`과 같다(`export`는 정본 JSON 객체 배열 또는 `out` 파일 저장, `import`는 `instances` 배열 또는 `file` 경로, `op`는 `{root, anchor, exit_code, stdout, stderr}`) |
+| 명령 메서드 | `brief`·`model`·`read`·`search`·`check`·`impact`·`export`·`import`·`run`·`ir`. 인자는 CLI 인자와 같은 이름(snake_case)이고 `root`(모델 루트)를 반드시 받는다. 결과는 그 명령의 `--json`과 같다(`export`는 정본 JSON 객체 배열 또는 `out` 파일 저장, `import`는 `instances` 배열 또는 `file` 경로, `run`은 `{root, anchor, exit_code, stdout, stderr}`) |
 | `watch` / `unwatch` | 모델 루트 하나의 변경 알림을 켜고 끈다(지정한 루트만 감시한다. 상류 모델 변경도 받으려면 상류 루트도 `watch`한다) |
 | `changed` (알림) | `{root, files, addresses?, declaration_changed}`. 워처가 정본 파일의 변경을 보면 보낸다(`addresses`는 파일명=id인 `yaml`·`markdown`에서 채우며 `jsonl`은 파일 단위 변경만 알릴 수 있다). 뷰어가 화면을 다시 그리거나 호스트가 캐시를 버리는 데 쓴다 |
 | `shutdown` | 끝낸다 |
 
 - 한 `adm serve`는 여러 모델 루트를 함께 연다. 호스트 하나가 여러 에이전트의 모델을 다루기 때문이다(`04` 1.5절에서 라이브러리가 루트를 인자로 받는 까닭과 같다).
 - 오류는 JSON-RPC 오류 객체로 내고 `data`에 `--json`의 `error`(`code`·`message`)를 싣는다.
-- **세부**: `initialize`의 결과는 `{protocol_version: "1.0", ir_version, adm_version, methods, watch}`다. 명령 오류는 JSON-RPC 코드 `-32000`, 인자 오류(형이 틀린 값, 범위 밖의 수, 코어의 `invalid-argument` 포함)는 `-32602`(`data.code`는 `invalid-argument`), 요청 모양 오류(배열 batch 요청, 문자열이 아닌 `method`)는 `-32600`, 없는 메서드(첫 판의 `watch`·`unwatch` 포함)는 `-32601`, 틀 오류(`Content-Length`가 없거나 틀림, 64 MiB를 넘는 본문, UTF-8이 아닌 본문, `04` 0.3절 입력 상한)는 `-32700`이다. 틀 오류 뒤에는 메시지 경계를 믿을 수 없으므로 답한 뒤 끝낸다. 형이 틀린 인자를 기본값으로 바꿔 진행하지 않는다. 알림에는 답하지 않고, `shutdown`은 `null`로 답한 뒤 끝난다(`exit` 알림·표준 입력 닫힘으로도 끝난다). `root`는 `adm serve`를 띄운 작업 폴더 기준(절대 경로 권장)이고 `export`의 `out`·`import`의 `file`은 그 모델 루트 기준이다. `import`는 `instances`(`"id"`를 담은 정본 객체 배열) 또는 `file`을 받는다. `op`의 표준 오류는 `stderr`에 담는다. 요청마다 모델을 새로 열고 1단계 `stat` 대조로 맞춘다(`03` 1.3절).
+- **세부**: `initialize`의 결과는 `{protocol_version: "1.0", ir_version, adm_version, methods, watch}`다. 명령 오류는 JSON-RPC 코드 `-32000`, 인자 오류(형이 틀린 값, 범위 밖의 수, 코어의 `invalid-argument` 포함)는 `-32602`(`data.code`는 `invalid-argument`), 요청 모양 오류(배열 batch 요청, 문자열이 아닌 `method`)는 `-32600`, 없는 메서드(첫 판의 `watch`·`unwatch` 포함)는 `-32601`, 틀 오류(`Content-Length`가 없거나 틀림, 64 MiB를 넘는 본문, UTF-8이 아닌 본문, `04` 0.3절 입력 상한)는 `-32700`이다. 틀 오류 뒤에는 메시지 경계를 믿을 수 없으므로 답한 뒤 끝낸다. 형이 틀린 인자를 기본값으로 바꿔 진행하지 않는다. 알림에는 답하지 않고, `shutdown`은 `null`로 답한 뒤 끝난다(`exit` 알림·표준 입력 닫힘으로도 끝난다). `root`는 `adm serve`를 띄운 작업 폴더 기준(절대 경로 권장)이고 `export`의 `out`·`import`의 `file`은 그 모델 루트 기준이다. `import`는 `instances`(`"id"`를 담은 정본 객체 배열) 또는 `file`을 받는다. `run`의 표준 오류는 `stderr`에 담는다. 요청마다 모델을 새로 열고 1단계 `stat` 대조로 맞춘다(`03` 1.3절).
 
 ---
 
@@ -88,7 +88,7 @@
 **관점**: `adm`은 쓰기 길목을 막지 않고, 선언이 가리킨 로컬 명령(`run`)을 그대로 실행한다. 그래서 동시 편집 조율, 신뢰할 수 없는 모델의 격리, 비밀값 공급은 호스트의 신뢰 경계로 명확히 남긴다.
 
 - **잠금을 두지 않는다**: `adm`은 쓰기 길목에 서지 않으므로 같은 모델 루트에 여러 쓰는 쪽(세션·사람·스크립트)이 있어도 막지 않는다. 색인은 WAL로 동시 읽기·갱신을 받친다(`03` 0절). 같은 파일을 함께 고치는 충돌은 파일과 git의 일이며, 여러 세션이 한 모델을 함께 쓰게 하는 호스트는 자기 도구(`Task` 점유 등)로 조율한다.
-- **`run`은 선언이 가리킨 명령을 실행한다**: `read`·`check --check-external`·`op`는 모델 선언(상류 포함)이 가리킨 스크립트를 실행한다(`04` 3.3절). 모델 루트는 코드 저장소의 스크립트처럼 믿고 쓰는 자리다. 믿을 수 없는 모델을 여는 호스트는 `run`을 막거나 격리해서 돌린다.
+- **`run`은 선언이 가리킨 명령을 실행한다**: `read`·`check --check-external`·`run`은 모델 선언(상류 포함)이 가리킨 스크립트를 실행한다(`04` 3.3절). 모델 루트는 코드 저장소의 스크립트처럼 믿고 쓰는 자리다. 믿을 수 없는 모델을 여는 호스트는 `run`을 막거나 격리해서 돌린다.
 - **비밀값**: `run`은 호스트에게서 물려받은 환경으로 돈다. 비밀값을 어떻게 보관하고 넘길지는 호스트의 몫이다(`00` 2절). 선언과 인스턴스에는 비밀값을 적지 않는다.
 
 ---

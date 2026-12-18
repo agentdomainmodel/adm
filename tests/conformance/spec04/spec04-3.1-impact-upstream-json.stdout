@@ -17,12 +17,12 @@
     },
     {
       "file": ".adm/model.adm",
-      "line": 118,
+      "line": 120,
       "text": "mail (메일) ref home.Email required"
     },
     {
       "file": ".adm/model.adm",
-      "line": 122,
+      "line": 124,
       "text": "use home.Email"
     }
   ],
@@ -63,27 +63,27 @@
     },
     {
       "file": ".adm/model.adm",
-      "line": 89,
+      "line": 91,
       "text": "summary 보낸 메일 한 통의 기록"
     },
     {
       "file": ".adm/model.adm",
-      "line": 90,
+      "line": 92,
       "text": "identity 보낸 메일 한 통이 기록 하나다."
     },
     {
       "file": ".adm/model.adm",
-      "line": 115,
+      "line": 117,
       "text": "summary 회신해야 할 메일 하나"
     },
     {
       "file": ".adm/model.adm",
-      "line": 116,
+      "line": 118,
       "text": "identity 메일 하나가 할 일 하나다."
     },
     {
       "file": ".adm/model.adm",
-      "line": 124,
+      "line": 126,
       "text": "criteria 받은 지 24시간이 지나도록 회신하지 않은 거래처 메일."
     },
     {

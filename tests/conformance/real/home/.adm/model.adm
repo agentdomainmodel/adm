@@ -57,6 +57,10 @@ entity SecretVault (비밀 보관소) {
     rationale 1Password UI에서 사람이 이름을 정리해도 자동화가 깨지지 않으면서, 제공자별로 키가 한데 모이게 하기 위해서다.
   }
 
-  method sync (비밀 사본 동기화) skill .adm/skills/secret-vault/sync
-  method export (비밀 임시 추출) skill .adm/skills/secret-vault/export
+  method sync (비밀 사본 동기화) {
+    skill .adm/skills/secret-vault/sync
+  }
+  method export (비밀 임시 추출) {
+    skill .adm/skills/secret-vault/export
+  }
 }

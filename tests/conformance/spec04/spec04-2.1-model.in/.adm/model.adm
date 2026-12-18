@@ -75,7 +75,9 @@ entity LodgingBooking (숙소 예약) {
     rationale 일정이 바뀔 때 수수료를 물지 않기 위해서다.
   }
 
-  method cancel (예약 취소) skill .adm/skills/lodging-booking/cancel
+  method cancel (예약 취소) {
+    skill .adm/skills/lodging-booking/cancel
+  }
 }
 
 entity MailLog (메일 기록) {
@@ -121,6 +123,8 @@ use home.Email {
 
 use home.Contact
 
-service plan-route (동선 짜기) skill .adm/skills/plan-route
+service plan-route (동선 짜기) {
+  skill .adm/skills/plan-route
+}
 
 use home.backup

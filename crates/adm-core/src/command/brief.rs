@@ -46,6 +46,25 @@ impl MapNote {
     }
 }
 
+/// How a Service on the brief map is performed (`spec/04` 1.2).
+#[derive(Debug, Clone, Serialize, JsonSchema)]
+#[serde(tag = "form", rename_all = "snake_case")]
+pub enum ServiceBrief {
+    Skill {
+        skill_md: String,
+        #[serde(skip_serializing_if = "Option::is_none")]
+        description: Option<String>,
+    },
+    Run {
+        #[serde(skip_serializing_if = "Option::is_none")]
+        description: Option<String>,
+    },
+    Prose {
+        #[serde(skip_serializing_if = "Option::is_none")]
+        description: Option<String>,
+    },
+}
+
 /// A named element shown by its title.
 #[derive(Debug, Clone, Serialize, JsonSchema)]
 pub struct Titled {
@@ -75,9 +94,9 @@ pub struct MapItem {
     pub count: Option<usize>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub upstream: Option<String>,
-    /// `SKILL.md` description of a Service.
+    /// How a Service is performed (skill, run or prose).
     #[serde(skip_serializing_if = "Option::is_none")]
-    pub skill: Option<String>,
+    pub service: Option<ServiceBrief>,
     /// Policies that apply to an Entity (shared ones it uses, then its own), by title: signposts
     /// that `adm model` unfolds in full (`spec/04` 1.2).
     #[serde(skip_serializing_if = "Vec::is_empty", default)]
@@ -219,7 +238,7 @@ pub fn run(ctx: &Context) -> Result<BriefReport, CmdError> {
                         _ => None,
                     },
                     upstream: None,
-                    skill: None,
+                    service: None,
                     policies: titles(e.applied_policies.iter().chain(&e.policies)),
                     methods: method_titles(e.methods.iter()),
                     note: None,
@@ -237,7 +256,7 @@ pub fn run(ctx: &Context) -> Result<BriefReport, CmdError> {
                 path: None,
                 count: None,
                 upstream: None,
-                skill: s.skill.description.clone(),
+                service: Some(service_brief(&model, s)),
                 policies: vec![],
                 methods: vec![],
                 note: None,
@@ -287,7 +306,7 @@ fn use_item(model: &Model, world: Option<&World>, u: &ir::UseElement) -> MapItem
         path: None,
         count: None,
         upstream: Some(u.alias.clone()),
-        skill: None,
+        service: None,
         policies: vec![],
         methods: vec![],
         note: None,
@@ -318,9 +337,22 @@ fn use_item(model: &Model, world: Option<&World>, u: &ir::UseElement) -> MapItem
             }
         }
     } else if let Some(s) = up.services().find(|s| s.name == u.name) {
-        item.skill = s.skill.description.clone();
+        item.service = Some(service_brief(up, s));
     }
     item
+}
+
+fn service_brief(owner: &Model, s: &ir::Service) -> ServiceBrief {
+    if let Some(sk) = &s.skill {
+        ServiceBrief::Skill {
+            skill_md: format!("{}{}/SKILL.md", owner.prefix, sk.path.trim_end_matches('/')),
+            description: sk.description.clone(),
+        }
+    } else if s.run.is_some() {
+        ServiceBrief::Run { description: s.description.clone() }
+    } else {
+        ServiceBrief::Prose { description: s.description.clone() }
+    }
 }
 
 fn titles<'a>(policies: impl Iterator<Item = &'a ir::Policy>) -> Vec<Titled> {

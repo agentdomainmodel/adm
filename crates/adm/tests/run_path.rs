@@ -12,7 +12,7 @@ fn run_programs_are_looked_up_on_the_given_path() {
     std::fs::create_dir_all(root.join(".adm")).expect("dir");
     std::fs::write(
         root.join(".adm/model.adm"),
-        "model m (모델) {\n  summary s\n}\n\nentity Raw (자료) {\n  summary s\n  identity i\n  repository external {\n    id 바깥 id\n    op get (읽기) run ls\n  }\n}\n",
+        "model m (모델) {\n  summary s\n}\n\nentity Raw (자료) {\n  summary s\n  identity i\n  repository external {\n    id 바깥 id\n    op get (읽기) {\n      run ls\n    }\n  }\n}\n",
     )
     .expect("model");
     let missing = |path: Option<&str>| {

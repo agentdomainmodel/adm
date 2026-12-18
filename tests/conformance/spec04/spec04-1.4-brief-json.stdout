@@ -60,8 +60,8 @@
       "source": "entity MailLog (메일 기록)",
       "span": {
         "file": ".adm/model.adm",
-        "start_line": 81,
-        "end_line": 81
+        "start_line": 83,
+        "end_line": 83
       },
       "name": "MailLog",
       "title": "메일 기록",
@@ -76,8 +76,8 @@
       "source": "entity Decision (결정)",
       "span": {
         "file": ".adm/model.adm",
-        "start_line": 90,
-        "end_line": 90
+        "start_line": 92,
+        "end_line": 92
       },
       "name": "Decision",
       "title": "결정",
@@ -92,8 +92,8 @@
       "source": "entity ReplyTask (회신 할 일)",
       "span": {
         "file": ".adm/model.adm",
-        "start_line": 107,
-        "end_line": 107
+        "start_line": 109,
+        "end_line": 109
       },
       "name": "ReplyTask",
       "title": "회신 할 일",
@@ -108,8 +108,8 @@
       "source": "use home.Email",
       "span": {
         "file": ".adm/model.adm",
-        "start_line": 115,
-        "end_line": 115
+        "start_line": 117,
+        "end_line": 117
       },
       "name": "home.Email",
       "title": "메일",
@@ -128,8 +128,8 @@
       "source": "use home.Contact",
       "span": {
         "file": ".adm/model.adm",
-        "start_line": 122,
-        "end_line": 122
+        "start_line": 124,
+        "end_line": 124
       },
       "name": "home.Contact",
       "title": "연락처",
@@ -148,28 +148,36 @@
     },
     {
       "kind": "service",
-      "source": "service plan-route (동선 짜기) skill .adm/skills/plan-route",
+      "source": "service plan-route (동선 짜기)",
       "span": {
         "file": ".adm/model.adm",
-        "start_line": 124,
-        "end_line": 124
+        "start_line": 126,
+        "end_line": 126
       },
       "name": "plan-route",
       "title": "동선 짜기",
-      "skill": "여행의 일차별 동선을 짠다."
+      "service": {
+        "form": "skill",
+        "skill_md": ".adm/skills/plan-route/SKILL.md",
+        "description": "여행의 일차별 동선을 짠다."
+      }
     },
     {
       "kind": "use_service",
       "source": "use home.backup",
       "span": {
         "file": ".adm/model.adm",
-        "start_line": 126,
-        "end_line": 126
+        "start_line": 130,
+        "end_line": 130
       },
       "name": "home.backup",
       "title": "백업",
       "upstream": "home",
-      "skill": "공유 자산을 백업한다."
+      "service": {
+        "form": "skill",
+        "skill_md": "home/.adm/skills/backup/SKILL.md",
+        "description": "공유 자산을 백업한다."
+      }
     }
   ],
   "policies": [

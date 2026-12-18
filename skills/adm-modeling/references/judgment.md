@@ -131,7 +131,7 @@ The four media (`yaml`, `markdown`, `jsonl`, `external`) are chosen by three seq
 
 ### `repository` Ops on Built-in Media
 
-Built-in media already have `adm read` and `adm search`. Add `op … run …` to a built-in `repository` only for specialized queries or domain aggregations you reuse repeatedly.
+Built-in media already have `adm read` and `adm search`. Add an `op` to a built-in `repository` only for specialized queries or domain aggregations you reuse repeatedly.
 
 ---
 
@@ -174,15 +174,21 @@ Add a `where` block to a `spec` **only when it captures 100% of `criteria`** wit
 
 ## 7. Activities: Repository vs Method vs Service
 
+Activities separate along two orthogonal axes—**where they belong (scope)** and **how they are performed (form)**:
+
 | Element | Scope | Location |
 |---|---|---|
 | **`Repository` `op`** | Read-only retrieval, filtering, aggregation on one Entity's store | `repository { op … }` |
 | **`method`** | Established work on **one already-identified Aggregate instance** (including its child Entities) | Root Entity (`method`) |
-| **`Service`** | Work spanning **multiple Aggregates**, or interpreting external input to create/match/update instances | Top-level `service` (always a Skill) |
+| **`Service`** | Work spanning **multiple Aggregates**, or interpreting external input to create/match/update instances | Top-level `service` |
 
-- **Keep activities thin**: Write a short `method` (10 lines or fewer) inline with `description`. Move it to a Skill (`skill .adm/skills/...`) when it grows longer or needs helper scripts/reference files.
+All three share the same block syntax and choose one of three forms:
+- **Prose (`description`)**: Short procedure (10 lines or fewer) the agent performs directly.
+- **Command (`run` + optional `description`)**: A single deterministic command or script invoked via `adm run` (put standalone scripts in `.adm/scripts/`). Do not wrap a single command and short usage note in a Skill package just because it has a script.
+- **Skill (`skill`)**: Long procedure (>10 lines), branching workflow, or multi-step helper scripts/reference files (put step helpers in `.adm/skills/<name>/scripts/`). `SKILL.md` owns the description and steps, so do not repeat `run` or `description` in `.adm/model.adm`.
+
 - **Name by purpose and trigger, not mechanism**: Describe *when* and *why* to invoke the activity, not low-level implementation mechanics.
-- **Do not duplicate standing rules**: Refer to Policies and Specifications by name inside `SKILL.md` instead of copying their rules.
+- **Do not duplicate standing rules**: Refer to Policies and Specifications by name inside `description` or `SKILL.md` instead of copying their rules.
 - **Stateless**: Activities do not hold ongoing workflow state. Track in-progress work outside the model, or model auditable domain events as Entities.
 
 ---

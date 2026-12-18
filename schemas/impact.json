@@ -91,6 +91,7 @@
         "policy",
         "spec",
         "method",
+        "op",
         "service",
         "upstream",
         "upstream_element",
