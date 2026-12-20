@@ -66,6 +66,11 @@ fn yaml_fields(out: &mut Vec<L>, fields: &[ir::Field], indent: usize) {
                 out.push(L { text: format!("{pad}{}:", f.key), comment: mods(f, &[]) });
                 out.push(L { text: format!("{pad}  - {}", placeholder(f)), comment: String::new() });
             }
+            // A `|-` block takes the text as written: `: `, ` #`, quotes and backticks need no escaping.
+            "text" => {
+                out.push(L { text: format!("{pad}{}: |-", f.key), comment: mods(f, &[]) });
+                out.push(L { text: format!("{pad}  <text>"), comment: String::new() });
+            }
             _ => out.push(L { text: format!("{pad}{}: {}", f.key, placeholder(f)), comment: mods(f, &[]) }),
         }
     }

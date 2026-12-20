@@ -252,7 +252,8 @@ yaml · path omitted → adm_instances/LodgingBooking/<id>.yaml · 3 instances
 ## Instance Template
 ```yaml
 trip: Trip/<id>                    # required
-amount: <text>
+amount: |-
+  <text>
 status: confirmed | cancelled      # required
 confirmation: home.Email/<id>
 ```
@@ -262,7 +263,7 @@ confirmation: home.Email/<id>
 
 **인스턴스 모양 양식**: 빈 인스턴스를 만드는 명령이 없으므로(`02` 0절) 에이전트는 이 양식을 보고 파일을 직접 쓴다. 안내 없이 쓰면 경계 안 Entity를 식별자 없는 목록으로, `choice`를 판별 키로 적는 실수가 난다. 그래서 양식은 이 대상의 파일이 정확히 어떻게 생기는지를 보인다.
 - 선언된 모든 칸을 선언 순서대로 싣는다(`required`가 아닌 칸도). 빠진 칸은 없는 칸으로 읽힌다.
-- 값 자리는 자료형 이름 그대로(`<text>`·`<number>`·`<date>`·`Trip/<id>`), 꾸밈말은 주석(`# required`·`# many`)으로 선언과 같은 말을 쓴다.
+- 값 자리는 자료형 이름 그대로(`<text>`·`<number>`·`<date>`·`Trip/<id>`), 꾸밈말은 주석(`# required`·`# many`)으로 선언과 같은 말을 쓴다. 한 값짜리 `text` 칸은 `<키>: |-` 아래 들여 쓴 `<text>`로 보인다. 손으로 쓴 글이 YAML 문법에 걸려 깨지거나 잘리지 않게 하는 모양이다(`02` 3.1절). `many` 원소는 `- <text>`다.
 - `choice`는 `a | b`로 적는다. 하위 칸이 있는 보기는 그 보기를 펼쳐 보이고 나머지 보기를 주석으로 밝힌다. `ref A | B`는 `A/<id> | B/<id>`.
 - 경계 안 Entity는 이름 키 아래 맵으로, 깊이와 상관없이 다 보인다.
 - **`markdown`**: frontmatter와 `body` 칸의 `## <키>` 섹션을 `body`에 적은 순서대로 보인다.
@@ -272,7 +273,8 @@ confirmation: home.Email/<id>
 ## Instance Template
 ```markdown
 ---
-title: <text>                    # required
+title: |-                        # required
+  <text>
 status: proposed | accepted      # required
 decided_on: <date>
 ---

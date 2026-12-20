@@ -156,22 +156,34 @@ yaml · path omitted → adm_instances/DocSet/<id>.yaml · 2 instances
 
 ## Instance Template
 ```yaml
-name: <text>                                        # required
-summary: <text>                                     # required
+name: |-                                            # required
+  <text>
+summary: |-                                         # required
+  <text>
 genre: tutorial | how-to | reference | explanation  # required
-house_style: <text>                                 # required
-manuscript: <text>                                  # required
-publish_path: <text>                                # required
+house_style: |-                                     # required
+  <text>
+manuscript: |-                                      # required
+  <text>
+publish_path: |-                                    # required
+  <text>
 status: active | retired                            # required
 Edition:
   <id>:
     published_on: <date>                            # required
-    thesis: <text>                                  # required
-    structure: <text>                               # required
-    voice: <text>                                   # required
-    principles: <text>                              # required
+    thesis: |-                                      # required
+      <text>
+    structure: |-                                   # required
+      <text>
+    voice: |-                                       # required
+      <text>
+    principles: |-                                  # required
+      <text>
     exemplars:                                      # many
-      - location: <text>                            # required
-        shows: <text>                               # required
-    archive: <text>
+      - location: |-                                # required
+          <text>
+        shows: |-                                   # required
+          <text>
+    archive: |-
+      <text>
 ```

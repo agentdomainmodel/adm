@@ -51,8 +51,14 @@ fn at_of(m: &saphyr_parser::Marker, line_offset: u32) -> At {
 pub fn parse(src: &str, line_offset: u32) -> Result<Node, YamlError> {
     let mut b = Builder { stack: Vec::new(), anchors: HashMap::new(), root: None, docs: 0, line_offset, unfolded: 0 };
     for ev in Parser::new_from_str(src) {
-        let (ev, span) =
-            ev.map_err(|e| YamlError { at: at_of(e.marker(), line_offset), message: e.info().to_string(), duplicate_key: false })?;
+        let (ev, span) = ev.map_err(|e| {
+            let at = at_of(e.marker(), line_offset);
+            let mut message = e.info().to_string();
+            if let Some(hint) = plain_value_hint(src, at, line_offset) {
+                message = format!("{message} · {hint}");
+            }
+            YamlError { at, message, duplicate_key: false }
+        })?;
         b.event(ev, at_of(&span.start, line_offset))?;
     }
     Ok(b.root.unwrap_or(Node::Map { entries: vec![], at: At { line: 1 + line_offset, col: 1 } }))
@@ -78,6 +84,48 @@ struct Builder {
     line_offset: u32,
     /// Nodes added by aliases so far (`spec/04` 0.3 input limit).
     unfolded: usize,
+}
+
+/// Why a parse error that falls inside the value of a `<key>: <value>` line happened, and how to write the
+/// value instead: a text written plain breaks on `: `, on a YAML indicator at its start, or on text after
+/// a closing quote. A `|-` block takes every character as written (`spec/02` 3.1).
+fn plain_value_hint(src: &str, at: At, line_offset: u32) -> Option<String> {
+    let line = src.lines().nth(at.line.checked_sub(line_offset + 1)? as usize)?;
+    let chars: Vec<char> = line.chars().collect();
+    let mut i = chars.iter().take_while(|c| **c == ' ').count();
+    if chars.get(i) == Some(&'-') && chars.get(i + 1) == Some(&' ') {
+        i += 1;
+        i += chars[i..].iter().take_while(|c| **c == ' ').count();
+    }
+    let key_start = i;
+    i += chars[i..].iter().take_while(|c| c.is_alphanumeric() || **c == '_' || **c == '-').count();
+    if i == key_start || chars.get(i) != Some(&':') || chars.get(i + 1) != Some(&' ') {
+        return None;
+    }
+    let key: String = chars[key_start..i].iter().collect();
+    let value_start = i + 1 + chars[i + 1..].iter().take_while(|c| **c == ' ').count();
+    let first = *chars.get(value_start)?;
+    if (at.col as usize) <= value_start {
+        return None;
+    }
+    let value: String = chars[value_start..].iter().collect();
+    let why = match first {
+        '"' | '\'' => format!("the value goes on after its closing {}", crate::render::code(&first.to_string())),
+        '[' | '{' => {
+            let close = if first == '[' { ']' } else { '}' };
+            let after = value.rfind(close).map(|n| value[n + 1..].trim_start()).unwrap_or("");
+            if after.is_empty() || after.starts_with('#') {
+                return None;
+            }
+            format!("a plain value cannot start with {}", crate::render::code(&first.to_string()))
+        }
+        '`' | '@' | '%' | '*' | '&' | '!' | '|' | '>' => {
+            format!("a plain value cannot start with {}", crate::render::code(&first.to_string()))
+        }
+        _ if value.contains(": ") || value.trim_end().ends_with(':') => "a plain value cannot hold `: `".to_string(),
+        _ => return None,
+    };
+    Some(format!("{why}: write `{key}` as a `|-` block"))
 }
 
 fn limit(at: At, message: String) -> YamlError {
@@ -225,6 +273,24 @@ mod tests {
         let Node::Map { entries, .. } = m else { panic!() };
         let Node::Map { entries: inner, .. } = &entries[0].2 else { panic!() };
         assert_eq!(inner[0].1, At { line: 3, col: 3 });
+    }
+
+    #[test]
+    fn plain_value_hints() {
+        let hint = |src: &str| parse(src, 0).expect_err("broken").message;
+        assert_eq!(
+            hint("claim: 원인: 설정이 없다\n"),
+            "mapping values are not allowed in this context · a plain value cannot hold `: `: write `claim` as a `|-` block"
+        );
+        assert!(hint("a: x\nnote: `adm`은 도구다\n").ends_with("a plain value cannot start with `` ` ``: write `note` as a `|-` block"));
+        assert!(hint("note: \"따옴표\" 뒤에 글\n").contains("the value goes on after its closing `\"`"));
+        assert!(hint("a:\n  - b: [초안] 문서\n").ends_with("a plain value cannot start with `[`: write `b` as a `|-` block"));
+        // In the frontmatter the lines are shifted; the hint still reads the right line.
+        let e = parse("title: 끝에 콜론:\n", 1).expect_err("broken");
+        assert!(e.message.ends_with("write `title` as a `|-` block"), "{}", e.message);
+        // Not inside a plain value: no hint.
+        assert!(!hint("trip: [Trip/osaka-2026\n").contains(" · "));
+        assert!(!hint("a: x\n  b: y\n").contains(" · "));
     }
 
     #[test]

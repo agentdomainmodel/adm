@@ -79,11 +79,13 @@ yaml · path omitted → adm_instances/LodgingBooking/<id>.yaml · 1 instance
 ## Instance Template
 ```yaml
 trip: Trip/<id>                # required
-amount: <text>
+amount: |-
+  <text>
 status: confirmed | cancelled  # required
 payment:                       # or: onsite
   card:
-    last4: <text>              # required
+    last4: |-                  # required
+      <text>
 confirmation: home.Email/<id>
 ```
 
@@ -132,18 +134,23 @@ yaml · path omitted → adm_instances/Trip/<id>.yaml · 2 instances
 
 ## Instance Template
 ```yaml
-name: <text>             # required
+name: |-                 # required
+  <text>
 status: planning | done  # required
 travelers:               # many
-  - name: <text>         # required
-    relation: <text>
+  - name: |-             # required
+      <text>
+    relation: |-
+      <text>
 Day:
   <id>:
     date: <date>         # required
-    plan: <text>
+    plan: |-
+      <text>
     Stop:
       <id>:
-        place: <text>    # required
+        place: |-        # required
+          <text>
 ```
 
 $ adm model Decision
@@ -183,7 +190,8 @@ markdown · path docs/decisions → docs/decisions/<id>.md · 0 instances
 ## Instance Template
 ```markdown
 ---
-title: <text>                # required
+title: |-                    # required
+  <text>
 status: proposed | accepted  # required
 decided_on: <date>
 ---

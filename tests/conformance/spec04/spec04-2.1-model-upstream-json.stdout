@@ -63,7 +63,7 @@
   },
   "template": {
     "language": "yaml",
-    "text": "name: <text>  # required\n"
+    "text": "name: |-  # required\n  <text>\n"
   },
   "map": []
 }

@@ -76,7 +76,8 @@ yaml · path omitted → adm_instances/Trip/<id>.yaml · 2 instances
 
 ## Instance Template
 ```yaml
-name: <text>  # required
+name: |-  # required
+  <text>
 guide: gone.Person/<id>
 ```
 

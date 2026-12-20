@@ -1,0 +1,20 @@
+model notes (메모) {
+  summary 손으로 쓴 글이 YAML에 걸리는 자리를 본다.
+}
+
+entity Note (메모) {
+  summary 관측 하나를 적은 메모
+  identity 관측 하나가 메모 하나다.
+  repository yaml
+  claim (주장) text required
+}
+
+entity Card (카드) {
+  summary 제목과 본문이 있는 카드
+  identity 주제 하나가 카드 하나다.
+  repository markdown {
+    body content
+  }
+  title (제목) text required
+  content (내용) text required
+}

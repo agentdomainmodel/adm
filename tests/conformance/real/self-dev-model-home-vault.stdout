@@ -85,10 +85,16 @@ yaml · path omitted → ../home/adm_instances/SecretVault/<id>.yaml · 2 instan
 
 ## Instance Template
 ```yaml
-name: <text>     # required
-purpose: <text>  # required
-source: <text>   # required
-env_prefix: <text>
-default_aws_profile: <text>
-notes: <text>
+name: |-     # required
+  <text>
+purpose: |-  # required
+  <text>
+source: |-   # required
+  <text>
+env_prefix: |-
+  <text>
+default_aws_profile: |-
+  <text>
+notes: |-
+  <text>
 ```

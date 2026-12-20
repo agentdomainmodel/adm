@@ -85,13 +85,16 @@ markdown · path omitted → adm_instances/FrictionCase/<id>.md · 10 instances
 ## Instance Template
 ```markdown
 ---
-title: <text>                                   # required
+title: |-                                       # required
+  <text>
 status: open | monitoring | resolved | wontfix  # required
 surfaced_as: agent-behavior | structure         # required
 observations:                                   # required, many
-  - source: <text>                              # required
+  - source: |-                                  # required
+      <text>
     observed_at: <date>                         # required
-    detail: <text>                              # required
+    detail: |-                                  # required
+      <text>
 ---
 ## symptom
 <text>
