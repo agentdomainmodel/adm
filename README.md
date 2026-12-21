@@ -4,12 +4,12 @@
 
 - 구현: Rust 단일 네이티브 바이너리(CLI)와 코어 크레이트
 - 상태: 첫 판 구현. 명령 `brief`·`model`·`read`·`search`·`check`·`impact`·`export`·`import`·`run`·`ir`·`serve`·`guide`·`init`
-- 계약: `t61` 스펙(`docs/spec/`), 적합성 시험 `tests/conformance/`, JSON Schema `schemas/`
+- 계약: 적합성 시험 `tests/conformance/`, JSON Schema `schemas/`
 - 검사: `cargo fmt --check && cargo clippy --all-targets -- -D warnings && cargo test` · 성능: `cargo test --release -p adm --test perf -- --ignored --nocapture`
 
 ## 코딩 에이전트와 함께 쓰기
 
-Claude Code·Codex·agy 같은 코딩 에이전트는 `AGENTS.md`를 읽고 `adm`을 셸 명령으로 부른다. 에이전트가 따를 작업 규칙과 모델링 가이드는 바이너리에 들어 있어(`adm brief --with-rules`, `adm guide`), `adm`을 올리면 지침도 함께 오른다(`docs/spec/04-interfaces.md` 1.5절).
+Claude Code·Codex·agy 같은 코딩 에이전트는 `AGENTS.md`를 읽고 `adm`을 셸 명령으로 부른다. 에이전트가 따를 작업 규칙과 모델링 가이드는 바이너리에 들어 있어(`adm brief --with-rules`, `adm guide`), `adm`을 올리면 지침도 함께 오른다.
 
 ```sh
 cargo install --path crates/adm --locked   # 설치
