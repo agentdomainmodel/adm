@@ -183,7 +183,13 @@ fn call(method: &str, p: &Value, home: Option<PathBuf>, path: Option<std::ffi::O
     let ctx = Context::new(root.clone(), Anchor::Explicit, home).with_path(path);
     let rel = |f: &str| if std::path::Path::new(f).is_absolute() { PathBuf::from(f) } else { root.join(f) };
     match method {
-        "brief" => to_value(&command::brief::run(&ctx)?),
+        "brief" => {
+            let mut r = command::brief::run(&ctx)?;
+            if b(p, "with_rules")? {
+                r.rules = Some(adm_core::guide::RULES.to_string());
+            }
+            to_value(&r)
+        }
         "model" => to_value(&command::modelview::run(&ctx, s(p, "target")?.as_deref())?),
         "read" => {
             let depth = match given(p, "depth") {

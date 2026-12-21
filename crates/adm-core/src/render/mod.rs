@@ -256,11 +256,28 @@ fn adm_block(s: &mut String, source: &str) {
 
 /// `adm brief` text: identity, map, model policies, upstreams (`spec/04` 1.2).
 pub fn brief(r: &crate::command::brief::BriefReport) -> String {
+    let body = brief_map(r);
+    match &r.rules {
+        None => body,
+        Some(rules) => {
+            format!("{rules}\n{body}\n→ the working rules above hold for this whole session · to see the map again, run adm brief\n")
+        }
+    }
+}
+
+fn brief_map(r: &crate::command::brief::BriefReport) -> String {
     let mut s = String::new();
     if let (Some(h), Some(sum)) = (&r.model_source, &r.summary) {
         let _ = writeln!(s, "# {h}\n{sum}");
     }
     let _ = writeln!(s, "→ root {} ({}) · declared in {}", r.root_shown, anchor_text(r.anchor), r.declared_in);
+    if let Some(b) = &r.agents_block {
+        if b.revision < b.current {
+            let _ = writeln!(s, "→ AGENTS.md adm block is r{}, this adm writes r{} · run adm init", b.revision, b.current);
+        } else if b.revision > b.current {
+            let _ = writeln!(s, "→ AGENTS.md adm block r{} is newer than this adm (r{}) · update adm", b.revision, b.current);
+        }
+    }
     if let Some(d) = &r.syntax_error {
         let _ = writeln!(s, "→ syntax error {} {} · fix the declaration first", d.location(), d.message);
         return s;

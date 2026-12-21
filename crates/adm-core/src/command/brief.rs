@@ -151,6 +151,19 @@ pub struct BriefReport {
     pub map: Vec<MapItem>,
     pub policies: Vec<Piece>,
     pub upstreams: Vec<BriefUpstream>,
+    /// The adm block in the root's `AGENTS.md`, when there is one (`spec/04` 1.5).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub agents_block: Option<AgentsBlock>,
+    /// The working rules, when asked for with the brief (`adm brief --with-rules`).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub rules: Option<String>,
+}
+
+/// The revision of the `AGENTS.md` adm block, beside the one this adm writes.
+#[derive(Debug, Clone, Serialize, JsonSchema)]
+pub struct AgentsBlock {
+    pub revision: u32,
+    pub current: u32,
 }
 
 /// `~/x` for paths under the home folder.
@@ -199,6 +212,9 @@ pub fn run(ctx: &Context) -> Result<BriefReport, CmdError> {
         map: vec![],
         policies: vec![],
         upstreams: vec![],
+        agents_block: crate::guide::block_revision(&ctx.root)
+            .map(|revision| AgentsBlock { revision, current: crate::guide::AGENTS_BLOCK_REVISION }),
+        rules: None,
     };
     let model = match Model::load(&ctx.root, &ctx.load) {
         Ok(m) => m,

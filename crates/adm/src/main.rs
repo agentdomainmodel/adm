@@ -11,7 +11,13 @@ use std::process::ExitCode;
 mod serve;
 
 #[derive(Parser)]
-#[command(name = "adm", version = adm_core::VERSION, about = "Agent domain model engine", disable_help_subcommand = true)]
+#[command(
+    name = "adm",
+    version = adm_core::VERSION,
+    about = "Agent domain model engine",
+    disable_help_subcommand = true,
+    after_help = "Guides: run `adm guide` for the working rules and the modeling guide. To set up a folder for coding agents, run `adm init`."
+)]
 struct Cli {
     #[command(subcommand)]
     command: Cmd,
@@ -21,8 +27,23 @@ struct Cli {
 enum Cmd {
     /// Print the session brief: the model's map, policies and upstreams
     Brief {
+        /// Print the working rules before the brief: once a session, at its start or after compaction
+        #[arg(long)]
+        with_rules: bool,
         #[arg(long)]
         json: bool,
+    },
+    /// Print a guide that ships with adm: `adm guide` lists them
+    Guide {
+        /// `rules` or `modeling`
+        topic: Option<String>,
+        /// A part of the guide, such as `judgment` in `adm guide modeling judgment`
+        part: Option<String>,
+    },
+    /// Put the adm block at the top of AGENTS.md, or bring it up to date, so coding agents work with adm
+    Init {
+        /// The folder whose AGENTS.md to write (default: the working directory)
+        dir: Option<PathBuf>,
     },
     /// Check declarations, closed places and instances
     Check {
@@ -208,14 +229,20 @@ fn find_root() -> Result<(PathBuf, Anchor), CmdError> {
     }
     Err(CmdError::cannot_run(
         "no-model-root",
-        format!("no model root found from {}: set ADM_ROOT or run inside a model root", cwd.display()),
+        format!(
+            "no model root found from {}: set ADM_ROOT, run inside a model root, or start a model with adm guide modeling",
+            cwd.display()
+        ),
     ))
 }
 
 fn run(cmd: &Cmd, ctx: &Context) -> Result<Outcome, CmdError> {
     match cmd {
-        Cmd::Brief { .. } => {
-            let r = command::brief::run(ctx)?;
+        Cmd::Brief { with_rules, .. } => {
+            let mut r = command::brief::run(ctx)?;
+            if *with_rules {
+                r.rules = Some(adm_core::guide::RULES.to_string());
+            }
             let failed = r.syntax_error.is_some();
             let mut o = outcome(&r, render::brief(&r), false);
             if failed {
@@ -326,7 +353,7 @@ fn run(cmd: &Cmd, ctx: &Context) -> Result<Outcome, CmdError> {
             let r = command::transfer::import(ctx, entity, &input, &label, *dry_run)?;
             Ok(outcome(&r, render::import(&r), r.failed()))
         }
-        Cmd::Serve => unreachable!("main runs serve before any other command"),
+        Cmd::Serve | Cmd::Guide { .. } | Cmd::Init { .. } => unreachable!("main runs these before looking for a model root"),
         Cmd::Ir { instance_schema: Some(entity), .. } => {
             let v = command::ir::instance_schema(ctx, entity)?;
             let text = serde_json::to_string_pretty(&v).unwrap_or_default() + "\n";
@@ -344,8 +371,8 @@ fn run(cmd: &Cmd, ctx: &Context) -> Result<Outcome, CmdError> {
 
 fn json_flag(cmd: &Cmd) -> bool {
     match cmd {
-        Cmd::Export { .. } | Cmd::Serve => false,
-        Cmd::Brief { json }
+        Cmd::Export { .. } | Cmd::Serve | Cmd::Guide { .. } | Cmd::Init { .. } => false,
+        Cmd::Brief { json, .. }
         | Cmd::Model { json, .. }
         | Cmd::Run { json, .. }
         | Cmd::Check { json, .. }
@@ -404,6 +431,59 @@ fn argument_error(e: clap::Error, argv: &[String]) -> ExitCode {
     ExitCode::from(2)
 }
 
+/// `adm guide [topic [part]]`: fixed text, no model root needed (`spec/04` 1.5).
+fn guide(topic: Option<&str>, part: Option<&str>) -> ExitCode {
+    let mut stdout = std::io::stdout().lock();
+    let Some(topic) = topic else {
+        let _ = write!(stdout, "{}", adm_core::guide::list());
+        return ExitCode::SUCCESS;
+    };
+    match adm_core::guide::find(topic, part) {
+        Some(g) => {
+            let _ = write!(stdout, "{}", g.text);
+            ExitCode::SUCCESS
+        }
+        None => {
+            let name = part.map_or_else(|| topic.to_string(), |p| format!("{topic} {p}"));
+            let _ = writeln!(stdout, "→ no guide {name} · adm guide");
+            ExitCode::from(1)
+        }
+    }
+}
+
+/// `adm init [dir]`: keep the adm block in the folder's AGENTS.md, then say what to tell the agent.
+fn init(dir: Option<&std::path::Path>) -> ExitCode {
+    use adm_core::guide::{AGENTS_BLOCK_REVISION as REV, InitAction, InitError};
+    let dir = dir.map_or_else(|| PathBuf::from("."), std::path::Path::to_path_buf);
+    let (path, action) = match adm_core::guide::init(&dir) {
+        Ok(done) => done,
+        Err(InitError::Io(m)) => {
+            eprintln!("error io-error {m}");
+            return ExitCode::from(2);
+        }
+        Err(InitError::Block(m)) => {
+            eprintln!("error agents-block-invalid {m} · fix the block by hand, then run adm init again");
+            return ExitCode::from(1);
+        }
+    };
+    let shown = path.display();
+    let line = match action {
+        InitAction::Created => format!("→ created {shown} with the adm block r{REV}"),
+        InitAction::Added => format!("→ added the adm block r{REV} at the top of {shown}"),
+        InitAction::Updated { from } => format!("→ updated the adm block in {shown}: r{from} → r{REV}"),
+        InitAction::Unchanged => format!("→ {shown} already has the adm block r{REV}"),
+    };
+    let has_model = has_model_dir(&dir).unwrap_or(false);
+    let next = if has_model {
+        "Next: start your coding agent in this folder. AGENTS.md has it run adm brief --with-rules at session start."
+    } else {
+        "Next: start your coding agent in this folder and ask it:\n  Run adm guide modeling, then design the first adm model of this folder with me."
+    };
+    let mut stdout = std::io::stdout().lock();
+    let _ = writeln!(stdout, "{line}\n\n{next}");
+    ExitCode::SUCCESS
+}
+
 fn main() -> ExitCode {
     let argv: Vec<String> = std::env::args().collect();
     let cli = match parse_run(&argv) {
@@ -413,8 +493,11 @@ fn main() -> ExitCode {
             Err(e) => return argument_error(e, &argv),
         },
     };
-    if let Cmd::Serve = cli.command {
-        return ExitCode::from(serve::serve(std::env::var_os("HOME").map(PathBuf::from), std::env::var_os("PATH")));
+    match &cli.command {
+        Cmd::Serve => return ExitCode::from(serve::serve(std::env::var_os("HOME").map(PathBuf::from), std::env::var_os("PATH"))),
+        Cmd::Guide { topic, part } => return guide(topic.as_deref(), part.as_deref()),
+        Cmd::Init { dir } => return init(dir.as_deref()),
+        _ => {}
     }
     let json = json_flag(&cli.command);
     let home = std::env::var_os("HOME").map(PathBuf::from);

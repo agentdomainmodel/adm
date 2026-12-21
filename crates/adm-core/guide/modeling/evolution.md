@@ -23,7 +23,7 @@ Modeling does not require waiting for work to repeat. Enter cleanly from whichev
 | **Field → `Entity`** | A value needs its own name, lifecycle, or is referenced from multiple Entities | Promote to a root `Entity` and replace the old field with a `ref`. |
 | **Implicit judgment → Rule** | You repeatedly explain or risk forgetting a classification or decision principle | Declare a `spec` (classification) or `policy` with `rationale` (principle). |
 | **Storage medium transition** | Workload changes (prose grows long, or record volume scales up) | Switch losslessly between `yaml`, `markdown`, and `jsonl` (§3). |
-| **Prose → Code** *(always last)* | Inputs and outputs of a procedure have stabilized into a purely mechanical step | Extract a script following `references/scripts.md`. Never freeze still-shifting judgment in code. |
+| **Prose → Code** *(always last)* | Inputs and outputs of a procedure have stabilized into a purely mechanical step | Extract a script following `adm guide modeling scripts`. Never freeze still-shifting judgment in code. |
 
 ---
 
