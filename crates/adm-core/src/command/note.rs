@@ -40,6 +40,8 @@ impl Location {
 pub enum Note {
     /// Declaration errors: instance checks did not run (`spec/03` 0).
     InstanceChecksSkipped,
+    /// The declaration file holds nothing yet: there is nothing to check.
+    NoModelDeclared,
     /// Declaration errors: values computed from instances are left out (`spec/03` 0).
     InstanceDataSkipped,
     /// References from this `external` Entity are not in the index.
@@ -67,6 +69,7 @@ impl Note {
     pub fn text(&self) -> String {
         match self {
             Note::InstanceChecksSkipped => "instance checks skipped: declaration errors".into(),
+            Note::NoModelDeclared => "no model declared yet · design the first one with the user: adm guide modeling".into(),
             Note::InstanceDataSkipped => "instance data skipped: declaration errors".into(),
             Note::ExternalIncomingNotIndexed { entity } => format!("incoming refs from external Entity {entity} are not indexed"),
             Note::ExternalOutgoingUnknown { entity } => format!("{entity} is external: its outgoing refs are not known"),

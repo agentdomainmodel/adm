@@ -161,6 +161,38 @@ pub fn init(dir: &Path) -> Result<(PathBuf, InitAction), InitError> {
     Ok((path, action))
 }
 
+/// What `adm init` found or left in `<dir>/.adm/model.adm`.
+#[derive(Debug, PartialEq, Eq)]
+pub enum ModelFile {
+    /// Created empty: the first model is designed with the user, so no header is made up.
+    Created,
+    /// There and still empty.
+    Undeclared,
+    /// There with declarations; left alone.
+    Declared,
+}
+
+/// Make `<dir>/.adm/model.adm` empty when it is missing, so the folder is a model root from the
+/// first session on. An existing file is never touched.
+pub fn init_model(dir: &Path) -> Result<ModelFile, InitError> {
+    let path = dir.join(crate::model::MODEL_FILE);
+    match std::fs::read_to_string(&path) {
+        Ok(t) if crate::syntax::is_blank(&t) => Ok(ModelFile::Undeclared),
+        Ok(_) => Ok(ModelFile::Declared),
+        Err(e) if crate::layout::absent(&e) => {
+            let io = |e: std::io::Error| InitError::Io(format!("{}: {e}", path.display()));
+            if let Some(parent) = path.parent() {
+                std::fs::create_dir_all(parent).map_err(io)?;
+            }
+            std::fs::write(&path, "").map_err(io)?;
+            Ok(ModelFile::Created)
+        }
+        // Not UTF-8 or another reading problem: a declaration that exists, for `adm check` to report.
+        Err(e) if e.kind() == std::io::ErrorKind::InvalidData => Ok(ModelFile::Declared),
+        Err(e) => Err(InitError::Io(format!("{}: {e}", path.display()))),
+    }
+}
+
 /// The revision of the block in `<root>/AGENTS.md`, when there is a readable one.
 pub fn block_revision(root: &Path) -> Option<u32> {
     let text = std::fs::read_to_string(root.join(AGENTS_FILE)).ok()?;

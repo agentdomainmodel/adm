@@ -13,6 +13,15 @@ pub struct Parsed {
 }
 
 /// Parse a declaration file. A syntax error stops the parse (`spec/01` 8.5).
+/// A declaration file with nothing declared yet: only blank and comment lines. `adm init` leaves one,
+/// and it is the state before the first model is designed, not a syntax error.
+pub fn is_blank(src: &str) -> bool {
+    src.lines().all(|l| {
+        let t = l.trim_matches(is_ws);
+        t.is_empty() || t.starts_with('#')
+    })
+}
+
 pub fn parse(src: &str, file_label: &str) -> Result<Parsed, Diagnostic> {
     let lines: Vec<&str> = src.split('\n').map(|l| l.strip_suffix('\r').unwrap_or(l)).collect();
     let mut p = Parser { lines, i: 0, file: file_label.to_string(), warnings: Vec::new(), depth: 0 };

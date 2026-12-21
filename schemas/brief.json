@@ -25,6 +25,10 @@
         "null"
       ]
     },
+    "model_declared": {
+      "description": "The declaration file holds nothing yet: there is no map until the first model is designed.",
+      "type": "boolean"
+    },
     "syntax_error": {
       "description": "A syntax error: there is no map (`spec/04` 1.3).",
       "anyOf": [
@@ -86,6 +90,7 @@
     "root",
     "anchor",
     "declared_in",
+    "model_declared",
     "declaration_errors",
     "instance_data_skipped",
     "map",

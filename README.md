@@ -13,10 +13,10 @@ Claude Code·Codex·agy 같은 코딩 에이전트는 `AGENTS.md`를 읽고 `adm
 
 ```sh
 cargo install --path crates/adm --locked   # 설치
-cd <작업 폴더> && adm init                  # AGENTS.md 맨 위에 adm 안내 블록을 둔다
+cd <작업 폴더> && adm init                  # AGENTS.md 맨 위에 adm 안내 블록, 빈 .adm/model.adm
 ```
 
-`adm init`이 끝에 알려 주는 대로 에이전트에게 첫 모델 설계를 부탁하면 된다. 설치부터 에이전트에게 맡기려면 이렇게 건넨다.
+`adm init`은 모델 머리줄을 지어내지 않고 빈 선언 파일만 둔다. 빈 선언 파일은 "아직 선언 전" 상태라 `adm brief`·`adm check`가 오류 없이 돌며 첫 모델 설계를 안내한다. `adm init`이 끝에 알려 주는 대로 에이전트에게 첫 모델 설계를 부탁하면 된다. 설치부터 에이전트에게 맡기려면 이렇게 건넨다.
 
 > Set up adm in this folder. Install it, then run `adm init` at the folder root. Run `adm brief --with-rules` and follow the rules it prints. Before writing `.adm/model.adm`, read `adm guide modeling` and design the model with me. Run `adm check`.
 

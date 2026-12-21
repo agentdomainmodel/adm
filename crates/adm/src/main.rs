@@ -453,9 +453,10 @@ fn guide(topic: Option<&str>, part: Option<&str>) -> ExitCode {
 
 /// `adm init [dir]`: keep the adm block in the folder's AGENTS.md, then say what to tell the agent.
 fn init(dir: Option<&std::path::Path>) -> ExitCode {
-    use adm_core::guide::{AGENTS_BLOCK_REVISION as REV, InitAction, InitError};
+    use adm_core::guide::{AGENTS_BLOCK_REVISION as REV, InitAction, InitError, ModelFile};
     let dir = dir.map_or_else(|| PathBuf::from("."), std::path::Path::to_path_buf);
-    let (path, action) = match adm_core::guide::init(&dir) {
+    let done = adm_core::guide::init(&dir).and_then(|a| adm_core::guide::init_model(&dir).map(|m| (a, m)));
+    let ((path, action), model) = match done {
         Ok(done) => done,
         Err(InitError::Io(m)) => {
             eprintln!("error io-error {m}");
@@ -473,14 +474,17 @@ fn init(dir: Option<&std::path::Path>) -> ExitCode {
         InitAction::Updated { from } => format!("→ updated the adm block in {shown}: r{from} → r{REV}"),
         InitAction::Unchanged => format!("→ {shown} already has the adm block r{REV}"),
     };
-    let has_model = has_model_dir(&dir).unwrap_or(false);
-    let next = if has_model {
+    let model_line = match model {
+        ModelFile::Created => "\n→ created .adm/model.adm, empty: the model is designed with the user, so nothing is declared yet",
+        ModelFile::Undeclared | ModelFile::Declared => "",
+    };
+    let next = if model == ModelFile::Declared {
         "Next: start your coding agent in this folder. AGENTS.md has it run adm brief --with-rules at session start."
     } else {
         "Next: start your coding agent in this folder and ask it:\n  Run adm guide modeling, then design the first adm model of this folder with me."
     };
     let mut stdout = std::io::stdout().lock();
-    let _ = writeln!(stdout, "{line}\n\n{next}");
+    let _ = writeln!(stdout, "{line}{model_line}\n\n{next}");
     ExitCode::SUCCESS
 }
 

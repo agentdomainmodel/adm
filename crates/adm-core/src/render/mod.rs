@@ -278,6 +278,10 @@ fn brief_map(r: &crate::command::brief::BriefReport) -> String {
             let _ = writeln!(s, "→ AGENTS.md adm block r{} is newer than this adm (r{}) · update adm", b.revision, b.current);
         }
     }
+    if !r.model_declared {
+        let _ = writeln!(s, "→ no model declared yet · design the first one with the user: adm guide modeling");
+        return s;
+    }
     if let Some(d) = &r.syntax_error {
         let _ = writeln!(s, "→ syntax error {} {} · fix the declaration first", d.location(), d.message);
         return s;

@@ -21,6 +21,9 @@ pub enum LoadError {
     Io { path: PathBuf, message: String },
     #[error("{}", .0.line_text())]
     Syntax(Diagnostic),
+    /// The declaration file holds nothing yet: the first model is still to be designed.
+    #[error("no model declared yet in {0}")]
+    Undeclared(PathBuf),
     /// An `upstream` line that names the model itself, however the path is written.
     #[error("{0} is this model itself")]
     SelfUpstream(PathBuf),
@@ -105,6 +108,9 @@ impl Model {
         let source = crate::media::decode(bytes).map_err(|(at, msg)| {
             LoadError::Syntax(crate::diag::Diagnostic::error(crate::diag::codes::SYNTAX_ERROR, label.clone(), at.line, Some(at.col), msg))
         })?;
+        if syntax::is_blank(&source) {
+            return Err(LoadError::Undeclared(file));
+        }
         let parsed = syntax::parse(&source, &label).map_err(LoadError::Syntax)?;
         let fingerprint = blake3::hash(source.as_bytes()).to_hex().to_string();
         let mut upstreams = Vec::new();

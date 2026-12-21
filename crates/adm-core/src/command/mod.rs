@@ -117,6 +117,10 @@ impl CmdError {
             LoadError::Io { .. } => CmdError::cannot_run("io-error", e.to_string()),
             LoadError::Syntax(d) => CmdError::cannot_run("syntax-error", format!("{} {} · run adm check", d.location(), d.message)),
             LoadError::SelfUpstream(_) => CmdError::cannot_run("upstream-invalid", e.to_string()),
+            LoadError::Undeclared(_) => CmdError::cannot_run(
+                "no-model-declared",
+                format!("no model declared yet in {} · design the first one with the user: adm guide modeling", crate::model::MODEL_FILE),
+            ),
         }
     }
 }

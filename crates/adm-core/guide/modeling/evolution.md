@@ -11,7 +11,7 @@ Modeling does not require waiting for work to repeat. Enter cleanly from whichev
 - **Upfront structure**: Even before work repeats, model the core concepts and clear standing rules when the domain's backbone is already visible or the user wants order from day one. Keep it lean—establish the real backbone without inventing speculative detail fields.
 - **Excavating messy ongoing work**: When stepping into scattered folders, spreadsheets, or ad-hoc habits, do not copy the existing clutter. Dig into the underlying purpose, distinctions, and decisions through conversation with the user (*Knowledge Crunching*) and name concepts in the user's domain language (`title`).
 - **Emergent promotion**: Leave genuinely uncertain areas in the open workspace and pull concepts, rules, or procedures into the model as real patterns settle.
-- **Bootstrap**: Create `.adm/model.adm` with the `model` block and initial declarations, then run `adm check` and `adm brief`. `adm` automatically creates `.adm/index.db` and `.adm/.gitignore` on first run.
+- **Bootstrap**: `adm init` leaves an empty `.adm/model.adm` (the brief says `no model declared yet`); without it, create the file. Write the `model` block (key, `title` in the user's language, `summary`) and the initial declarations agreed with the user, then run `adm check` and `adm brief`. `adm` automatically creates `.adm/index.db` and `.adm/.gitignore` on first run.
 
 ---
 

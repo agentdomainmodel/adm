@@ -124,6 +124,10 @@ pub fn run(ctx: &Context, args: &CheckArgs) -> Result<CheckReport, CmdError> {
             report.notes.push(super::Note::InstanceChecksSkipped);
             return Ok(finish(report));
         }
+        Err(LoadError::Undeclared(_)) => {
+            report.notes.push(super::Note::NoModelDeclared);
+            return Ok(finish(report));
+        }
         Err(e) => return Err(CmdError::from_load(e)),
     };
     report.diagnostics.extend(declaration_diagnostics(&model));

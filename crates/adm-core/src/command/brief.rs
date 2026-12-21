@@ -142,6 +142,8 @@ pub struct BriefReport {
     pub model_source: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub summary: Option<String>,
+    /// The declaration file holds nothing yet: there is no map until the first model is designed.
+    pub model_declared: bool,
     /// A syntax error: there is no map (`spec/04` 1.3).
     #[serde(skip_serializing_if = "Option::is_none")]
     pub syntax_error: Option<Diagnostic>,
@@ -206,6 +208,7 @@ pub fn run(ctx: &Context) -> Result<BriefReport, CmdError> {
         declared_in: MODEL_FILE.into(),
         model_source: None,
         summary: None,
+        model_declared: true,
         syntax_error: None,
         declaration_errors: 0,
         instance_data_skipped: false,
@@ -220,6 +223,10 @@ pub fn run(ctx: &Context) -> Result<BriefReport, CmdError> {
         Ok(m) => m,
         Err(LoadError::Syntax(d)) => {
             r.syntax_error = Some(d);
+            return Ok(r);
+        }
+        Err(LoadError::Undeclared(_)) => {
+            r.model_declared = false;
             return Ok(r);
         }
         Err(e) => return Err(CmdError::from_load(e)),

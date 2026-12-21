@@ -148,6 +148,19 @@
           ]
         },
         {
+          "description": "The declaration file holds nothing yet: there is nothing to check.",
+          "type": "object",
+          "properties": {
+            "kind": {
+              "type": "string",
+              "const": "no_model_declared"
+            }
+          },
+          "required": [
+            "kind"
+          ]
+        },
+        {
           "description": "Declaration errors: values computed from instances are left out (`spec/03` 0).",
           "type": "object",
           "properties": {
