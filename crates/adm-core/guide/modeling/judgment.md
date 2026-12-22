@@ -33,12 +33,14 @@ Promote a concept to an **`Entity`** if either answer is "yes" (when unsure, sta
 
 ### Writing `summary` and `identity`
 
-Every Entity—both root and child—requires both `summary` and `identity`. Keep their roles distinct and never repeat the same sentence:
+Every Entity—both root and child—requires both `summary` and `identity`. Keep their roles distinct and never repeat the same wording across `summary`, `identity`, and `policy`:
 
 - **`summary`** (one line): What this thing is. Root summaries appear directly in `adm brief`.
-- **`identity`**: Two axes in plain prose so a stateless agent can match unstructured real-world inputs (emails, chats, portals) to existing instances:
-  1. **Boundary (what counts)**: What counts as one instance, and what nearby things do *not* count (e.g., a confirmed hotel booking vs an unbooked candidate).
-  2. **Continuity (change vs new)**: Which changes update the same instance, and which changes create a new instance (e.g., date/guest adjustments update the booking; cancelling and rebooking creates a new one).
+- **`identity`** (1–2 sharp sentences, shown only in `adm model`): The decision line that stops a stateless agent from misjudging whether an input belongs here, merges into an existing instance, or starts a new one. Check three lenses when designing, **but omit what is already obvious from common sense—write only the lines an agent would actually get wrong**:
+  1. **Unit (one vs two)**: What bundles into one instance and where to split. Keep it brief when the unit is obvious (e.g., a git repo or purchase order); **always state it explicitly for abstract knowledge, decision, or bundle Entities** instead of circular phrasing like *"one design decision"* (e.g., *"one independently reversible trade-off axis; bundle choices only when changing one breaks the premise of the others"*).
+  2. **Exclusion (this vs nearby)**: Nearby things in this domain likely to be mistaken for an instance (e.g., unbooked lodging candidates, read-only consumer repos). Skip obvious non-examples.
+  3. **Continuity (update vs new/retire)**: Only where change-vs-new is non-obvious or domain-specific (e.g., adjusting dates updates the booking, while cancelling and rebooking creates a new one; reversing a decision creates a new record and retires the old one).
+  - **Self-check**: Cut any clause whose removal would not cause a real mistake; add a boundary if two ambiguous inputs could not be merged, split, or updated from this text alone.
 - **Define identity in its own terms**: Write `summary` and `identity` **without naming other Entities in the model**. Naming other Entities creates hidden prose coupling that breaks when those Entities are renamed or split; leave relationships to `ref`.
 
 ---

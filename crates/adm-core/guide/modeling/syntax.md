@@ -130,7 +130,7 @@ entity Trip (Trip) {
 
 entity LodgingBooking (Lodging Booking) {
   summary One confirmed reservation with a lodging provider
-  identity Unbooked candidates are not bookings. Adjusting dates or guests updates the same booking; cancelling and rebooking creates a new booking.
+  identity One booking per confirmation (unbooked candidates excluded). Adjusting dates or guests updates it; cancelling and rebooking creates a new one.
   repository yaml
 
   trip (Trip) ref Trip required
@@ -169,7 +169,7 @@ entity LodgingBooking (Lodging Booking) {
 
 entity TripNote (Trip Note) {
   summary Long-form research or post-trip review note
-  identity One standalone topic note; rewrites update the same note.
+  identity One distinct trip topic or post-trip review (keep separate topics in separate notes rather than dumping all research into one; raw booking confirmations excluded).
   repository markdown {
     path notes
     body content
@@ -192,7 +192,7 @@ entity ExpenseLog (Expense Log) {
 
 entity ExternalReceipt (Receipt) {
   summary One receipt stored in the local SQLite accounting database
-  identity Identified by the receipt row ID in the accounting database.
+  identity One finalized receipt row in the accounting database (drafts and voided rows excluded).
   repository external {
     id Integer receipt ID as string (e.g., 1042)
     op get (Fetch receipt) {
