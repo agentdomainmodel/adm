@@ -27,13 +27,13 @@ The **Brief** (`adm brief`) is the entry-level map of this model.
 The first time in a session that you deal with an Entity, run `adm model <Entity>` (or `adm model <alias>.<Entity>`) before acting. Dealing with it means creating or editing its instances, making judgment calls about it, **or working on the real thing an instance stands for**—a code repository, a server, an account, an external system. Its Policies and activities govern that work too, and nothing else brings them into view: opening the instance file alone does not show them. Once read in this session, you need not read it again.
 
 - Code blocks under `## Declaration` and `## Applied Policies` are verbatim source; the header gives the `<file>:<lines>` to edit. `## References`, `## Methods`, `## Repository`, and `## Instance Template` are computed.
-- For an `external` Entity, `## Repository` shows how to fetch it (`adm read <addr>` or `adm run <Entity>.<op>`).
+- For an `external` Entity, `## Repository` shows how to access it (`adm read <addr>`, or `adm run <Entity>.<op>` for declared lookup and persistence `op`s).
 - Explore latent upstream elements with `adm model <alias>.` or `adm model <alias>.<Element>`.
 - Invoke an activity (`op`, `method`, `service`) that uses `run` with `adm run <target> [args…]`; when it links to a Skill, read its `SKILL.md` only when you are about to perform it.
 
 ## Working with Instances
 
-`adm` does not gate everyday writes: edit built-in file media (`yaml`, `markdown`, `jsonl`) with standard file tools, and `external` Entities with the store's own tools. Follow `## Instance Template` so keys, nested child maps, and `choice` values match the declaration.
+`adm` does not gate everyday writes: edit built-in file media (`yaml`, `markdown`, `jsonl`) with standard file tools, and `external` Entities via their declared `repository` persistence `op`s or the store's own tools. Follow `## Instance Template` so keys, nested child maps, and `choice` values match the declaration.
 
 - **Reading**: Read shallow (0–1 layer) `yaml` or `markdown` instances directly. For deep Aggregates, large files, `jsonl`, or `external` Entities, use `adm read <Entity>/<id>` (one child layer by default; go deeper with `adm read <Entity>/<id> <Child>/<child-id>` or `--depth`). For cross-cutting lookups, filters, regex, or reverse references, use `adm search` (`--where`, `--spec`, `--pattern`, `--ref-to`, `--related-to`, `--values`, `--count`).
 - **Settled present only**: Record only the confirmed, current state. Never append change logs, past values, or unverified guesses to fields; when a fact changes, replace the whole value. History belongs to version control, not field prose.

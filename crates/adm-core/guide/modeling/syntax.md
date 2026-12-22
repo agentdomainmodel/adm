@@ -202,6 +202,10 @@ entity ExternalReceipt (Receipt) {
       run python3 .adm/scripts/receipts.py by-trip
       description Pass <trip-id> to list matching receipt IDs and totals.
     }
+    op save (Save receipt) {
+      run python3 .adm/scripts/receipts.py save
+      description Upsert one canonical receipt JSON object from stdin into the SQLite database.
+    }
   }
 
   trip (Trip) ref Trip

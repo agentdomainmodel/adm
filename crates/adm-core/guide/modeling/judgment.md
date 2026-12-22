@@ -131,9 +131,12 @@ The four media (`yaml`, `markdown`, `jsonl`, `external`) are chosen by three seq
 - **Third-party source of truth** (Gmail, external SaaS, unmanaged PDF folders): You do not own its schema or lifecycle. Do not declare child Entities or `invariant`s; declare fields only for the projected subset `op get` returns (or omit fields so `op get` passes through).
 - **Self-managed DB** (SQLite, Postgres you built for scale/transactions): You own the schema and consistency. Declare full fields, child Entities, and `invariant`s. If a SQLite file lives inside the model root, **keep it outside `adm_instances/`** (e.g., `data/store.db`) and have `op get` return the full Aggregate as canonical JSON so `adm read` and `adm check <addr>` preserve Aggregate visibility.
 
-### `repository` Ops on Built-in Media
+### `repository` Ops: Retrieval and Store-Level Persistence
 
-Built-in media already have `adm read` and `adm search`. Add an `op` to a built-in `repository` only for specialized queries or domain aggregations you reuse repeatedly.
+`Repository` owns pure store-level I/O for one Entity's store—without domain workflow judgment:
+
+- **Built-in media**: Standard file tools already persist plain-text files, and `adm read`/`adm search` handle standard lookup. Do not add write `op`s; add an `op` only for specialized queries or domain aggregations you reuse repeatedly.
+- **Writable `external` stores** (especially self-managed DBs or writable external systems): Standard file editors cannot touch the store directly. Put store-level persistence `op`s (saving, upserting, deleting rows/records) alongside retrieval `op`s in `repository` so stateless sessions do not improvise connections, schemas, or transactions from scratch. `op get` is the only fixed engine contract (`adm read`/`adm check`); name all other query and persistence `op`s freely. Declaring persistence `op`s does not turn `adm` into a write gate—changes made by external apps or the store's own tools remain authoritative.
 
 ---
 
@@ -180,9 +183,9 @@ Activities separate along two orthogonal axes—**where they belong (scope)** an
 
 | Element | Scope | Location |
 |---|---|---|
-| **`Repository` `op`** | Read-only retrieval, filtering, aggregation on one Entity's store | `repository { op … }` |
-| **`method`** | Established work on **one already-identified Aggregate instance** (including its child Entities) | Root Entity (`method`) |
-| **`Service`** | Work spanning **multiple Aggregates**, or interpreting external input to create/match/update instances | Top-level `service` |
+| **`Repository` `op`** | Pure store-level I/O on one Entity's store: retrieval, filtering, aggregation, and store-level persistence for writable `external` stores (no domain judgment or workflow) | `repository { op … }` |
+| **`method`** | Established domain work on **one already-identified Aggregate instance** (including its child Entities); may call `repository` `op`s to persist changes | Root Entity (`method`) |
+| **`Service`** | Domain work spanning **multiple Aggregates**, or interpreting external input to create/match/update instances | Top-level `service` |
 
 All three share the same block syntax and choose one of three forms:
 - **Prose (`description`)**: Short procedure (10 lines or fewer) the agent performs directly.
@@ -210,7 +213,7 @@ Place every new piece of information with three questions:
 | Opening one instance pulls in unrelated details | Overly broad Aggregate or method | Shrink Aggregate or extract a `Service` |
 | Policy accumulates per-instance exceptions | Instance-level preference put in declaration | Move to an instance field |
 | `.adm/model.adm` grows every week with dated facts | Domain knowledge placed in declarations | Create an Entity and move entries to instances |
-| Same external query instructions copied across Skills | Scattered data access | Consolidate into `repository` `op` on the root Entity |
+| Same external query or store-persistence CRUD copied across Skills or methods | Scattered store I/O mixed into domain activities | Consolidate pure store I/O into `repository` `op`s on the root Entity |
 
 ### Outside World and Attachments
 

@@ -63,7 +63,7 @@ Use these rules when writing or editing scripts that support an `adm` model: `.a
 - **Thin, structured `stdout`; diagnostics on `stderr`**: Keep `stdout` compact so it does not fill the agent's context window. Save bulky payloads to a file and print the path plus a summary. Send progress, debug logs, and errors to `stderr`.
 - **Timeouts and explicit failures**: Set timeouts on network and subprocess calls. On failure, write a one-line cause to `stderr` and exit non-zero—never return an empty result silently.
 - **Separate secrets from code, model, and outputs**: `adm` passes the session's environment variables to `run` commands and does not manage secrets itself. Read API keys, tokens, and passwords from environment variables (or OS keychain / external credential files)—never put secret values in scripts, `.adm/model.adm`, instances, `SKILL.md`, CLI arguments, `stdout`, or `stderr`. If a required variable is missing, exit non-zero with a clear `stderr` message naming the variable so the user or host can supply it.
-- **Separate reads from writes and support `--dry-run`**: Keep read-only `op` queries separate from side-effecting scripts (sending, paying, deleting, writing), and add `--dry-run` to hard-to-reverse actions where practical.
+- **Separate reads from writes and support `--dry-run`**: Keep read-only lookup scripts (such as `op get` and query `op`s) free of side effects and separate from state-changing scripts (persistence `op`s, `method`s, and `service`s that write, delete, send, or pay), and add `--dry-run` to hard-to-reverse actions where practical.
 
 ---
 
