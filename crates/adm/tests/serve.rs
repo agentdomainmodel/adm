@@ -82,6 +82,26 @@ fn a_host_session() {
     assert_eq!(init["result"]["ir_version"], "0.1.0");
     assert_eq!(init["result"]["adm_version"], adm_core::VERSION);
     assert_eq!(init["result"]["watch"], false);
+    assert!(init["result"]["methods"].as_array().is_some_and(|m| m.iter().any(|x| x == "guide")));
+    // `guide` needs no `root` and matches `adm guide --json`.
+    let g_list = h.call("guide", json!({}));
+    assert_eq!(g_list["result"], cli_json(&one, &["guide"]));
+    let g_rules = h.call("guide", json!({ "topic": "rules" }));
+    assert_eq!(g_rules["result"], cli_json(&one, &["guide", "rules"]));
+    let g_part = h.call("guide", json!({ "topic": "modeling", "part": "evolution" }));
+    assert_eq!(g_part["result"], cli_json(&one, &["guide", "modeling", "evolution"]));
+    let g_up = h.call("guide", json!({ "topic": "upgrade", "from": adm_core::VERSION }));
+    assert_eq!(g_up["result"], cli_json(&one, &["guide", "upgrade", "--from", adm_core::VERSION]));
+    assert_eq!(g_up["result"]["upgrade"]["impact"], "none");
+    assert_eq!(g_up["result"]["upgrade"]["milestones"], json!([]));
+    // `guide` errors: bad arguments are -32602, unknown guides are -32000 not-found.
+    assert_eq!(h.call("guide", json!({ "part": "judgment" }))["error"]["code"], -32602);
+    assert_eq!(h.call("guide", json!({ "topic": "rules", "from": "0.1.0" }))["error"]["code"], -32602);
+    assert_eq!(h.call("guide", json!({ "topic": "upgrade", "from": "nope" }))["error"]["code"], -32602);
+    assert_eq!(h.call("guide", json!({ "topic": "upgrade", "from": "99.0.0" }))["error"]["code"], -32602);
+    let g_missing = h.call("guide", json!({ "topic": "nosuch" }));
+    assert_eq!(g_missing["error"]["code"], -32000);
+    assert_eq!(g_missing["error"]["data"]["code"], "not-found");
     // Two model roots in one process.
     let r1 = h.call("read", json!({ "root": one, "address": "Note/a" }));
     let r2 = h.call("read", json!({ "root": two, "address": "Note/a" }));

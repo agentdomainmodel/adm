@@ -8,7 +8,7 @@
 
 1. **Check the current state**: Run `adm brief` and `adm check` to see mechanical upgrade signals—an outdated `AGENTS.md` block, `deprecated-*` warnings, or declaration errors.
 2. **Apply mechanical updates first**: If `adm brief` reports an older `AGENTS.md` block (`rN → rM`), run `adm init`. It replaces only the marked `adm` block and leaves surrounding instructions untouched.
-3. **Read the release notes and matching transitions below**: Identify which changes between the model's previous baseline and the installed `adm` (`adm --version`) actually touch this model. If a release only improves runtime working rules or adds optional features you do not need, no model edit is required.
+3. **Read the release notes and matching transitions below**: Run `adm guide upgrade --from <previous-version>` (or read the transitions below and `CHANGELOG.md`) to identify which changes between the model's previous baseline and the installed `adm` (`adm --version`) actually touch this model. If a release only improves runtime working rules or adds optional features you do not need, no model edit is required.
 
 ---
 

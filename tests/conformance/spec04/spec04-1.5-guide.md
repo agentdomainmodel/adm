@@ -31,6 +31,36 @@ $ adm guide upgrade
 # Upgrading an `adm` Model
 ...
 
+$ adm guide --json
+{
+  "kind": "list",
+  "adm_version": "[..]",
+  "guides": [
+...
+
+$ adm guide upgrade --from 0.1.0 --json
+{
+  "kind": "guide",
+  "adm_version": "[..]",
+  "topic": "upgrade",
+  "summary": "upgrading an existing model to a newer adm version (meaning-preserving vs meaning-changing tracks)",
+  "text": "[..]",
+  "upgrade": {
+    "from": "0.1.0",
+    "impact": "none",
+    "milestones": []
+  }
+}
+
+$ adm guide upgrade --from 9.9.9 --json
+? 2
+{
+  "error": {
+    "code": "invalid-argument",
+    "message": "[..]"
+  }
+}
+
 $ adm guide modeling nosuch
 ? 1
 → no guide modeling nosuch · adm guide

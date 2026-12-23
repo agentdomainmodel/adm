@@ -11,7 +11,7 @@ use std::path::PathBuf;
 /// Version of the request/response protocol (`0.x` until `adm` 1.0 freezes it).
 pub const PROTOCOL_VERSION: &str = "0.1";
 
-const METHODS: &[&str] = &["brief", "model", "read", "search", "check", "impact", "export", "import", "run", "ir"];
+const METHODS: &[&str] = &["brief", "model", "read", "search", "check", "impact", "export", "import", "run", "ir", "guide"];
 
 /// Read one `Content-Length` framed message. `None` at the end of input.
 fn read_message(r: &mut impl BufRead) -> Result<Option<String>, String> {
@@ -174,6 +174,15 @@ fn to_value<T: serde::Serialize>(r: &T) -> Result<Value, CmdError> {
 
 /// One command method: the same report as the CLI's `--json` (`spec/04` 4).
 fn call(method: &str, p: &Value, home: Option<PathBuf>, path: Option<std::ffi::OsString>) -> Result<Value, CmdError> {
+    if method == "guide" {
+        if !(p.is_null() || p.is_object()) {
+            return Err(bad("`params` must be an object"));
+        }
+        let topic = s(p, "topic")?;
+        let part = s(p, "part")?;
+        let from = s(p, "from")?;
+        return to_value(&adm_core::guide::report(topic.as_deref(), part.as_deref(), from.as_deref())?);
+    }
     let root = s(p, "root")?.ok_or_else(|| bad("every method takes `root`: the model root"))?;
     let cwd = std::env::current_dir().map_err(|e| CmdError::cannot_run("io-error", e.to_string()))?;
     let root = adm_core::layout::clean(&cwd.join(adm_core::layout::expand_home(&root, home.as_deref())));

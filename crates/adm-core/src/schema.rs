@@ -20,6 +20,7 @@ pub fn reports() -> Vec<(&'static str, Value)> {
         ("impact.json", s::<c::impact::ImpactReport>()),
         ("import.json", s::<c::transfer::ImportReport>()),
         ("run.json", s::<c::run::RunReport>()),
+        ("guide.json", s::<crate::guide::GuideReport>()),
         ("error.json", s::<c::ErrorReport>()),
     ]
 }

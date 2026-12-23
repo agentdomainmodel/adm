@@ -39,6 +39,11 @@ enum Cmd {
         topic: Option<String>,
         /// A part of the guide, such as `judgment` in `adm guide modeling judgment`
         part: Option<String>,
+        /// Baseline `adm` SemVer version to filter transitions (`adm guide upgrade --from <version>`)
+        #[arg(long)]
+        from: Option<String>,
+        #[arg(long)]
+        json: bool,
     },
     /// Put the adm block at the top of AGENTS.md, or bring it up to date, so coding agents work with adm
     Init {
@@ -431,22 +436,32 @@ fn argument_error(e: clap::Error, argv: &[String]) -> ExitCode {
     ExitCode::from(2)
 }
 
-/// `adm guide [topic [part]]`: fixed text, no model root needed (`spec/04` 1.5).
-fn guide(topic: Option<&str>, part: Option<&str>) -> ExitCode {
+/// `adm guide [topic [part]] [--from <ver>] [--json]`: fixed text and upgrade metadata, no model root needed (`spec/04` 1.5).
+fn guide(topic: Option<&str>, part: Option<&str>, from: Option<&str>, json: bool) -> ExitCode {
     let mut stdout = std::io::stdout().lock();
-    let Some(topic) = topic else {
-        let _ = write!(stdout, "{}", adm_core::guide::list());
-        return ExitCode::SUCCESS;
-    };
-    match adm_core::guide::find(topic, part) {
-        Some(g) => {
-            let _ = write!(stdout, "{}", g.text);
+    match adm_core::guide::report(topic, part, from) {
+        Ok(report) => {
+            if json {
+                let _ = writeln!(stdout, "{}", serde_json::to_string_pretty(&report).unwrap_or_default());
+            } else {
+                let _ = write!(stdout, "{}", adm_core::guide::render_text(&report));
+            }
             ExitCode::SUCCESS
         }
-        None => {
-            let name = part.map_or_else(|| topic.to_string(), |p| format!("{topic} {p}"));
-            let _ = writeln!(stdout, "→ no guide {name} · adm guide");
-            ExitCode::from(1)
+        Err(e) => {
+            let exit = match e.failure {
+                Failure::CannotRun => 2,
+                Failure::Failed => 1,
+            };
+            if json {
+                let report = ErrorReport { root: None, anchor: None, error: e };
+                let _ = writeln!(stdout, "{}", serde_json::to_string_pretty(&report).unwrap_or_default());
+            } else if e.arrow {
+                let _ = writeln!(stdout, "→ {}", e.message);
+            } else {
+                eprintln!("error {} {}", e.code, e.message);
+            }
+            ExitCode::from(exit)
         }
     }
 }
@@ -499,7 +514,7 @@ fn main() -> ExitCode {
     };
     match &cli.command {
         Cmd::Serve => return ExitCode::from(serve::serve(std::env::var_os("HOME").map(PathBuf::from), std::env::var_os("PATH"))),
-        Cmd::Guide { topic, part } => return guide(topic.as_deref(), part.as_deref()),
+        Cmd::Guide { topic, part, from, json } => return guide(topic.as_deref(), part.as_deref(), from.as_deref(), *json),
         Cmd::Init { dir } => return init(dir.as_deref()),
         _ => {}
     }

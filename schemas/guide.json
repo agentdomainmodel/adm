@@ -1,0 +1,211 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "GuideReport",
+  "description": "Report returned by `adm guide --json` and `adm serve` `guide`.",
+  "oneOf": [
+    {
+      "description": "List of embedded guides (`adm guide` with no topic).",
+      "type": "object",
+      "properties": {
+        "kind": {
+          "type": "string",
+          "const": "list"
+        },
+        "adm_version": {
+          "type": "string"
+        },
+        "guides": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/GuideEntry"
+          }
+        }
+      },
+      "required": [
+        "kind",
+        "adm_version",
+        "guides"
+      ]
+    },
+    {
+      "description": "Content of one embedded guide (`adm guide <topic> [part]`).",
+      "type": "object",
+      "properties": {
+        "kind": {
+          "type": "string",
+          "const": "guide"
+        },
+        "adm_version": {
+          "type": "string"
+        },
+        "topic": {
+          "type": "string"
+        },
+        "part": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "summary": {
+          "type": "string"
+        },
+        "text": {
+          "type": "string"
+        },
+        "upgrade": {
+          "description": "Structured transition metadata, present only for `topic == \"upgrade\"`.",
+          "anyOf": [
+            {
+              "$ref": "#/$defs/UpgradeInfo"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "kind",
+        "adm_version",
+        "topic",
+        "summary",
+        "text"
+      ]
+    }
+  ],
+  "$defs": {
+    "GuideEntry": {
+      "description": "Summary of one top-level guide (`adm guide`).",
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "summary": {
+          "type": "string"
+        },
+        "parts": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/GuidePartEntry"
+          }
+        }
+      },
+      "required": [
+        "name",
+        "summary",
+        "parts"
+      ]
+    },
+    "GuidePartEntry": {
+      "description": "Summary of one sub-guide (`adm guide <topic> <part>`).",
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "summary": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "name",
+        "summary"
+      ]
+    },
+    "UpgradeInfo": {
+      "description": "Machine-readable upgrade impact for `guide upgrade` (`adm guide upgrade [--from <ver>] --json`).",
+      "type": "object",
+      "properties": {
+        "from": {
+          "description": "Baseline `adm` version passed via `--from` / `from`, when given.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "impact": {
+          "description": "Highest impact among milestones in `(from, adm_version]` (or all recorded milestones when `from` is omitted).",
+          "$ref": "#/$defs/UpgradeImpact"
+        },
+        "milestones": {
+          "description": "Model-affecting milestones in the queried range, in release order.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/UpgradeMilestone"
+          }
+        }
+      },
+      "required": [
+        "impact",
+        "milestones"
+      ]
+    },
+    "UpgradeImpact": {
+      "description": "Impact of upgrading an existing model across a version range.",
+      "oneOf": [
+        {
+          "description": "No model-affecting milestones in the range; hosts and plugins can skip orchestration.",
+          "type": "string",
+          "const": "none"
+        },
+        {
+          "description": "Only meaning-preserving cleanup milestones (Track 1) in the range.",
+          "type": "string",
+          "const": "meaning_preserving"
+        },
+        {
+          "description": "At least one meaning-changing or structural milestone (Track 2) in the range.",
+          "type": "string",
+          "const": "meaning_changing"
+        }
+      ]
+    },
+    "UpgradeMilestone": {
+      "description": "One model-affecting version transition reported in JSON (`adm guide upgrade --json`, `adm serve` `guide`).",
+      "type": "object",
+      "properties": {
+        "version": {
+          "description": "SemVer release in which this transition was introduced.",
+          "type": "string"
+        },
+        "track": {
+          "$ref": "#/$defs/UpgradeTrack"
+        },
+        "summary": {
+          "description": "Short one-line summary for host UI, notifications, or task descriptions.",
+          "type": "string"
+        },
+        "diagnostic_codes": {
+          "description": "`adm check` diagnostic codes (e.g. `deprecated-*`) that mechanically identify affected models.\nEmpty means the change is semantic and cannot be filtered by `adm check` alone.",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "version",
+        "track",
+        "summary",
+        "diagnostic_codes"
+      ]
+    },
+    "UpgradeTrack": {
+      "description": "Classification of one model-affecting milestone (`adm guide upgrade`).",
+      "oneOf": [
+        {
+          "description": "Track 1: meaning-preserving syntax or deprecation cleanup.",
+          "type": "string",
+          "const": "meaning_preserving"
+        },
+        {
+          "description": "Track 2: meaning-changing or structural revision requiring user agreement.",
+          "type": "string",
+          "const": "meaning_changing"
+        }
+      ]
+    }
+  }
+}

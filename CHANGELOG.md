@@ -12,6 +12,16 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+### Users & Model Authors
+- Added `adm guide [topic] [part] [--from <version>] --json` to query embedded guides and filter model-affecting upgrade transitions by baseline SemVer version.
+
+### Agents & Model Upgrades
+- `adm guide upgrade --from <version>` now filters and renders model-affecting transitions from a single structured source of truth (`UPGRADE_MILESTONES`), reporting `no model-affecting transitions` when a version range has no model impact.
+
+### Hosts & Providers (Machine Contract)
+- **`adm serve`**: Added the `guide` method (no `root` required, 1:1 with `adm guide --json`) to `initialize.methods`. Calling `guide({ topic: "upgrade", from })` returns structured `upgrade` metadata (`impact`: `none` | `meaning_preserving` | `meaning_changing`, `milestones[]` with `version`, `track`, `summary`, `diagnostic_codes`) alongside the guide text, and rejects invalid SemVer or downgrade ranges with `-32602` (`invalid-argument`).
+- **JSON Schemas (`schemas/*.json`)**: Added `schemas/guide.json` (`GuideReport`, `UpgradeInfo`, `UpgradeMilestone`, `UpgradeImpact`, `UpgradeTrack`).
+
 ## [0.1.0] - 2026-12-23
 
 ### Users & Model Authors

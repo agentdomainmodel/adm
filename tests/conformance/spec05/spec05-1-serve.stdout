@@ -1,6 +1,6 @@
 Content-Length: [..]
 
-{"jsonrpc":"2.0","id":1,"result":{"protocol_version":"0.1","ir_version":"0.1.0","adm_version":"0.1.0","methods":["brief","model","read","search","check","impact","export","import","run","ir"],"watch":false}}Content-Length: 330
+{"jsonrpc":"2.0","id":1,"result":{"protocol_version":"0.1","ir_version":"0.1.0","adm_version":"0.1.0","methods":["brief","model","read","search","check","impact","export","import","run","ir","guide"],"watch":false}}Content-Length: 330
 
 {"jsonrpc":"2.0","id":2,"result":{"root":"[CWD]","anchor":"explicit","total":1,"offset":0,"results":[{"address":"Trip/osaka","location":{"file":"adm_instances/Trip/osaka.yaml"},"evidence":[{"field":"name","text":"오사카"}]}],"not_indexed":0,"skipped":0,"notes":[]}}Content-Length: 180
 
