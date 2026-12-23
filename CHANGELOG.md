@@ -12,6 +12,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+## [0.1.0] - 2026-12-23
+
 ### Users & Model Authors
 - Added `adm guide upgrade`, an embedded guide for upgrading existing models cleanly without automatic semantic rewrites.
 - Added `deprecated-*` warning infrastructure: `adm check` and `adm brief` now emit a minimal upgrade signpost (`→ ... · run adm guide upgrade`) only when deprecation warnings are present, without failing validation exit codes.
