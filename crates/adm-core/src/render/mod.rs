@@ -254,30 +254,33 @@ fn adm_block(s: &mut String, source: &str) {
     let _ = writeln!(s, "{fence}adm\n{source}\n{fence}");
 }
 
-/// `adm brief` text: identity, map, model policies, upstreams (`spec/04` 1.2).
-pub fn brief(r: &crate::command::brief::BriefReport) -> String {
-    let body = brief_map(r);
-    match &r.rules {
-        None => body,
-        Some(rules) => {
-            format!("{rules}\n{body}\n→ the working rules above hold for this whole session · to see the map again, run adm brief\n")
+/// `adm init` text: what happened to `<root>/.adm/model.adm`.
+pub fn init(r: &crate::command::init::InitReport) -> String {
+    use crate::command::init::InitStatus;
+    let mut s = String::new();
+    match r.status {
+        InitStatus::Created => {
+            let _ = writeln!(s, "→ initialized {} · created {} (empty: nothing declared yet)", r.root_shown, r.declared_in);
+            let _ = writeln!(s, "\nNext: run adm guide modeling with your agent to design the first model.");
+        }
+        InitStatus::Undeclared => {
+            let _ = writeln!(s, "→ {} already has {} (empty: nothing declared yet)", r.root_shown, r.declared_in);
+            let _ = writeln!(s, "\nNext: run adm guide modeling with your agent to design the first model.");
+        }
+        InitStatus::Declared => {
+            let _ = writeln!(s, "→ {} already has {} (model declared; left untouched)", r.root_shown, r.declared_in);
         }
     }
+    s
 }
 
-fn brief_map(r: &crate::command::brief::BriefReport) -> String {
+/// `adm brief` text: identity, map, model policies, upstreams (`spec/04` 1.2).
+pub fn brief(r: &crate::command::brief::BriefReport) -> String {
     let mut s = String::new();
     if let (Some(h), Some(sum)) = (&r.model_source, &r.summary) {
         let _ = writeln!(s, "# {h}\n{sum}");
     }
     let _ = writeln!(s, "→ root {} ({}) · declared in {}", r.root_shown, anchor_text(r.anchor), r.declared_in);
-    if let Some(b) = &r.agents_block {
-        if b.revision < b.current {
-            let _ = writeln!(s, "→ AGENTS.md adm block is r{}, this adm writes r{} · run adm init", b.revision, b.current);
-        } else if b.revision > b.current {
-            let _ = writeln!(s, "→ AGENTS.md adm block r{} is newer than this adm (r{}) · update adm", b.revision, b.current);
-        }
-    }
     if !r.model_declared {
         let _ = writeln!(s, "→ no model declared yet · design the first one with the user: adm guide modeling");
         return s;
@@ -722,8 +725,6 @@ mod tests {
             map: vec![],
             policies: vec![],
             upstreams: vec![],
-            agents_block: None,
-            rules: None,
         };
         assert!(!brief(&r).contains("adm guide upgrade"));
         assert!(!serde_json::to_string(&r).expect("json").contains("deprecation_warnings"));

@@ -3,6 +3,7 @@
 pub mod brief;
 pub mod check;
 pub mod impact;
+pub mod init;
 pub mod ir;
 pub mod modelview;
 pub mod note;

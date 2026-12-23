@@ -1,0 +1,47 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "InitReport",
+  "description": "Report returned by `adm init [dir] --json` and `adm serve` `init`.",
+  "type": "object",
+  "properties": {
+    "root": {
+      "description": "Absolute path of the initialized model root.",
+      "type": "string"
+    },
+    "declared_in": {
+      "description": "Relative path of the declaration file (`.adm/model.adm`).",
+      "type": "string"
+    },
+    "status": {
+      "description": "Whether `.adm/model.adm` was created, already existed empty, or already had declarations.",
+      "$ref": "#/$defs/InitStatus"
+    }
+  },
+  "required": [
+    "root",
+    "declared_in",
+    "status"
+  ],
+  "$defs": {
+    "InitStatus": {
+      "description": "State of `.adm/model.adm` after `adm init`.",
+      "oneOf": [
+        {
+          "description": "Created an empty `.adm/model.adm`: ready to design the first model.",
+          "type": "string",
+          "const": "created"
+        },
+        {
+          "description": "`.adm/model.adm` already existed and holds no declarations yet.",
+          "type": "string",
+          "const": "undeclared"
+        },
+        {
+          "description": "`.adm/model.adm` already existed with declarations; left untouched.",
+          "type": "string",
+          "const": "declared"
+        }
+      ]
+    }
+  }
+}

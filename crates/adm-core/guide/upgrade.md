@@ -1,14 +1,13 @@
 # Upgrading an `adm` Model
 
-`adm` models carry domain meaning in natural language, so the engine never auto-rewrites `.adm/model.adm` or instances. Mechanical instruction-file updates stay in `adm init`; model and instance upgrades are led by the agent with the user.
+`adm` models carry domain meaning in natural language, so the engine never auto-rewrites `.adm/model.adm` or instances. The base working prompt (`adm prompt`) and on-demand guides (`adm guide`) travel with the installed `adm` binary; model and instance upgrades are led by the agent with the user.
 
 ---
 
 ## 1. Before You Edit
 
-1. **Check the current state**: Run `adm brief` and `adm check` to see mechanical upgrade signals—an outdated `AGENTS.md` block, `deprecated-*` warnings, or declaration errors.
-2. **Apply mechanical updates first**: If `adm brief` reports an older `AGENTS.md` block (`rN → rM`), run `adm init`. It replaces only the marked `adm` block and leaves surrounding instructions untouched.
-3. **Read the release notes and matching transitions below**: Run `adm guide upgrade --from <previous-version>` (or read the transitions below and `CHANGELOG.md`) to identify which changes between the model's previous baseline and the installed `adm` (`adm --version`) actually touch this model. If a release only improves runtime working rules or adds optional features you do not need, no model edit is required.
+1. **Check the current state**: Run `adm brief` and `adm check` to see mechanical upgrade signals—`deprecated-*` warnings or declaration errors.
+2. **Read the release notes and matching transitions below**: Run `adm guide upgrade --from <previous-version>` (or read the transitions below and `CHANGELOG.md`) to identify which changes between the model's previous baseline and the installed `adm` (`adm --version`) actually touch this model. If a release only improves the runtime prompt (`adm prompt`) or adds optional features you do not need, no model edit is required.
 
 ---
 
@@ -38,6 +37,6 @@ This section records only milestones that affect existing models (not routine bu
 
 ### `0.1.x` (Pre-1.0 Baseline)
 
-- **Scope**: Initial `0.1` baseline (`AGENTS.md` block `r1`, embedded working rules and guides via `adm brief --with-rules` and `adm guide`, pre-1.0 `ir_version` `0.1.0` and `protocol_version` `0.1`).
-- **Track 1 (mechanical / meaning-preserving)**: Ensure the model root has the `AGENTS.md` `r1` block (`adm init`) and passes `adm check` with 0 errors.
+- **Scope**: Initial `0.1` baseline (pre-1.0 `ir_version` `0.1.0` and `protocol_version` `0.1`; embedded base prompt via `adm prompt` and on-demand guides via `adm guide`).
+- **Track 1 (meaning-preserving)**: Ensure `.adm/model.adm` passes `adm check` with 0 errors and no unresolved `deprecated-*` warnings.
 - **Track 2 (meaning-changing)**: None for models already on `0.1`. Pre-1.0 minor releases (`0.2`, `0.3`, …) may refine core syntax or semantics before `1.0` freezes additive-only compatibility; follow each transition entry added here.

@@ -56,6 +56,8 @@ fn schema_of(args: &[String], v: &Value) -> Option<&'static str> {
         "impact" => Some("impact"),
         "import" => Some("import"),
         "run" => Some("run"),
+        "init" => Some("init"),
+        "prompt" => Some("prompt"),
         "guide" => Some("guide"),
         _ => None,
     }

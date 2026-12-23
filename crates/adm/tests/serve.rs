@@ -83,22 +83,45 @@ fn a_host_session() {
     assert_eq!(init["result"]["adm_version"], adm_core::VERSION);
     assert_eq!(init["result"]["watch"], false);
     assert!(init["result"]["methods"].as_array().is_some_and(|m| m.iter().any(|x| x == "guide")));
+    assert!(init["result"]["methods"].as_array().is_some_and(|m| m.iter().any(|x| x == "prompt")));
+    assert!(init["result"]["methods"].as_array().is_some_and(|m| m.iter().any(|x| x == "init")));
+    // `prompt` needs no `root` and matches `adm prompt --json`.
+    let p_res = h.call("prompt", json!({}));
+    assert_eq!(p_res["result"], cli_json(&one, &["prompt"]));
+    assert!(p_res["result"]["text"].as_str().is_some_and(|t| t.starts_with("# Working with `adm`")));
+    assert_eq!(h.call("prompt", json!(["bad"]))["error"]["code"], -32602);
+    // `init` creates an empty `.adm/model.adm` without touching `AGENTS.md`, and matches `adm init <dir> --json`.
+    let fresh = dir.join("fresh");
+    let i_created = h.call("init", json!({ "root": &fresh }));
+    assert_eq!(i_created["result"]["status"], "created");
+    assert_eq!(i_created["result"]["declared_in"], ".adm/model.adm");
+    assert!(!fresh.join("AGENTS.md").exists());
+    let i_undeclared = h.call("init", json!({ "root": &fresh }));
+    assert_eq!(i_undeclared["result"]["status"], "undeclared");
+    assert_eq!(i_undeclared["result"], cli_json(&one, &["init", fresh.to_str().expect("utf8")]));
+    let i_declared = h.call("init", json!({ "root": &one }));
+    assert_eq!(i_declared["result"]["status"], "declared");
+    assert_eq!(i_declared["result"], cli_json(&one, &["init", one.to_str().expect("utf8")]));
+    assert_eq!(h.call("init", json!({}))["error"]["code"], -32602);
     // `guide` needs no `root` and matches `adm guide --json`.
     let g_list = h.call("guide", json!({}));
     assert_eq!(g_list["result"], cli_json(&one, &["guide"]));
-    let g_rules = h.call("guide", json!({ "topic": "rules" }));
-    assert_eq!(g_rules["result"], cli_json(&one, &["guide", "rules"]));
+    let g_modeling = h.call("guide", json!({ "topic": "modeling" }));
+    assert_eq!(g_modeling["result"], cli_json(&one, &["guide", "modeling"]));
     let g_part = h.call("guide", json!({ "topic": "modeling", "part": "evolution" }));
     assert_eq!(g_part["result"], cli_json(&one, &["guide", "modeling", "evolution"]));
     let g_up = h.call("guide", json!({ "topic": "upgrade", "from": adm_core::VERSION }));
     assert_eq!(g_up["result"], cli_json(&one, &["guide", "upgrade", "--from", adm_core::VERSION]));
     assert_eq!(g_up["result"]["upgrade"]["impact"], "none");
     assert_eq!(g_up["result"]["upgrade"]["milestones"], json!([]));
-    // `guide` errors: bad arguments are -32602, unknown guides are -32000 not-found.
+    // `guide` errors: bad arguments are -32602, unknown guides (including removed `rules`) are -32000 not-found.
     assert_eq!(h.call("guide", json!({ "part": "judgment" }))["error"]["code"], -32602);
-    assert_eq!(h.call("guide", json!({ "topic": "rules", "from": "0.1.0" }))["error"]["code"], -32602);
+    assert_eq!(h.call("guide", json!({ "topic": "modeling", "from": "0.1.0" }))["error"]["code"], -32602);
     assert_eq!(h.call("guide", json!({ "topic": "upgrade", "from": "nope" }))["error"]["code"], -32602);
     assert_eq!(h.call("guide", json!({ "topic": "upgrade", "from": "99.0.0" }))["error"]["code"], -32602);
+    let g_rules = h.call("guide", json!({ "topic": "rules" }));
+    assert_eq!(g_rules["error"]["code"], -32000);
+    assert_eq!(g_rules["error"]["data"]["code"], "not-found");
     let g_missing = h.call("guide", json!({ "topic": "nosuch" }));
     assert_eq!(g_missing["error"]["code"], -32000);
     assert_eq!(g_missing["error"]["data"]["code"], "not-found");

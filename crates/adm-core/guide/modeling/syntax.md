@@ -6,7 +6,7 @@ Exact rules for writing `.adm/model.adm`, built-in file instances, and resolving
 
 ## 1. Model Root, Paths, and Naming
 
-- **Model root**: Any directory containing `.adm/model.adm`. There is no `adm init`—creating `.adm/model.adm` establishes the model root; `adm` creates `.adm/index.db` and `.adm/.gitignore` on first run.
+- **Model root**: Any directory containing `.adm/model.adm`. Run `adm init` (or create `.adm/model.adm`) to establish a model root; `adm` creates `.adm/index.db` and `.adm/.gitignore` on first run.
 - **Closed places** (only declared files allowed): `.adm/`, `adm_instances/`, and any custom `repository` `path`. Everything else in the model root is open workspace.
 - **All relative paths are relative to the model root**: `repository` `path` (must stay inside the model root, outside `.adm/`, no case-insensitive overlap/nesting across Entities), `skill` path (must stay inside the model root; convention: `.adm/skills/<name>`), `run` working directory/paths (runs in the declaring model's root), `upstream` location (relative to model root, absolute, or `~/`), and attachment paths stored in fields.
 - **Identifier characters (`NAME`)**: `[A-Za-z0-9_-]+`.

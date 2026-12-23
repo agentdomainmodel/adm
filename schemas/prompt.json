@@ -1,0 +1,18 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "PromptReport",
+  "description": "Report returned by `adm prompt --json` and `adm serve` `prompt`.",
+  "type": "object",
+  "properties": {
+    "adm_version": {
+      "type": "string"
+    },
+    "text": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "adm_version",
+    "text"
+  ]
+}

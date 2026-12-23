@@ -1,13 +1,22 @@
-# spec04 1.5: guides ship inside the binary
+# spec04 1.5: base prompt and on-demand guides ship inside the binary
 
-`adm guide` needs no model root. With no topic it lists the guides; a topic or a part prints its text,
-and an unknown one names the list. `adm brief --with-rules` prints the same working rules before the
-brief, and a closing line points back to `adm brief`.
+`adm prompt` and `adm guide` need no model root. `adm prompt` prints the static base working rules
+for hosts and plugins to inject at session start. `adm guide` lists and opens only on-demand guides
+(`modeling` and `upgrade`); `rules` is no longer a guide topic.
 
 ```console
+$ adm prompt
+# Working with `adm` (Agent Domain Model)
+...
+
+$ adm prompt --json
+{
+  "adm_version": "[..]",
+  "text": "[..]"
+}
+
 $ adm guide
 # adm guides
-- `adm guide rules` the working rules (`adm brief --with-rules` prints them with the brief)
 - `adm guide modeling` designing, evolving and scripting a model: start here
   - `adm guide modeling judgment` concepts, boundaries, fields, rules and placement: read before proposing
   - `adm guide modeling syntax` `.adm` syntax, instance formats and `adm check` errors
@@ -16,8 +25,8 @@ $ adm guide
 - `adm guide upgrade` upgrading an existing model to a newer adm version (meaning-preserving vs meaning-changing tracks)
 
 $ adm guide rules
-# Working with `adm` (Agent Domain Model)
-...
+? 1
+→ no guide rules · adm guide
 
 $ adm guide modeling
 # Domain Modeling with `adm`

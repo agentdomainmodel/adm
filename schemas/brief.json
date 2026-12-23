@@ -72,24 +72,6 @@
       "items": {
         "$ref": "#/$defs/BriefUpstream"
       }
-    },
-    "agents_block": {
-      "description": "The adm block in the root's `AGENTS.md`, when there is one (`spec/04` 1.5).",
-      "anyOf": [
-        {
-          "$ref": "#/$defs/AgentsBlock"
-        },
-        {
-          "type": "null"
-        }
-      ]
-    },
-    "rules": {
-      "description": "The working rules, when asked for with the brief (`adm brief --with-rules`).",
-      "type": [
-        "string",
-        "null"
-      ]
     }
   },
   "required": [
@@ -528,26 +510,6 @@
         "path",
         "policies",
         "declaration_errors"
-      ]
-    },
-    "AgentsBlock": {
-      "description": "The revision of the `AGENTS.md` adm block, beside the one this adm writes.",
-      "type": "object",
-      "properties": {
-        "revision": {
-          "type": "integer",
-          "format": "uint32",
-          "minimum": 0
-        },
-        "current": {
-          "type": "integer",
-          "format": "uint32",
-          "minimum": 0
-        }
-      },
-      "required": [
-        "revision",
-        "current"
       ]
     }
   }

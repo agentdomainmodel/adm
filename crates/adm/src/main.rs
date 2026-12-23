@@ -16,7 +16,7 @@ mod serve;
     version = adm_core::VERSION,
     about = "Agent domain model engine",
     disable_help_subcommand = true,
-    after_help = "Guides: run `adm guide` for the working rules and the modeling guide. To set up a folder for coding agents, run `adm init`."
+    after_help = "Prompts & guides: run `adm prompt` for the base working prompt, `adm guide` for on-demand guides (modeling, upgrade), and `adm init` to initialize a model root."
 )]
 struct Cli {
     #[command(subcommand)]
@@ -27,15 +27,17 @@ struct Cli {
 enum Cmd {
     /// Print the session brief: the model's map, policies and upstreams
     Brief {
-        /// Print the working rules before the brief: once a session, at its start or after compaction
-        #[arg(long)]
-        with_rules: bool,
         #[arg(long)]
         json: bool,
     },
-    /// Print a guide that ships with adm: `adm guide` lists them
+    /// Print the base agent working prompt shipped with adm (no model root needed)
+    Prompt {
+        #[arg(long)]
+        json: bool,
+    },
+    /// Print an on-demand guide that ships with adm: `adm guide` lists them
     Guide {
-        /// `rules`, `modeling` or `upgrade`
+        /// `modeling` or `upgrade`
         topic: Option<String>,
         /// A part of the guide, such as `judgment` in `adm guide modeling judgment`
         part: Option<String>,
@@ -45,10 +47,12 @@ enum Cmd {
         #[arg(long)]
         json: bool,
     },
-    /// Put the adm block at the top of AGENTS.md, or bring it up to date, so coding agents work with adm
+    /// Initialize a folder as an adm model root with an empty .adm/model.adm
     Init {
-        /// The folder whose AGENTS.md to write (default: the working directory)
+        /// The folder to initialize (default: the working directory)
         dir: Option<PathBuf>,
+        #[arg(long)]
+        json: bool,
     },
     /// Check declarations, closed places and instances
     Check {
@@ -243,11 +247,8 @@ fn find_root() -> Result<(PathBuf, Anchor), CmdError> {
 
 fn run(cmd: &Cmd, ctx: &Context) -> Result<Outcome, CmdError> {
     match cmd {
-        Cmd::Brief { with_rules, .. } => {
-            let mut r = command::brief::run(ctx)?;
-            if *with_rules {
-                r.rules = Some(adm_core::guide::RULES.to_string());
-            }
+        Cmd::Brief { .. } => {
+            let r = command::brief::run(ctx)?;
             let failed = r.syntax_error.is_some();
             let mut o = outcome(&r, render::brief(&r), false);
             if failed {
@@ -358,7 +359,9 @@ fn run(cmd: &Cmd, ctx: &Context) -> Result<Outcome, CmdError> {
             let r = command::transfer::import(ctx, entity, &input, &label, *dry_run)?;
             Ok(outcome(&r, render::import(&r), r.failed()))
         }
-        Cmd::Serve | Cmd::Guide { .. } | Cmd::Init { .. } => unreachable!("main runs these before looking for a model root"),
+        Cmd::Serve | Cmd::Prompt { .. } | Cmd::Guide { .. } | Cmd::Init { .. } => {
+            unreachable!("main runs these before looking for a model root")
+        }
         Cmd::Ir { instance_schema: Some(entity), .. } => {
             let v = command::ir::instance_schema(ctx, entity)?;
             let text = serde_json::to_string_pretty(&v).unwrap_or_default() + "\n";
@@ -376,7 +379,7 @@ fn run(cmd: &Cmd, ctx: &Context) -> Result<Outcome, CmdError> {
 
 fn json_flag(cmd: &Cmd) -> bool {
     match cmd {
-        Cmd::Export { .. } | Cmd::Serve | Cmd::Guide { .. } | Cmd::Init { .. } => false,
+        Cmd::Export { .. } | Cmd::Serve | Cmd::Prompt { .. } | Cmd::Guide { .. } | Cmd::Init { .. } => false,
         Cmd::Brief { json, .. }
         | Cmd::Model { json, .. }
         | Cmd::Run { json, .. }
@@ -436,7 +439,19 @@ fn argument_error(e: clap::Error, argv: &[String]) -> ExitCode {
     ExitCode::from(2)
 }
 
-/// `adm guide [topic [part]] [--from <ver>] [--json]`: fixed text and upgrade metadata, no model root needed (`spec/04` 1.5).
+/// `adm prompt [--json]`: fixed base working prompt, no model root needed.
+fn prompt(json: bool) -> ExitCode {
+    let mut stdout = std::io::stdout().lock();
+    let report = adm_core::guide::prompt();
+    if json {
+        let _ = writeln!(stdout, "{}", serde_json::to_string_pretty(&report).unwrap_or_default());
+    } else {
+        let _ = write!(stdout, "{}", report.text);
+    }
+    ExitCode::SUCCESS
+}
+
+/// `adm guide [topic [part]] [--from <ver>] [--json]`: fixed text and upgrade metadata, no model root needed.
 fn guide(topic: Option<&str>, part: Option<&str>, from: Option<&str>, json: bool) -> ExitCode {
     let mut stdout = std::io::stdout().lock();
     match adm_core::guide::report(topic, part, from) {
@@ -466,41 +481,45 @@ fn guide(topic: Option<&str>, part: Option<&str>, from: Option<&str>, json: bool
     }
 }
 
-/// `adm init [dir]`: keep the adm block in the folder's AGENTS.md, then say what to tell the agent.
-fn init(dir: Option<&std::path::Path>) -> ExitCode {
-    use adm_core::guide::{AGENTS_BLOCK_REVISION as REV, InitAction, InitError, ModelFile};
-    let dir = dir.map_or_else(|| PathBuf::from("."), std::path::Path::to_path_buf);
-    let done = adm_core::guide::init(&dir).and_then(|a| adm_core::guide::init_model(&dir).map(|m| (a, m)));
-    let ((path, action), model) = match done {
-        Ok(done) => done,
-        Err(InitError::Io(m)) => {
-            eprintln!("error io-error {m}");
-            return ExitCode::from(2);
-        }
-        Err(InitError::Block(m)) => {
-            eprintln!("error agents-block-invalid {m} · fix the block by hand, then run adm init again");
-            return ExitCode::from(1);
-        }
-    };
-    let shown = path.display();
-    let line = match action {
-        InitAction::Created => format!("→ created {shown} with the adm block r{REV}"),
-        InitAction::Added => format!("→ added the adm block r{REV} at the top of {shown}"),
-        InitAction::Updated { from } => format!("→ updated the adm block in {shown}: r{from} → r{REV}"),
-        InitAction::Unchanged => format!("→ {shown} already has the adm block r{REV}"),
-    };
-    let model_line = match model {
-        ModelFile::Created => "\n→ created .adm/model.adm, empty: the model is designed with the user, so nothing is declared yet",
-        ModelFile::Undeclared | ModelFile::Declared => "",
-    };
-    let next = if model == ModelFile::Declared {
-        "Next: start your coding agent in this folder. AGENTS.md has it run adm brief --with-rules at session start."
-    } else {
-        "Next: start your coding agent in this folder and ask it:\n  Run adm guide modeling, then design the first adm model of this folder with me."
-    };
+/// `adm init [dir] [--json]`: create an empty `.adm/model.adm` if missing; leave existing files untouched.
+fn init(dir: Option<&std::path::Path>, json: bool) -> ExitCode {
+    let home = std::env::var_os("HOME").map(PathBuf::from);
+    let result = std::env::current_dir()
+        .map_err(|e| CmdError::cannot_run("io-error", format!("cannot read the working directory: {e}")))
+        .and_then(|cwd| {
+            let root = match dir {
+                Some(d) => {
+                    let expanded = adm_core::layout::expand_home(&d.to_string_lossy(), home.as_deref());
+                    adm_core::layout::clean(&cwd.join(expanded))
+                }
+                None => cwd,
+            };
+            command::init::run(&root, home.as_deref())
+        });
     let mut stdout = std::io::stdout().lock();
-    let _ = writeln!(stdout, "{line}{model_line}\n\n{next}");
-    ExitCode::SUCCESS
+    match result {
+        Ok(report) => {
+            if json {
+                let _ = writeln!(stdout, "{}", serde_json::to_string_pretty(&report).unwrap_or_default());
+            } else {
+                let _ = write!(stdout, "{}", render::init(&report));
+            }
+            ExitCode::SUCCESS
+        }
+        Err(e) => {
+            let exit = match e.failure {
+                Failure::CannotRun => 2,
+                Failure::Failed => 1,
+            };
+            if json {
+                let report = ErrorReport { root: None, anchor: None, error: e };
+                let _ = writeln!(stdout, "{}", serde_json::to_string_pretty(&report).unwrap_or_default());
+            } else {
+                eprintln!("error {} {}", e.code, e.message);
+            }
+            ExitCode::from(exit)
+        }
+    }
 }
 
 fn main() -> ExitCode {
@@ -514,8 +533,9 @@ fn main() -> ExitCode {
     };
     match &cli.command {
         Cmd::Serve => return ExitCode::from(serve::serve(std::env::var_os("HOME").map(PathBuf::from), std::env::var_os("PATH"))),
+        Cmd::Prompt { json } => return prompt(*json),
         Cmd::Guide { topic, part, from, json } => return guide(topic.as_deref(), part.as_deref(), from.as_deref(), *json),
-        Cmd::Init { dir } => return init(dir.as_deref()),
+        Cmd::Init { dir, json } => return init(dir.as_deref(), *json),
         _ => {}
     }
     let json = json_flag(&cli.command);
