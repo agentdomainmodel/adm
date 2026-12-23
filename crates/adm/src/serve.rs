@@ -8,8 +8,8 @@ use serde_json::{Value, json};
 use std::io::{BufRead, Write};
 use std::path::PathBuf;
 
-/// Version of the request/response protocol.
-pub const PROTOCOL_VERSION: &str = "1.0";
+/// Version of the request/response protocol (`0.x` until `adm` 1.0 freezes it).
+pub const PROTOCOL_VERSION: &str = "0.1";
 
 const METHODS: &[&str] = &["brief", "model", "read", "search", "check", "impact", "export", "import", "run", "ir"];
 

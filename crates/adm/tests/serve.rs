@@ -77,8 +77,10 @@ fn a_host_session() {
     let one = model(&dir, "one", "첫째 모델");
     let two = model(&dir, "two", "둘째 모델");
     let mut h = Host::start();
-    let init = h.call("initialize", json!({ "protocol_version": "1.0" }));
-    assert_eq!(init["result"]["protocol_version"], "1.0");
+    let init = h.call("initialize", json!({ "protocol_version": "0.1" }));
+    assert_eq!(init["result"]["protocol_version"], "0.1");
+    assert_eq!(init["result"]["ir_version"], "0.1.0");
+    assert_eq!(init["result"]["adm_version"], adm_core::VERSION);
     assert_eq!(init["result"]["watch"], false);
     // Two model roots in one process.
     let r1 = h.call("read", json!({ "root": one, "address": "Note/a" }));

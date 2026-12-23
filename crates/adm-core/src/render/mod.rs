@@ -289,6 +289,13 @@ fn brief_map(r: &crate::command::brief::BriefReport) -> String {
     if r.declaration_errors > 0 {
         let _ = writeln!(s, "→ {} · run adm check", plural(r.declaration_errors, "declaration error", "declaration errors"));
     }
+    if r.deprecation_warnings > 0 {
+        let _ = writeln!(
+            s,
+            "→ {} · run adm check and adm guide upgrade",
+            plural(r.deprecation_warnings, "deprecation warning", "deprecation warnings")
+        );
+    }
     if r.instance_data_skipped {
         let _ = writeln!(s, "→ instance data skipped: declaration errors");
     }
@@ -691,4 +698,38 @@ pub fn import(r: &crate::command::transfer::ImportReport) -> String {
         let _ = writeln!(s, "→ {}", n.text());
     }
     s
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::command::{Anchor, brief::BriefReport};
+
+    #[test]
+    fn brief_renders_deprecation_signpost_only_when_present() {
+        let mut r = BriefReport {
+            root: "/tmp/model".into(),
+            anchor: Anchor::Explicit,
+            root_shown: "/tmp/model".into(),
+            declared_in: ".adm/model.adm".into(),
+            model_source: Some("model m (모델)".into()),
+            summary: Some("요약".into()),
+            model_declared: true,
+            syntax_error: None,
+            declaration_errors: 0,
+            deprecation_warnings: 0,
+            instance_data_skipped: false,
+            map: vec![],
+            policies: vec![],
+            upstreams: vec![],
+            agents_block: None,
+            rules: None,
+        };
+        assert!(!brief(&r).contains("adm guide upgrade"));
+        assert!(!serde_json::to_string(&r).expect("json").contains("deprecation_warnings"));
+        r.deprecation_warnings = 2;
+        let text = brief(&r);
+        assert!(text.contains("→ 2 deprecation warnings · run adm check and adm guide upgrade"), "{text}");
+        assert!(serde_json::to_string(&r).expect("json").contains("\"deprecation_warnings\":2"));
+    }
 }

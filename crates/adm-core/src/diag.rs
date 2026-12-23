@@ -43,8 +43,22 @@ impl Diagnostic {
         Diagnostic { severity: Severity::Warning, code: code.to_string(), file: file.into(), line, col, message: message.into() }
     }
 
+    /// A deprecation warning (`deprecated-*`): never blocks checking, and signals `adm guide upgrade`.
+    pub fn deprecated(code: &str, file: impl Into<String>, line: u32, col: Option<u32>, message: impl Into<String>) -> Self {
+        debug_assert!(
+            code.starts_with(codes::DEPRECATED_PREFIX),
+            "deprecation diagnostic code `{code}` must start with `{}`",
+            codes::DEPRECATED_PREFIX
+        );
+        Self::warning(code, file, line, col, message)
+    }
+
     pub fn is_error(&self) -> bool {
         self.severity == Severity::Error
+    }
+
+    pub fn is_deprecation(&self) -> bool {
+        self.severity == Severity::Warning && self.code.starts_with(codes::DEPRECATED_PREFIX)
     }
 
     /// `<file>:<line>[:<col>]`
@@ -63,6 +77,9 @@ impl Diagnostic {
 
 /// Stable diagnostic codes. Scripts filter on these; tests pin each one.
 pub mod codes {
+    /// Prefix shared by every deprecation warning (`deprecated-*`), used to surface upgrade signposts.
+    pub const DEPRECATED_PREFIX: &str = "deprecated-";
+
     // Layer 1: declarations (`spec/03` 4.1).
     pub const SYNTAX_ERROR: &str = "syntax-error";
     pub const TEXT_LEADING_QUOTE: &str = "text-leading-quote";
@@ -172,4 +189,18 @@ pub fn sort(diags: &mut [Diagnostic]) {
             b.message.as_str(),
         ))
     });
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn deprecation_predicate_matches_only_deprecated_warnings() {
+        let dep = Diagnostic::deprecated("deprecated-syntax", ".adm/model.adm", 1, None, "old form");
+        assert!(dep.is_deprecation());
+        assert!(!dep.is_error());
+        assert!(!Diagnostic::warning(codes::POLICY_UNUSED, ".adm/model.adm", 1, None, "unused").is_deprecation());
+        assert!(!Diagnostic::error("deprecated-syntax", ".adm/model.adm", 1, None, "not a warning").is_deprecation());
+    }
 }

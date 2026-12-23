@@ -48,6 +48,12 @@ pub const GUIDES: &[Guide] = &[
             },
         ],
     },
+    Guide {
+        name: "upgrade",
+        summary: "upgrading an existing model to a newer adm version (meaning-preserving vs meaning-changing tracks)",
+        text: include_str!("../guide/upgrade.md"),
+        parts: &[],
+    },
 ];
 
 /// The guide at `topic` (and `part`), or `None` when there is none.

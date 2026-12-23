@@ -2,7 +2,7 @@
   "root": "[CWD]",
   "anchor": "cwd",
   "declaration_errors": 0,
-  "ir_version": "1.0.0",
+  "ir_version": "0.1.0",
   "model": {
     "name": "self-dev",
     "title": "self-dev",

@@ -3,8 +3,8 @@
 use schemars::JsonSchema;
 use serde::Serialize;
 
-/// IR version (semver). Within a major version fields are only added (`spec/04` 4).
-pub const IR_VERSION: &str = "1.0.0";
+/// IR version (semver). Pre-1.0 (`0.x`) until `adm` 1.0 freezes it; within a major version fields are only added.
+pub const IR_VERSION: &str = "0.1.0";
 
 /// Source lines of a declaration piece.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, JsonSchema)]

@@ -20,4 +20,4 @@ cd <작업 폴더> && adm init                  # AGENTS.md 맨 위에 adm 안�
 
 > Set up adm in this folder. Install it, then run `adm init` at the folder root. Run `adm brief --with-rules` and follow the rules it prints. Before writing `.adm/model.adm`, read `adm guide modeling` and design the model with me. Run `adm check`.
 
-지침 글의 원본은 `crates/adm-core/guide/`(작업 규칙 `rules.md`, 안내 블록 `agents-block.md`, 모델링 가이드 `modeling.md`·`modeling/`)다. 안내 블록 글을 바꾸면 `crates/adm-core/src/guide.rs`의 `AGENTS_BLOCK_REVISION`을 올린다.
+지침 글의 원본은 `crates/adm-core/guide/`(작업 규칙 `rules.md`, 안내 블록 `agents-block.md`, 모델링 가이드 `modeling.md`·`modeling/`, 업그레이드 가이드 `upgrade.md`)다. 안내 블록 글을 바꾸면 `crates/adm-core/src/guide.rs`의 `AGENTS_BLOCK_REVISION`을 올린다.

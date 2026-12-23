@@ -411,5 +411,50 @@ pub fn declaration_diagnostics(model: &Model) -> Vec<Diagnostic> {
 fn finish(mut r: CheckReport) -> CheckReport {
     r.errors = r.diagnostics.iter().filter(|d| d.severity == Severity::Error).count();
     r.warnings = r.diagnostics.len() - r.errors;
+    if r.diagnostics.iter().any(Diagnostic::is_deprecation) && !r.notes.contains(&super::Note::DeprecatedDeclarations) {
+        r.notes.push(super::Note::DeprecatedDeclarations);
+    }
     r
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::render;
+
+    fn empty_report(diagnostics: Vec<Diagnostic>) -> CheckReport {
+        finish(CheckReport {
+            root: "/tmp/model".into(),
+            anchor: Anchor::Explicit,
+            target: None,
+            diagnostics,
+            errors: 0,
+            warnings: 0,
+            notes: vec![],
+            instance: None,
+            guard: true,
+        })
+    }
+
+    #[test]
+    fn deprecated_warning_surfaces_upgrade_guide_signpost_without_failing() {
+        let r = empty_report(vec![Diagnostic::deprecated("deprecated-sample", ".adm/model.adm", 3, None, "sample syntax is deprecated")]);
+        assert!(!r.failed());
+        assert_eq!(r.errors, 0);
+        assert_eq!(r.warnings, 1);
+        assert!(r.notes.contains(&super::super::Note::DeprecatedDeclarations));
+        let text = render::check(&r);
+        assert!(text.contains("warning .adm/model.adm:3 deprecated-sample sample syntax is deprecated"), "{text}");
+        assert!(text.contains("→ deprecated declarations found · run adm guide upgrade"), "{text}");
+    }
+
+    #[test]
+    fn non_deprecation_warning_does_not_add_upgrade_signpost() {
+        let r = empty_report(vec![Diagnostic::warning(codes::POLICY_UNUSED, ".adm/model.adm", 3, None, "unused policy")]);
+        assert!(!r.failed());
+        assert_eq!(r.warnings, 1);
+        assert!(!r.notes.contains(&super::super::Note::DeprecatedDeclarations));
+        let text = render::check(&r);
+        assert!(!text.contains("adm guide upgrade"), "{text}");
+    }
 }

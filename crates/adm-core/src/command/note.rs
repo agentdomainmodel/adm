@@ -62,6 +62,8 @@ pub enum Note {
     DownstreamUnknown,
     /// Files of another medium left in the Entity's default place after a medium change (`spec/04` 3.2).
     OldFilesRemain { place: String, single_file: bool },
+    /// One or more `deprecated-*` declaration warnings appeared: point the agent at `adm guide upgrade`.
+    DeprecatedDeclarations,
 }
 
 impl Note {
@@ -85,6 +87,7 @@ impl Note {
             Note::DownstreamUnknown => "models that use this one as upstream are not known to adm".into(),
             Note::OldFilesRemain { place, single_file: false } => format!("old files remain: {place} · remove them, then run adm check"),
             Note::OldFilesRemain { place, single_file: true } => format!("old files remain: {place} · remove it, then run adm check"),
+            Note::DeprecatedDeclarations => "deprecated declarations found · run adm guide upgrade".into(),
         }
     }
 }

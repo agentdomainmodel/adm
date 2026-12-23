@@ -35,7 +35,7 @@ enum Cmd {
     },
     /// Print a guide that ships with adm: `adm guide` lists them
     Guide {
-        /// `rules` or `modeling`
+        /// `rules`, `modeling` or `upgrade`
         topic: Option<String>,
         /// A part of the guide, such as `judgment` in `adm guide modeling judgment`
         part: Option<String>,

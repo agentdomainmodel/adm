@@ -148,6 +148,9 @@ pub struct BriefReport {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub syntax_error: Option<Diagnostic>,
     pub declaration_errors: usize,
+    /// Number of `deprecated-*` declaration warnings in this model.
+    #[serde(default, skip_serializing_if = "is_zero")]
+    pub deprecation_warnings: usize,
     /// Instance counts are left out because the declarations do not hold (`spec/03` 0).
     pub instance_data_skipped: bool,
     pub map: Vec<MapItem>,
@@ -159,6 +162,10 @@ pub struct BriefReport {
     /// The working rules, when asked for with the brief (`adm brief --with-rules`).
     #[serde(skip_serializing_if = "Option::is_none")]
     pub rules: Option<String>,
+}
+
+fn is_zero(n: &usize) -> bool {
+    *n == 0
 }
 
 /// The revision of the `AGENTS.md` adm block, beside the one this adm writes.
@@ -211,6 +218,7 @@ pub fn run(ctx: &Context) -> Result<BriefReport, CmdError> {
         model_declared: true,
         syntax_error: None,
         declaration_errors: 0,
+        deprecation_warnings: 0,
         instance_data_skipped: false,
         map: vec![],
         policies: vec![],
@@ -234,6 +242,7 @@ pub fn run(ctx: &Context) -> Result<BriefReport, CmdError> {
     r.model_source = Some(head(&model, model.ir.model.span.start_line));
     r.summary = Some(model.ir.model.summary.clone());
     r.declaration_errors = model.error_count();
+    r.deprecation_warnings = model.diagnostics.iter().filter(|d| d.is_deprecation()).count();
     r.instance_data_skipped = model.has_errors();
     // Counts come from the index only when the declarations hold.
     let world = if model.has_errors() { None } else { Some(World::open(&model)?) };

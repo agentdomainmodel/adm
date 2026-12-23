@@ -482,6 +482,19 @@
             "place",
             "single_file"
           ]
+        },
+        {
+          "description": "One or more `deprecated-*` declaration warnings appeared: point the agent at `adm guide upgrade`.",
+          "type": "object",
+          "properties": {
+            "kind": {
+              "type": "string",
+              "const": "deprecated_declarations"
+            }
+          },
+          "required": [
+            "kind"
+          ]
         }
       ]
     },

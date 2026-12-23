@@ -45,6 +45,12 @@
       "format": "uint",
       "minimum": 0
     },
+    "deprecation_warnings": {
+      "description": "Number of `deprecated-*` declaration warnings in this model.",
+      "type": "integer",
+      "format": "uint",
+      "minimum": 0
+    },
     "instance_data_skipped": {
       "description": "Instance counts are left out because the declarations do not hold (`spec/03` 0).",
       "type": "boolean"
