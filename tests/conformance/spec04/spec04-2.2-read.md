@@ -3,7 +3,7 @@
 Depth 1 opens the first layer of child instances and folds the next (`# →` with what is inside and how to open it);
 `--depth 0` folds the first layer; a place inside (`Day/day-2`) starts the view there; a kind alone pages that kind;
 more than 50 child instances of a kind are cut with `→ truncated … · next: --offset`; an unknown address is `→ not found`;
-an upstream address reads the upstream's instance. Text output over 32 KiB is cut with `→ truncated: output over 32 KiB`.
+Text output over 32 KiB is cut with `→ truncated: output over 32 KiB`.
 
 `````console
 $ adm read Trip/osaka-2026
@@ -328,20 +328,12 @@ $ adm read Trip/osaka-2027 --json
   }
 }
 
-$ adm read home.Contact/kim
-→ model root [CWD] (found from cwd)
-# home.Contact/kim · home.Contact (연락처)
-→ home/adm_instances/Contact/kim.yaml · modified [..] · depth 0 of 0
-```yaml
-name: 김하나
-```
-
 $ adm read Day/day-1
 ? 2
 error invalid-argument `Day` is inside Aggregate Trip: address the root and give the place inside
 
 $ adm read not-an-address
 ? 2
-error invalid-argument `not-an-address` is not an address `<Entity>/<id>` or `<alias>.<Entity>/<id>`
+error invalid-argument `not-an-address` is not an address `<Entity>/<id>`
 
 `````

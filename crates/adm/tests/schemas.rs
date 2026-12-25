@@ -47,22 +47,18 @@ fn real_instances_fit_their_instance_schemas() {
     }
 }
 
-/// `spec/04` 4: the IR carries the policies an Entity applies with `use`, upstream ones with their text,
-/// and every declaration piece its place (`span`), invariants and where conditions included.
+/// `spec/04` 4: the IR carries `ir_version = "0.2.0"`, policies, and every declaration piece's `span`
+/// (invariants and where conditions included).
 #[test]
-fn ir_carries_applied_policies_and_spans() {
+fn ir_carries_policies_and_spans() {
     let (_scratch, root) = common::fixture("spec04/spec04-2.1-model.in");
     let ctx = Context::new(root, Anchor::Explicit, None);
     let ir = serde_json::to_value(adm_core::command::ir::run(&ctx).expect("ir")).expect("json");
+    assert_eq!(ir["ir_version"], "0.2.0");
+    assert!(ir["model"].get("upstreams").is_none(), "upstreams removed from IR: {ir}");
     let elements = ir["elements"].as_array().expect("elements");
-    let entity = |name: &str| elements.iter().find(|e| e["kind"] == "entity" && e["name"] == name).expect("entity").clone();
     let all: Vec<serde_json::Value> = elements.iter().filter(|e| e["kind"] == "entity").cloned().collect();
-    let user = elements.iter().find(|e| e["uses"].as_array().is_some_and(|u| u.iter().any(|x| x == "home.AskBeforeDelete"))).expect("user");
-    let applied = user["applied_policies"].as_array().expect("applied_policies");
-    let ask = applied.iter().find(|p| p["name"] == "AskBeforeDelete").expect("upstream policy");
-    assert!(ask["rule"].as_str().is_some_and(|r| !r.is_empty()), "{ask}");
-    assert!(ask["span"]["file"].as_str().is_some_and(|f| f.starts_with("home")), "{ask}");
-    let _ = entity;
+    assert!(!all.is_empty());
     let (_s2, search) = common::fixture("spec04/spec04-2.4-search.in");
     let ir2 = serde_json::to_value(adm_core::command::ir::run(&Context::new(search, Anchor::Explicit, None)).expect("ir")).expect("json");
     let conditions: usize = ir2["elements"]
@@ -76,6 +72,8 @@ fn ir_carries_applied_policies_and_spans() {
     let all: Vec<serde_json::Value> =
         all.into_iter().chain(ir2["elements"].as_array().expect("elements").iter().filter(|e| e["kind"] == "entity").cloned()).collect();
     for e in &all {
+        assert!(e.get("uses").is_none());
+        assert!(e.get("applied_policies").is_none());
         for inv in e["invariants"].as_array().into_iter().flatten() {
             assert!(inv["span"]["start_line"].as_u64().is_some(), "invariant without span: {inv}");
         }
@@ -85,12 +83,4 @@ fn ir_carries_applied_policies_and_spans() {
             }
         }
     }
-}
-
-/// An upstream that cannot be opened: the IR says why its elements are `unknown` (`D117`).
-#[test]
-fn ir_names_upstreams_that_cannot_be_opened() {
-    let (_scratch, root) = common::fixture("spec03/spec03-0-upstream-unopened.in");
-    let ir = adm_core::command::ir::run(&Context::new(root, Anchor::Explicit, None)).expect("ir");
-    assert!(ir.upstream_problems.iter().any(|d| d.code == "upstream-invalid"), "{:?}", ir.upstream_problems);
 }

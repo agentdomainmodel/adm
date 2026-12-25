@@ -24,7 +24,7 @@ pub fn is_blank(src: &str) -> bool {
 
 pub fn parse(src: &str, file_label: &str) -> Result<Parsed, Diagnostic> {
     let lines: Vec<&str> = src.split('\n').map(|l| l.strip_suffix('\r').unwrap_or(l)).collect();
-    let mut p = Parser { lines, i: 0, file: file_label.to_string(), warnings: Vec::new(), depth: 0 };
+    let mut p = Parser { lines, i: 0, file: file_label.to_string(), warnings: Vec::new(), removed: Vec::new(), depth: 0 };
     let file = p.file()?;
     Ok(Parsed { file, warnings: p.warnings })
 }
@@ -271,6 +271,7 @@ struct Parser<'a> {
     i: usize,
     file: String,
     warnings: Vec<Diagnostic>,
+    removed: Vec<Removed>,
     /// Blocks open around the current line (`spec/04` 0.3 input limit).
     depth: usize,
 }
@@ -351,14 +352,6 @@ impl<'a> Parser<'a> {
         self.err(c.here(), "unexpected text at the end of the line")
     }
 
-    fn expect_end(&self, c: &mut Cur) -> R<()> {
-        c.ws();
-        if c.at_end() {
-            return Ok(());
-        }
-        self.err(c.here(), "unexpected text at the end of the line")
-    }
-
     fn name(&self, c: &mut Cur, what: &str) -> R<Word> {
         if c.ws() == 0 && c.pos > 0 {
             return self.err(c.here(), format!("expected a space before the {what}"));
@@ -373,15 +366,38 @@ impl<'a> Parser<'a> {
         Ok(w)
     }
 
-    fn qname(&self, c: &mut Cur, what: &str) -> R<Word> {
-        if c.ws() == 0 {
-            return self.err(c.here(), format!("expected a space before the {what}"));
+    /// Skip a balanced `{ ... }` block of a removed v0.1 construct so layer 1 can report all removed
+    /// constructs in one pass without cascading syntax errors.
+    fn skip_block(&mut self, open: Pos) -> R<u32> {
+        self.block(open, |p, j| {
+            let mut c = p.cur(j);
+            let kw = c.word();
+            c.ws();
+            let tail = c.rest().trim_end_matches(is_ws);
+            if tail == "\"\"\"" {
+                let start = p.i;
+                let Some(end) = p.lines[start..].iter().position(|l| l.trim_matches(is_ws) == "\"\"\"").map(|k| start + k) else {
+                    return p.err(Pos { line: j as u32 + 1, col: 1 }, "multi-line text is not closed: add a line with \"\"\"");
+                };
+                p.i = end + 1;
+                return Ok(());
+            }
+            let text_or_leaf =
+                matches!(kw.value.as_str(), "summary" | "rule" | "rationale" | "description" | "criteria" | "run" | "skill" | "use");
+            if !text_or_leaf && (tail == "{" || tail.ends_with(" {") || tail.ends_with("\t{")) {
+                p.skip_block(Pos { line: j as u32 + 1, col: 1 })?;
+            }
+            Ok(())
+        })
+    }
+
+    fn record_removed(&mut self, kind: RemovedKind, pos: Pos, c: &mut Cur<'a>) -> R<()> {
+        let opens = matches!(kind, RemovedKind::SharedPolicy | RemovedKind::TopUse) && c.rest().trim_end_matches(is_ws).ends_with('{');
+        self.removed.push(Removed { kind, pos });
+        if opens {
+            self.skip_block(pos)?;
         }
-        let w = c.word();
-        if !is_qname(&w.value) {
-            return self.err(w.pos, format!("invalid {what} `{}`", w.value));
-        }
-        Ok(w)
+        Ok(())
     }
 
     fn title(&self, c: &mut Cur) -> R<Word> {
@@ -485,19 +501,19 @@ impl<'a> Parser<'a> {
                 return self.err(c.here(), "unexpected `}`");
             }
             let kw = c.word();
-            let item = match kw.value.as_str() {
-                "entity" => TopItem::Entity(self.entity_block(i, c)?),
-                "policy" => TopItem::Policy(self.policy_block(i, c)?),
-                "service" => TopItem::Service(self.activity(i, c, "service")?),
-                "use" => TopItem::Use(self.use_top(i, c)?),
+            match kw.value.as_str() {
+                "entity" => items.push(TopItem::Entity(self.entity_block(i, c)?)),
+                "service" => items.push(TopItem::Service(self.activity(i, c, "service")?)),
+                "policy" => self.record_removed(RemovedKind::SharedPolicy, kw.pos, &mut c)?,
+                "use" => self.record_removed(RemovedKind::TopUse, kw.pos, &mut c)?,
                 "model" => return self.err(kw.pos, "only one `model` block is allowed"),
                 other => {
-                    return self.err(kw.pos, format!("unexpected `{other}` at the top level: expected entity, policy, service or use"));
+                    return self.err(kw.pos, format!("unexpected `{other}` at the top level: expected entity or service"));
                 }
-            };
-            items.push(item);
+            }
         }
-        Ok(File { model, items })
+        let removed = std::mem::take(&mut self.removed);
+        Ok(File { model, items, removed })
     }
 
     fn model_block(&mut self, i: usize, mut c: Cur<'a>) -> R<ModelBlock> {
@@ -505,8 +521,7 @@ impl<'a> Parser<'a> {
         let title = self.title(&mut c)?;
         self.expect_open(&mut c)?;
         let open = name.pos;
-        let mut m =
-            ModelBlock { name, title, summary: vec![], upstreams: vec![], policies: vec![], lines: Lines { start: i as u32 + 1, end: 0 } };
+        let mut m = ModelBlock { name, title, summary: vec![], policies: vec![], lines: Lines { start: i as u32 + 1, end: 0 } };
         let end = self.block(open, |p, j| {
             let mut c = p.cur(j);
             let kw = c.word();
@@ -516,17 +531,14 @@ impl<'a> Parser<'a> {
                     m.summary.push(t);
                 }
                 "upstream" => {
-                    let alias = p.name(&mut c, "upstream alias")?;
-                    let location = p.rest(&mut c, "model root location")?;
-                    let l = j as u32 + 1;
-                    m.upstreams.push(Upstream { alias, location, lines: Lines { start: l, end: l } });
+                    p.record_removed(RemovedKind::Upstream, kw.pos, &mut c)?;
                 }
                 "policy" => {
                     let pb = p.policy_block(j, c)?;
                     m.policies.push(pb);
                 }
                 other => {
-                    return p.err(kw.pos, format!("unexpected `{other}` in a model block: expected summary, upstream or policy"));
+                    return p.err(kw.pos, format!("unexpected `{other}` in a model block: expected summary or policy"));
                 }
             }
             Ok(())
@@ -550,7 +562,6 @@ impl<'a> Parser<'a> {
             repositories: vec![],
             fields: vec![],
             invariants: vec![],
-            uses: vec![],
             policies: vec![],
             specs: vec![],
             methods: vec![],
@@ -582,9 +593,7 @@ impl<'a> Parser<'a> {
                         e.repositories.push(r);
                     }
                     "use" => {
-                        let w = p.qname(&mut c, "Policy name")?;
-                        p.expect_end(&mut c)?;
-                        e.uses.push(w);
+                        p.record_removed(RemovedKind::EntityUse, kw.pos, &mut c)?;
                     }
                     "policy" => {
                         let pb = p.policy_block(j, c)?;
@@ -606,7 +615,7 @@ impl<'a> Parser<'a> {
                         return p.err(
                             kw.pos,
                             format!(
-                                "unexpected `{other}` in an entity block: expected a field `<key> (<title>) <type>` or summary, identity, repository, invariant, use, policy, spec, method, entity"
+                                "unexpected `{other}` in an entity block: expected a field `<key> (<title>) <type>` or summary, identity, repository, invariant, policy, spec, method, entity"
                             ),
                         );
                     }
@@ -745,7 +754,7 @@ impl<'a> Parser<'a> {
         Ok(o)
     }
 
-    // ---- policy, spec, method, service, use ----
+    // ---- policy, spec, method, service ----
 
     fn policy_block(&mut self, i: usize, mut c: Cur<'a>) -> R<PolicyBlock> {
         let name = self.name(&mut c, "Policy name")?;
@@ -867,44 +876,6 @@ impl<'a> Parser<'a> {
         })?;
         a.lines.end = end;
         Ok(a)
-    }
-
-    fn use_top(&mut self, i: usize, mut c: Cur<'a>) -> R<UseTop> {
-        let target = self.qname(&mut c, "upstream element")?;
-        let open = self.optional_open(&mut c)?;
-        let l = i as u32 + 1;
-        if !open {
-            return Ok(UseTop { target, block: None, lines: Lines { start: l, end: l } });
-        }
-        let mut b = UseBlock::default();
-        let end = self.block(target.pos, |p, j| {
-            let mut c = p.cur(j);
-            let kw = c.word();
-            match kw.value.as_str() {
-                "policy" => {
-                    let pb = p.policy_block(j, c)?;
-                    b.policies.push(pb);
-                }
-                "use" => {
-                    let w = p.qname(&mut c, "Policy name")?;
-                    p.expect_end(&mut c)?;
-                    b.uses.push(w);
-                }
-                "spec" => {
-                    let s = p.spec_block(j, c)?;
-                    b.specs.push(s);
-                }
-                "method" => {
-                    let m = p.activity(j, c, "method")?;
-                    b.methods.push(m);
-                }
-                other => {
-                    return p.err(kw.pos, format!("unexpected `{other}` in a use block: expected policy, use, spec or method"));
-                }
-            }
-            Ok(())
-        })?;
-        Ok(UseTop { target, block: Some(b), lines: Lines { start: l, end } })
     }
 
     // ---- repository ----

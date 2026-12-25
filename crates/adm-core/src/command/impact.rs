@@ -32,28 +32,24 @@ pub struct AddressList {
 pub enum ListKind {
     /// Every instance of the Entity.
     Instances { entity: String },
-    /// Instances whose `ref` points at the target (`Trip`, `home.Email`).
+    /// Instances whose `ref` points at the target (`Trip`).
     References { target: String },
     /// Instances with a value (or child instances) at `entity.path`.
     Holders { entity: String, path: String },
     /// Instances that chose `option` at `entity.path`.
     Choosing { entity: String, path: String, option: String },
-    /// `ref` values written with the upstream alias.
-    UpstreamRefs { alias: String },
 }
 
 impl ListKind {
     /// The text output's words after the count, singular or plural.
     pub fn text(&self, total: usize) -> String {
         let one = total == 1;
-        let (instances, references, values) =
-            if one { ("instance", "reference", "ref value") } else { ("instances", "references", "ref values") };
+        let (instances, references) = if one { ("instance", "reference") } else { ("instances", "references") };
         match self {
             ListKind::Instances { entity } => format!("{instances} of {entity}"),
             ListKind::References { target } => format!("{references} to {target}"),
             ListKind::Holders { entity, path } => format!("{instances} with {entity}.{path}"),
             ListKind::Choosing { entity, path, option } => format!("{instances} choosing {entity}.{path} = {option}"),
-            ListKind::UpstreamRefs { alias } => format!("{values} written with {alias}."),
         }
     }
 }
@@ -100,10 +96,7 @@ pub enum ImpactKind {
     Method,
     Op,
     Service,
-    Upstream,
-    UpstreamElement,
     Instance,
-    UpstreamInstance,
 }
 
 impl ImpactKind {
@@ -118,10 +111,7 @@ impl ImpactKind {
             ImpactKind::Method => "method",
             ImpactKind::Op => "op",
             ImpactKind::Service => "service",
-            ImpactKind::Upstream => "upstream",
-            ImpactKind::UpstreamElement => "upstream element",
             ImpactKind::Instance => "instance",
-            ImpactKind::UpstreamInstance => "upstream instance",
         }
     }
 }
@@ -134,7 +124,7 @@ pub struct ImpactReport {
     pub kind: ImpactKind,
     pub title: String,
     pub notes: Vec<super::Note>,
-    /// Structural mentions in declarations (`ref` types, `use` lines, `body` lists, `where` paths).
+    /// Structural mentions in declarations (`ref` types, `body` lists, `where` paths).
     pub declarations: Vec<Mention>,
     /// Instance data: `None` when declaration errors keep it out (`spec/03` 0).
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -154,50 +144,22 @@ enum Target<'m> {
     Policy(&'m ir::Policy),
     EntityPart { root: &'m ir::Entity, kind: ImpactKind, name: String, title: String },
     Service(&'m ir::Service),
-    Upstream(String),
-    UpstreamElement { alias: String, name: String, title: String, entity: bool },
     Instance { addr: crate::layout::Address, title: String },
 }
 
 fn resolve<'m>(m: &'m Model, t: &str) -> Result<Target<'m>, CmdError> {
     let unknown = || CmdError::result("not-found", format!("no element `{t}` · adm brief"));
-    if let Some(alias) = t.strip_suffix('.') {
-        return m.upstream(alias).map(|_| Target::Upstream(alias.to_string())).ok_or_else(unknown);
-    }
     if t.contains('/') {
         let addr = crate::layout::Address::parse(t).ok_or_else(unknown)?;
-        let title = match &addr.alias {
-            None => m.entity(&addr.entity).ok_or_else(unknown)?.title.clone(),
-            Some(alias) => match m.upstream(alias).ok_or_else(unknown)?.model.as_deref() {
-                Ok(up) => up.entity(&addr.entity).ok_or_else(unknown)?.title.clone(),
-                Err(_) => String::new(),
-            },
-        };
+        let title = m.entity(&addr.entity).ok_or_else(unknown)?.title.clone();
         return Ok(Target::Instance { addr, title });
     }
     let parts: Vec<&str> = t.split('.').collect();
-    if parts.len() == 2 && m.upstream(parts[0]).is_some() {
-        let (alias, name) = (parts[0], parts[1]);
-        let up = m.upstream(alias).and_then(|s| s.model.as_deref().ok());
-        let (title, entity) = match up {
-            Some(up) => match (up.entity(name), up.services().find(|s| s.name == name), up.shared_policies().find(|p| p.name == name)) {
-                (Some(e), _, _) => (e.title.clone(), true),
-                (_, Some(s), _) => (s.title.clone(), false),
-                (_, _, Some(p)) => (p.title.clone(), false),
-                _ => match up.ir.model.policies.iter().find(|p| p.name == name) {
-                    Some(p) => (p.title.clone(), false),
-                    None => return Err(unknown()),
-                },
-            },
-            None => (String::new(), false),
-        };
-        return Ok(Target::UpstreamElement { alias: alias.into(), name: name.into(), title, entity });
-    }
     if parts.len() == 1 {
         if let Some(e) = m.entity(t) {
             return Ok(Target::Entity(e));
         }
-        if let Some(p) = m.ir.model.policies.iter().chain(m.shared_policies()).find(|p| p.name == t) {
+        if let Some(p) = m.ir.model.policies.iter().find(|p| p.name == t) {
             return Ok(Target::Policy(p));
         }
         if let Some(s) = m.services().find(|s| s.name == t) {
@@ -250,7 +212,6 @@ fn structural(m: &Model, wanted: &dyn Fn(&str) -> bool) -> Vec<Mention> {
         let t = line.trim();
         let Some((kw, rest)) = t.split_once(char::is_whitespace) else { continue };
         let words: Vec<&str> = match kw {
-            "use" | "upstream" => rest.split_whitespace().take(1).collect(),
             "body" => rest.split_whitespace().collect(),
             _ => {
                 // `<key> (<title>) ref A | B`, and `where` conditions `<path> <op> …`.
@@ -308,9 +269,6 @@ fn text_candidates(m: &Model, unreadable: &mut Vec<super::Note>, key: &str, titl
         }
     }
     skills.extend(m.services().filter_map(|s| s.skill.as_ref().map(|sk| sk.path.clone())));
-    for u in m.uses() {
-        skills.extend(u.methods.iter().filter_map(|x| x.skill.as_ref().map(|s| s.path.clone())));
-    }
     for p in skills {
         let rel = format!("{}/SKILL.md", p.trim_end_matches('/'));
         let text = match std::fs::read(m.root.join(&rel)).map(crate::media::decode) {
@@ -318,17 +276,17 @@ fn text_candidates(m: &Model, unreadable: &mut Vec<super::Note>, key: &str, titl
             // A missing SKILL.md is adm check's to report; one that cannot be read loses its mentions.
             Err(x) if crate::layout::absent(&x) => continue,
             Err(x) => {
-                unreadable.push(super::Note::SkillUnreadable { path: format!("{}{rel}", m.prefix), message: x.to_string() });
+                unreadable.push(super::Note::SkillUnreadable { path: rel, message: x.to_string() });
                 continue;
             }
             Ok(Err((_, msg))) => {
-                unreadable.push(super::Note::SkillUnreadable { path: format!("{}{rel}", m.prefix), message: msg });
+                unreadable.push(super::Note::SkillUnreadable { path: rel, message: msg });
                 continue;
             }
         };
         for (i, line) in text.lines().enumerate() {
             if hit(line) {
-                out.push(Mention { file: format!("{}{rel}", m.prefix), line: i as u32 + 1, text: snippet(line.trim()) });
+                out.push(Mention { file: rel.clone(), line: i as u32 + 1, text: snippet(line.trim()) });
             }
         }
     }
@@ -349,7 +307,7 @@ pub fn run(ctx: &Context, target: &str, all: bool) -> Result<ImpactReport, CmdEr
         target: target.into(),
         kind: ImpactKind::Entity,
         title: String::new(),
-        notes: vec![super::Note::DownstreamUnknown],
+        notes: vec![],
         declarations: vec![],
         instances: None,
         candidates: vec![],
@@ -362,11 +320,11 @@ pub fn run(ctx: &Context, target: &str, all: bool) -> Result<ImpactReport, CmdEr
         Some(World::open(&model)?)
     };
     let ix_err = |e: crate::index::IndexError| CmdError::cannot_run("index-error", e.to_string());
-    let mut lists: Vec<AddressList> = Vec::new();
-    let refs_to_entity = |w: &World, alias: Option<&str>, entity: &str| -> Result<AddressList, CmdError> {
-        let rows = w.own.refs_all().map_err(ix_err)?.into_iter().filter(|x| x.to.alias.as_deref() == alias && x.to.entity == entity);
-        Ok(references(rows, alias.map_or(entity.to_string(), |a| format!("{a}.{entity}"))))
+    let refs_to_entity = |w: &World, entity: &str| -> Result<AddressList, CmdError> {
+        let rows = w.own.refs_all().map_err(ix_err)?.into_iter().filter(|x| x.to.entity == entity);
+        Ok(references(rows, entity.to_string()))
     };
+    let mut lists: Vec<AddressList> = Vec::new();
     match &t {
         Target::Entity(e) => {
             r.kind = ImpactKind::Entity;
@@ -387,13 +345,13 @@ pub fn run(ctx: &Context, target: &str, all: bool) -> Result<ImpactReport, CmdEr
                             field: None,
                             to: None,
                             value: None,
-                            location: row.place(""),
+                            location: row.place(),
                         })
                         .collect();
                     lines.sort_by(|a, b| a.address.cmp(&b.address));
                     lists.push(AddressList { list: ListKind::Instances { entity: e.name.clone() }, total: lines.len(), addresses: lines });
                 }
-                lists.push(refs_to_entity(w, None, &e.name)?);
+                lists.push(refs_to_entity(w, &e.name)?);
             }
         }
         Target::Inside { root, path } => {
@@ -456,8 +414,6 @@ pub fn run(ctx: &Context, target: &str, all: bool) -> Result<ImpactReport, CmdEr
         Target::Policy(p) => {
             r.kind = ImpactKind::Policy;
             r.title = p.title.clone();
-            let name = p.name.clone();
-            r.declarations = structural(&model, &|w| w == name);
             r.candidates = text_candidates(&model, &mut r.notes, &p.name, &p.title);
         }
         Target::EntityPart { root, kind, name, title } => {
@@ -471,59 +427,15 @@ pub fn run(ctx: &Context, target: &str, all: bool) -> Result<ImpactReport, CmdEr
             r.title = s.title.clone();
             r.candidates = text_candidates(&model, &mut r.notes, &s.name, &s.title);
         }
-        Target::Upstream(alias) => {
-            r.kind = ImpactKind::Upstream;
-            let a = alias.clone();
-            r.declarations = structural(&model, &|w| w == a || w.starts_with(&format!("{a}.")));
-            if let Some(w) = &world {
-                let mut lines: Vec<AddressLine> = w
-                    .own
-                    .refs_all()
-                    .map_err(ix_err)?
-                    .into_iter()
-                    .filter(|x| x.to.alias.as_deref() == Some(alias.as_str()))
-                    .map(|x| AddressLine {
-                        address: format!("{}/{}", x.from_entity, x.from_id),
-                        inside: String::new(),
-                        field: Some(x.field_path.clone()),
-                        to: Some(x.to.to_string()),
-                        value: None,
-                        location: super::Location::line(x.path.clone(), x.line),
-                    })
-                    .collect();
-                lines.sort_by(|a, b| a.address.cmp(&b.address).then_with(|| a.detail().cmp(&b.detail())));
-                lists.push(AddressList { list: ListKind::UpstreamRefs { alias: alias.clone() }, total: lines.len(), addresses: lines });
-            }
-        }
-        Target::UpstreamElement { alias, name, title, entity } => {
-            if let Some(Err(err)) = model.upstream(alias).map(|s| &s.model) {
-                r.notes.push(super::Note::UpstreamUnreadable { alias: alias.clone(), message: err.to_string() });
-            }
-            r.kind = ImpactKind::UpstreamElement;
-            r.title = title.clone();
-            let q = format!("{alias}.{name}");
-            r.declarations = structural(&model, &|w| w == q);
-            r.candidates = text_candidates(&model, &mut r.notes, &q, title);
-            if let (Some(w), true) = (&world, *entity) {
-                lists.push(refs_to_entity(w, Some(alias), name)?);
-            }
-        }
         Target::Instance { addr, title } => {
-            if let Some(alias) = &addr.alias
-                && let Some(Err(err)) = model.upstream(alias).map(|s| &s.model)
-            {
-                r.notes.push(super::Note::UpstreamUnreadable { alias: alias.clone(), message: err.to_string() });
-            }
-            r.kind = if addr.alias.is_some() { ImpactKind::UpstreamInstance } else { ImpactKind::Instance };
+            r.kind = ImpactKind::Instance;
             r.title = title.clone();
             let key = addr.to_string();
             r.candidates = text_candidates(&model, &mut r.notes, &key, "");
             if let Some(w) = &world {
-                // Only refs written in this model's own files, so a host asking every model counts each once (`spec/05` 3).
                 lists.push(references(w.own.refs_to(addr).map_err(ix_err)?, key));
-                let q = addr.qualified_entity();
                 for e in model.root_entities() {
-                    if e.repository.as_ref().is_some_and(|x| x.medium == "external") && super::check::targets_of(e).contains(&q) {
+                    if e.repository.as_ref().is_some_and(|x| x.medium == "external") && super::check::targets_of(e).contains(&addr.entity) {
                         r.notes.push(super::Note::ExternalIncomingNotIndexed { entity: e.name.clone() });
                     }
                 }
@@ -576,7 +488,7 @@ fn holders(w: &World, root: &ir::Entity, path: &str, option: Option<&str>) -> Re
             field: None,
             to: None,
             value: first.map(|l| l.text.clone()),
-            location: row.place(""),
+            location: row.place(),
         });
     }
     lines.sort_by(|a, b| a.address.cmp(&b.address));

@@ -1,5 +1,5 @@
 # Codebase (코드 저장소) · Aggregate root
-→ declared at .adm/model.adm:26-88
+→ declared at .adm/model.adm:18-78
 
 ## Declaration
 ```adm
@@ -28,8 +28,6 @@ entity Codebase (코드 저장소) {
   stack (언어·빌드 도구) text required {
     description 이 저장소의 주 언어와 빌드·검사 도구(예 TypeScript·Bun, Rust·cargo)
   }
-
-  use ContractCodeSync
 
   policy CoreRuntimeIndependence (코어 런타임 비의존) {
     summary agent-home의 packages/core는 런타임 API와 전송 계층에 기대지 않는 순수 TypeScript로 둔다.
@@ -65,16 +63,6 @@ entity Codebase (코드 저장소) {
   method check (타입검사와 테스트 실행) {
     description 코드 저장소 전체의 타입검사와 단위·통합 테스트가 통과하는지 확인한다. 그 저장소(또는 작업 중인 worktree) 루트에서 실행한다. agent-home은 bun run check, adm은 cargo fmt --check && cargo clippy --all-targets -- -D warnings && cargo test.
   }
-}
-```
-
-## Applied Policies
-use ContractCodeSync → .adm/model.adm:14
-```adm
-policy ContractCodeSync (계약 문서와 코드의 동시 정합) {
-  summary 코드의 동작 계약을 바꾸는 원고 변경은 그 코드 변경과 같은 작업에서 하고 코드와 한 커밋으로 들인다
-  rule 코드의 동작 계약을 정하는 원고를 바꾸는 변경은 그 계약을 구현하는 코드 변경과 같은 작업에서 하고, 사본은 코드와 같은 커밋으로 들인다. 원본에는 구현된 계약만 둔다.
-  rationale 계약을 정하는 원고와 코드는 1:1로 맞물려, 원본이나 사본이 구현을 앞서면 읽는 사람과 다른 세션이 구현되지 않은 계약을 믿게 되기 때문이다.
 }
 ```
 

@@ -9,7 +9,7 @@ use std::io::{BufRead, Write};
 use std::path::PathBuf;
 
 /// Version of the request/response protocol (`0.x` until `adm` 1.0 freezes it).
-pub const PROTOCOL_VERSION: &str = "0.1";
+pub const PROTOCOL_VERSION: &str = "0.2";
 
 const METHODS: &[&str] =
     &["brief", "model", "read", "search", "check", "impact", "export", "import", "run", "ir", "guide", "prompt", "init"];

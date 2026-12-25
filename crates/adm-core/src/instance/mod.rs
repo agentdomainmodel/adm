@@ -16,7 +16,7 @@ pub struct Instance {
     pub id: String,
     /// Path relative to the model root.
     pub rel: String,
-    /// Path as shown (upstream instances carry the upstream location).
+    /// Path as shown, relative to the model root.
     pub file: String,
     /// `jsonl`: line number, byte offset and length of the line.
     pub line: Option<u32>,
@@ -69,7 +69,7 @@ pub fn extension(medium: &str) -> &'static str {
 
 /// Read one `yaml` or `markdown` instance file (`<place>/<id>.<ext>`).
 pub fn read_card(m: &Model, e: &ir::Entity, rel: &str) -> Read {
-    let file = format!("{}{rel}", m.prefix);
+    let file = rel.to_string();
     let path = m.root.join(rel);
     let id = Path::new(rel).file_stem().map(|s| s.to_string_lossy().into_owned()).unwrap_or_default();
     let mut out = Read::default();
@@ -216,7 +216,7 @@ fn markdown_raw(e: &ir::Entity, src: &str, file: &str, diags: &mut Vec<Diagnosti
 
 /// Read a whole `jsonl` file: one instance per line (`spec/02` 3.3).
 pub fn read_jsonl(m: &Model, e: &ir::Entity, rel: &str) -> Read {
-    let file = format!("{}{rel}", m.prefix);
+    let file = rel.to_string();
     let mut out = Read::default();
     let src = match std::fs::read(m.root.join(rel)) {
         Ok(b) => b,
@@ -391,7 +391,7 @@ pub fn read_row(m: &Model, e: &ir::Entity, row: &crate::index::Row) -> Read {
     match (row.offset, row.line) {
         (Some((off, len)), Some(line_no)) => {
             use std::io::{Read as _, Seek, SeekFrom};
-            let file = format!("{}{}", m.prefix, row.path);
+            let file = row.path.clone();
             let mut buf = vec![0u8; len as usize];
             let mut out = Read::default();
             let read = std::fs::File::open(m.root.join(&row.path))

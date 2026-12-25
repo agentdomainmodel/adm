@@ -26,7 +26,7 @@ $ adm search --json
 $ adm check
 ? 1
 → model root [CWD] (found from cwd)
-error .adm/model.adm:10:7 policy-unknown no top-level policy `NoSuchPolicy` in this model
+error .adm/model.adm:10:22 ref-target-unknown no root Entity `NoSuchEntity` in this model
 → instance checks skipped: declaration errors
 → 1 error, 0 warnings
 

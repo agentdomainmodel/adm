@@ -132,7 +132,7 @@
       "type": "object",
       "properties": {
         "file": {
-          "description": "As shown: relative to the model root, or the upstream location joined with the file.",
+          "description": "As shown: relative to the model root.",
           "type": "string"
         },
         "line": {
@@ -269,27 +269,6 @@
           ]
         },
         {
-          "description": "A used upstream was left out of the search: it has declaration errors, or cannot be read.",
-          "type": "object",
-          "properties": {
-            "kind": {
-              "type": "string",
-              "const": "upstream_skipped"
-            },
-            "alias": {
-              "type": "string"
-            },
-            "unreadable": {
-              "type": "boolean"
-            }
-          },
-          "required": [
-            "kind",
-            "alias",
-            "unreadable"
-          ]
-        },
-        {
           "description": "Instance data could not be read from an index (counts, references); the message says why.",
           "type": "object",
           "properties": {
@@ -297,39 +276,12 @@
               "type": "string",
               "const": "index_unavailable"
             },
-            "alias": {
-              "type": [
-                "string",
-                "null"
-              ]
-            },
             "message": {
               "type": "string"
             }
           },
           "required": [
             "kind",
-            "message"
-          ]
-        },
-        {
-          "description": "An upstream this element takes from cannot be opened: what comes from it is not shown.",
-          "type": "object",
-          "properties": {
-            "kind": {
-              "type": "string",
-              "const": "upstream_unreadable"
-            },
-            "alias": {
-              "type": "string"
-            },
-            "message": {
-              "type": "string"
-            }
-          },
-          "required": [
-            "kind",
-            "alias",
             "message"
           ]
         },
@@ -369,19 +321,6 @@
           "required": [
             "kind",
             "entity"
-          ]
-        },
-        {
-          "description": "`adm impact` sees only this model: models that use it as an upstream are not known.",
-          "type": "object",
-          "properties": {
-            "kind": {
-              "type": "string",
-              "const": "downstream_unknown"
-            }
-          },
-          "required": [
-            "kind"
           ]
         },
         {

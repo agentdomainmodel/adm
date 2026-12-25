@@ -1,6 +1,5 @@
 model desk (메일 데스크) {
   summary 메일과 여행을 엮는다.
-  upstream home home
 }
 
 entity Trip (여행) {

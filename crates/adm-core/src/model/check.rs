@@ -10,28 +10,23 @@ struct Ck<'a> {
     m: &'a Model,
     file: String,
     out: Vec<Diagnostic>,
-    /// `upstream` lines whose model cannot be opened (isolated, not local errors).
-    unopened: Vec<Diagnostic>,
-    with_upstreams: bool,
 }
 
-/// Layer 1: the own model's diagnostics, and the upstreams that cannot be opened.
-pub(super) fn check(m: &Model, with_upstreams: bool) -> (Vec<Diagnostic>, Vec<Diagnostic>) {
-    let mut c = Ck { m, file: m.file_label(), out: Vec::new(), unopened: Vec::new(), with_upstreams };
+/// Layer 1: the model's declaration diagnostics.
+pub(super) fn check(m: &Model) -> Vec<Diagnostic> {
+    let mut c = Ck { m, file: m.file_label(), out: Vec::new() };
+    c.removed();
     c.model_block();
     c.top_names();
     for item in &m.ast.items {
         match item {
             ast::TopItem::Entity(e) => c.entity(e, true),
-            ast::TopItem::Policy(p) => c.policy(p),
             ast::TopItem::Service(s) => c.activity(s, "service"),
-            ast::TopItem::Use(u) => c.use_top(u),
         }
     }
-    c.policy_uses();
     c.ref_cycles();
     c.places();
-    (c.out, c.unopened)
+    c.out
 }
 
 impl<'a> Ck<'a> {
@@ -58,42 +53,33 @@ impl<'a> Ck<'a> {
         self.count(items, |t| t.pos, at, slot, what, required);
     }
 
+    fn removed(&mut self) {
+        for r in &self.m.ast.removed {
+            let (code, msg) = match r.kind {
+                ast::RemovedKind::Upstream => (
+                    codes::REMOVED_UPSTREAM,
+                    "`upstream` was removed in adm 0.2: list other models in `.admaware` and query with `--root` · run adm guide upgrade",
+                ),
+                ast::RemovedKind::TopUse => (
+                    codes::REMOVED_USE,
+                    "top-level `use` was removed in adm 0.2: list other models in `.admaware` and query with `--root` · run adm guide upgrade",
+                ),
+                ast::RemovedKind::EntityUse => (
+                    codes::REMOVED_USE,
+                    "`use` inside an entity was removed in adm 0.2: move the policy into the `model` block or directly inside the `entity` block · run adm guide upgrade",
+                ),
+                ast::RemovedKind::SharedPolicy => (
+                    codes::REMOVED_SHARED_POLICY,
+                    "top-level shared `policy` was removed in adm 0.2: move it into the `model` block (model-wide) or an `entity` block (single Entity) · run adm guide upgrade",
+                ),
+            };
+            self.err(code, r.pos, msg);
+        }
+    }
+
     fn model_block(&mut self) {
         let mb = &self.m.ast.model;
         self.texts(&mb.summary, mb.name.pos, "summary", "the model block", true);
-        let mut aliases = BTreeSet::new();
-        for (u, slot) in mb.upstreams.iter().zip(&self.m.upstreams) {
-            if !aliases.insert(u.alias.value.clone()) {
-                self.err(codes::NAME_DUPLICATE, u.alias.pos, format!("upstream alias `{}` is declared twice", u.alias.value));
-            }
-            if let Err(super::LoadError::SelfUpstream(_)) = &slot.model {
-                self.err(codes::UPSTREAM_INVALID, u.location.pos, "a model cannot register itself as an upstream");
-                continue;
-            }
-            if !self.with_upstreams {
-                continue;
-            }
-            match &slot.model {
-                Ok(_) | Err(super::LoadError::SelfUpstream(_)) => {}
-                // An upstream that cannot be opened is isolated: shown by `adm check` at its line, never
-                // counted as a local declaration error (`spec/03` 0, `D117`).
-                Err(super::LoadError::NoModel(p)) => self.unopened.push(Diagnostic::error(
-                    codes::UPSTREAM_INVALID,
-                    self.file.clone(),
-                    u.location.pos.line,
-                    Some(u.location.pos.col),
-                    format!("no model root at {}: .adm/model.adm is missing", p.display()),
-                )),
-                Err(super::LoadError::Syntax(_)) => {} // the upstream's own syntax error is reported
-                Err(e) => self.unopened.push(Diagnostic::error(
-                    codes::UPSTREAM_INVALID,
-                    self.file.clone(),
-                    u.location.pos.line,
-                    Some(u.location.pos.col),
-                    format!("upstream `{}` cannot be read: {e}", u.alias.value),
-                )),
-            }
-        }
         for p in &mb.policies {
             self.policy(p);
         }
@@ -103,7 +89,6 @@ impl<'a> Ck<'a> {
     fn top_names(&mut self) {
         let mut seen: HashMap<String, &str> = HashMap::new();
         let mut file_media: HashMap<String, String> = HashMap::new();
-        let mut uses = BTreeSet::new();
         let mut names: Vec<(&ast::Word, &str, bool)> = Vec::new();
         for p in &self.m.ast.model.policies {
             names.push((&p.name, "Policy", false));
@@ -114,13 +99,7 @@ impl<'a> Ck<'a> {
                     let file = e.repositories.first().is_none_or(|r| r.medium.is_file());
                     names.push((&e.name, "Entity", file));
                 }
-                ast::TopItem::Policy(p) => names.push((&p.name, "Policy", false)),
                 ast::TopItem::Service(s) => names.push((&s.name, "Service", false)),
-                ast::TopItem::Use(u) => {
-                    if !uses.insert(u.target.value.clone()) {
-                        self.err(codes::NAME_DUPLICATE, u.target.pos, format!("`use {}` is declared twice", u.target.value));
-                    }
-                }
             }
         }
         for (w, kind, file) in names {
@@ -164,7 +143,6 @@ impl<'a> Ck<'a> {
             let mut extra: Vec<(Pos, String)> = Vec::new();
             extra.extend(e.repositories.iter().map(|r| only(r.medium_pos, "repository")));
             extra.extend(e.invariants.iter().map(|t| only(t.pos, "invariant")));
-            extra.extend(e.uses.iter().map(|w| only(w.pos, "use")));
             extra.extend(e.policies.iter().map(|p| only(p.name.pos, "policy")));
             extra.extend(e.specs.iter().map(|s| only(s.name.pos, "spec")));
             extra.extend(e.methods.iter().map(|m| only(m.name.pos, "method")));
@@ -193,12 +171,6 @@ impl<'a> Ck<'a> {
                 self.err(codes::NAME_DUPLICATE, w.pos, format!("`{}` is already a {prev} in entity `{}`", w.value, e.name.value));
             } else {
                 seen.insert(w.value.clone(), kind);
-            }
-        }
-        let mut used = BTreeSet::new();
-        for w in &e.uses {
-            if !used.insert(w.value.clone()) {
-                self.err(codes::NAME_DUPLICATE, w.pos, format!("`use {}` is written twice in entity `{}`", w.value, e.name.value));
             }
         }
         for f in &e.fields {
@@ -279,49 +251,30 @@ impl<'a> Ck<'a> {
     }
 
     fn ref_target(&mut self, t: &ast::Word) {
-        match t.value.split_once('.') {
-            None => {
-                if self.m.entity(&t.value).is_some() {
-                    return;
-                }
-                let roots = self.m.roots_containing(&t.value);
-                if let Some(r) = roots.first() {
-                    let name = r.name.clone();
-                    self.err(
-                        codes::REF_TARGET_NOT_ROOT,
-                        t.pos,
-                        format!("`{}` is inside Aggregate {name}: ref points at root Entities only", t.value),
-                    );
-                } else {
-                    self.err(codes::REF_TARGET_UNKNOWN, t.pos, format!("no root Entity `{}` in this model", t.value));
-                }
-            }
-            Some((alias, name)) => {
-                if !self.with_upstreams {
-                    return; // another model's upstream: not followed (`spec/01` 6)
-                }
-                let Some(slot) = self.m.upstream(alias) else {
-                    self.err(
-                        codes::REF_TARGET_UNKNOWN,
-                        t.pos,
-                        format!("no upstream `{alias}`: register it with `upstream {alias} <location>`"),
-                    );
-                    return;
-                };
-                if self.m.use_of(alias, name).is_none() {
-                    self.err(
-                        codes::REF_TARGET_NOT_USED,
-                        t.pos,
-                        format!("`{}` is not used in this model: add \"use {}\" at the top level", t.value, t.value),
-                    );
-                    return;
-                }
-                if let Ok(up) = &slot.model
-                    && up.entity(name).is_none()
-                {
-                    self.err(codes::REF_TARGET_UNKNOWN, t.pos, format!("upstream `{alias}` has no root Entity `{name}`"));
-                }
-            }
+        if t.value.contains('.') {
+            self.err(
+                codes::REMOVED_CROSS_MODEL_REF,
+                t.pos,
+                format!(
+                    "cross-model `ref` (`{}`) was removed in adm 0.2: store the external address as `text` or model a local Entity · run adm guide upgrade",
+                    t.value
+                ),
+            );
+            return;
+        }
+        if self.m.entity(&t.value).is_some() {
+            return;
+        }
+        let roots = self.m.roots_containing(&t.value);
+        if let Some(r) = roots.first() {
+            let name = r.name.clone();
+            self.err(
+                codes::REF_TARGET_NOT_ROOT,
+                t.pos,
+                format!("`{}` is inside Aggregate {name}: ref points at root Entities only", t.value),
+            );
+        } else {
+            self.err(codes::REF_TARGET_UNKNOWN, t.pos, format!("no root Entity `{}` in this model", t.value));
         }
     }
 
@@ -485,188 +438,6 @@ impl<'a> Ck<'a> {
                 if let Err(msg) = path::check_condition(entity, &c.path.value, c.op, c.value.as_deref()) {
                     self.err(codes::WHERE_INVALID, c.pos, msg);
                 }
-            }
-        }
-    }
-
-    fn use_top(&mut self, u: &ast::UseTop) {
-        let Some((alias, name)) = u.target.value.split_once('.') else {
-            self.err(
-                codes::USE_TARGET_UNKNOWN,
-                u.target.pos,
-                format!(
-                    "top-level `use` takes an upstream element `<alias>.{}`; apply a Policy with `use` inside an Entity",
-                    u.target.value
-                ),
-            );
-            return;
-        };
-        if let Some(b) = &u.block {
-            for p in &b.policies {
-                self.policy(p);
-            }
-            for m in &b.methods {
-                self.activity(m, "method");
-            }
-        }
-        // What a use block holds is checked even when its upstream cannot be read (`D120`).
-        let local_only = |c: &mut Self| {
-            let Some(b) = &u.block else { return };
-            let mut seen: BTreeSet<String> = BTreeSet::new();
-            let mut names: Vec<&ast::Word> = Vec::new();
-            names.extend(b.policies.iter().map(|p| &p.name));
-            names.extend(b.specs.iter().map(|s| &s.name));
-            names.extend(b.methods.iter().map(|m| &m.name));
-            names.sort_by_key(|w| (w.pos.line, w.pos.col));
-            for w in names {
-                if !seen.insert(w.value.clone()) {
-                    c.err(codes::NAME_DUPLICATE, w.pos, format!("`{}` is declared twice in this use block", w.value));
-                }
-            }
-            for s in &b.specs {
-                c.spec(s, None);
-            }
-        };
-        if !self.with_upstreams {
-            return;
-        }
-        let Some(slot) = self.m.upstream(alias) else {
-            self.err(
-                codes::USE_TARGET_UNKNOWN,
-                u.target.pos,
-                format!("no upstream `{alias}`: register it with `upstream {alias} <location>`"),
-            );
-            local_only(self);
-            return;
-        };
-        let Ok(up) = &slot.model else {
-            local_only(self);
-            return;
-        };
-        if let Some(e) = up.entity(name) {
-            let Some(b) = &u.block else { return };
-            let mut seen: BTreeSet<String> = BTreeSet::new();
-            let theirs: BTreeSet<&str> = e
-                .policies
-                .iter()
-                .map(|p| p.name.as_str())
-                .chain(e.specs.iter().map(|s| s.name.as_str()))
-                .chain(e.methods.iter().map(|m| m.name.as_str()))
-                .chain(e.repository.iter().flat_map(|r| r.ops.iter().map(|o| o.name.as_str())))
-                .collect();
-            let mut names: Vec<&ast::Word> = Vec::new();
-            names.extend(b.policies.iter().map(|p| &p.name));
-            names.extend(b.specs.iter().map(|s| &s.name));
-            names.extend(b.methods.iter().map(|m| &m.name));
-            names.sort_by_key(|w| (w.pos.line, w.pos.col));
-            for w in names {
-                if theirs.contains(w.value.as_str()) {
-                    self.err(
-                        codes::USE_BLOCK_INVALID,
-                        w.pos,
-                        format!("`{}` is already declared in upstream {}: a use block only adds", w.value, u.target.value),
-                    );
-                } else if !seen.insert(w.value.clone()) {
-                    self.err(codes::NAME_DUPLICATE, w.pos, format!("`{}` is declared twice in this use block", w.value));
-                }
-            }
-            for s in &b.specs {
-                self.spec(s, Some(e));
-            }
-        } else if up.services().any(|s| s.name == name) {
-            if u.block.is_some() {
-                self.err(
-                    codes::USE_BLOCK_INVALID,
-                    u.target.pos,
-                    format!("`use {}` names a Service: a Service takes no block", u.target.value),
-                );
-            }
-        } else if !up.roots_containing(name).is_empty() {
-            self.err(
-                codes::USE_TARGET_UNKNOWN,
-                u.target.pos,
-                format!("`{name}` is inside an Aggregate of upstream `{alias}`: use its root"),
-            );
-        } else if up.shared_policies().any(|p| p.name == name) || up.ir.model.policies.iter().any(|p| p.name == name) {
-            self.err(
-                codes::USE_TARGET_UNKNOWN,
-                u.target.pos,
-                format!("`{}` is a Policy: apply it with `use {}` inside an Entity", u.target.value, u.target.value),
-            );
-        } else {
-            self.err(codes::USE_TARGET_UNKNOWN, u.target.pos, format!("upstream `{alias}` has no Entity or Service `{name}`"));
-        }
-    }
-
-    /// `use <Policy>` targets and unused top-level policies (`spec/01` 5.3).
-    fn policy_uses(&mut self) {
-        let mut used: BTreeSet<String> = BTreeSet::new();
-        let mut uses: Vec<&ast::Word> = Vec::new();
-        for item in &self.m.ast.items {
-            match item {
-                ast::TopItem::Entity(e) => uses.extend(e.uses.iter()),
-                ast::TopItem::Use(u) => {
-                    if let Some(b) = &u.block {
-                        uses.extend(b.uses.iter());
-                    }
-                }
-                _ => {}
-            }
-        }
-        for w in uses {
-            used.insert(w.value.clone());
-            match w.value.split_once('.') {
-                None => {
-                    if self.m.shared_policies().any(|p| p.name == w.value) {
-                        continue;
-                    }
-                    if self.m.ir.model.policies.iter().any(|p| p.name == w.value) {
-                        self.err(
-                            codes::POLICY_UNKNOWN,
-                            w.pos,
-                            format!(
-                                "`{}` is a model-wide Policy and already applies everywhere: only top-level policies are used",
-                                w.value
-                            ),
-                        );
-                    } else {
-                        self.err(codes::POLICY_UNKNOWN, w.pos, format!("no top-level policy `{}` in this model", w.value));
-                    }
-                }
-                Some((alias, name)) => {
-                    if !self.with_upstreams {
-                        continue;
-                    }
-                    let Some(slot) = self.m.upstream(alias) else {
-                        self.err(codes::POLICY_UNKNOWN, w.pos, format!("no upstream `{alias}`"));
-                        continue;
-                    };
-                    if let Ok(up) = &slot.model
-                        && !up.shared_policies().any(|p| p.name == name)
-                    {
-                        if up.ir.model.policies.iter().any(|p| p.name == name) {
-                            self.err(
-                                codes::POLICY_UNKNOWN,
-                                w.pos,
-                                format!("`{}` is a model-wide Policy of upstream `{alias}` and already applies here: only top-level policies are used", w.value),
-                            );
-                        } else {
-                            self.err(codes::POLICY_UNKNOWN, w.pos, format!("upstream `{alias}` has no top-level policy `{name}`"));
-                        }
-                    }
-                }
-            }
-        }
-        for item in &self.m.ast.items {
-            if let ast::TopItem::Policy(p) = item
-                && !used.contains(&p.name.value)
-            {
-                let name = p.name.value.clone();
-                self.err(
-                    codes::POLICY_UNUSED,
-                    p.name.pos,
-                    format!("top-level policy `{name}` is not used by any Entity: add `use {name}` inside the Entities it applies to"),
-                );
             }
         }
     }

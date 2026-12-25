@@ -1,9 +1,0 @@
-model far (먼 모델) {
-  summary 상류의 상류
-}
-
-entity Place (장소) {
-  summary 장소 하나
-  identity 장소 하나
-  repository yaml
-}

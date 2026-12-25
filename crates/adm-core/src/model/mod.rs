@@ -1,4 +1,4 @@
-//! Declarations → IR: names, roles by place, `use` and `upstream`, layer-1 checks.
+//! Declarations → IR: names, roles by place, layer-1 checks.
 
 mod check;
 pub mod ir;
@@ -24,34 +24,6 @@ pub enum LoadError {
     /// The declaration file holds nothing yet: the first model is still to be designed.
     #[error("no model declared yet in {0}")]
     Undeclared(PathBuf),
-    /// An `upstream` line that names the model itself, however the path is written.
-    #[error("{0} is this model itself")]
-    SelfUpstream(PathBuf),
-}
-
-/// Whether two paths name the same folder (resolved on disk when they exist).
-fn same_dir(a: &Path, b: &Path) -> bool {
-    match (a.canonicalize(), b.canonicalize()) {
-        (Ok(x), Ok(y)) => x == y,
-        _ => layout::clean(a) == layout::clean(b),
-    }
-}
-
-/// An upstream model as registered by `upstream <alias> <location>`.
-#[derive(Debug)]
-pub struct UpstreamSlot {
-    pub alias: String,
-    pub location: String,
-    pub path: PathBuf,
-    pub line: u32,
-    pub model: Result<Box<Model>, LoadError>,
-}
-
-impl UpstreamSlot {
-    /// The upstream model if it opened without declaration errors.
-    pub fn usable(&self) -> Option<&Model> {
-        self.model.as_deref().ok().filter(|m| !m.has_errors())
-    }
 }
 
 /// One opened model: source, syntax tree, IR and layer-1 diagnostics.
@@ -59,21 +31,13 @@ impl UpstreamSlot {
 pub struct Model {
     /// Absolute model root.
     pub root: PathBuf,
-    /// How this model's files are shown: `""` for the own model, `<location>/` for an upstream.
-    pub prefix: String,
     pub source: String,
     pub ast: ast::File,
     pub ir: ir::Ir,
-    /// Layer-1 diagnostics of this model's own declarations.
+    /// Layer-1 diagnostics of this model's declarations.
     pub diagnostics: Vec<Diagnostic>,
-    /// `upstream-invalid` of upstreams that cannot be opened: shown by `adm check`, isolated from the
-    /// own declaration errors (`spec/03` 0, `D117`).
-    pub unopened_upstreams: Vec<Diagnostic>,
-    pub upstreams: Vec<UpstreamSlot>,
     /// SHA of the declaration file, for index invalidation.
     pub fingerprint: String,
-    /// Whether this model's upstreams were opened (only the own model's are, `spec/01` 6).
-    pub upstreams_opened: bool,
     /// The `PATH` the caller gave (`LoadOptions::path`).
     pub search_path: Option<std::ffi::OsString>,
 }
@@ -81,7 +45,7 @@ pub struct Model {
 /// Options for opening a model.
 #[derive(Debug, Clone, Default)]
 pub struct LoadOptions {
-    /// `$HOME`, for `~/` in upstream locations. The core never reads the environment.
+    /// `$HOME`, for `~/` expansion when resolving paths. The core never reads the environment.
     pub home: Option<PathBuf>,
     /// `$PATH`, to find the programs of `run` commands (layer 1). Without it a bare program name is
     /// not judged.
@@ -89,12 +53,8 @@ pub struct LoadOptions {
 }
 
 impl Model {
-    /// Open the model at `root` and its upstream models (not transitively).
+    /// Open the model at `root`.
     pub fn load(root: &Path, opts: &LoadOptions) -> Result<Model, LoadError> {
-        Self::load_inner(root, String::new(), opts, true)
-    }
-
-    fn load_inner(root: &Path, prefix: String, opts: &LoadOptions, open_upstreams: bool) -> Result<Model, LoadError> {
         let file = root.join(MODEL_FILE);
         match std::fs::metadata(&file) {
             Ok(md) if md.is_file() => {}
@@ -103,7 +63,7 @@ impl Model {
             Err(e) => return Err(LoadError::Io { path: file.clone(), message: e.to_string() }),
         }
         let bytes = std::fs::read(&file).map_err(|e| LoadError::Io { path: file.clone(), message: e.to_string() })?;
-        let label = format!("{prefix}{MODEL_FILE}");
+        let label = MODEL_FILE.to_string();
         // Not UTF-8 is a declaration problem of the file, reported like a syntax error (`spec/01` 8.1, `D117`).
         let source = crate::media::decode(bytes).map_err(|(at, msg)| {
             LoadError::Syntax(crate::diag::Diagnostic::error(crate::diag::codes::SYNTAX_ERROR, label.clone(), at.line, Some(at.col), msg))
@@ -113,24 +73,8 @@ impl Model {
         }
         let parsed = syntax::parse(&source, &label).map_err(LoadError::Syntax)?;
         let fingerprint = blake3::hash(source.as_bytes()).to_hex().to_string();
-        let mut upstreams = Vec::new();
-        for u in &parsed.file.model.upstreams {
-            let loc = &u.location.value;
-            let expanded = layout::expand_home(loc, opts.home.as_deref());
-            let path = layout::clean(&if expanded.is_absolute() { expanded } else { root.join(expanded) });
-            let model = if same_dir(&path, root) {
-                Err(LoadError::SelfUpstream(path.clone()))
-            } else if open_upstreams {
-                let p = format!("{}/", loc.trim_end_matches('/'));
-                Self::load_inner(&path, p, opts, false).map(Box::new)
-            } else {
-                Err(LoadError::NoModel(path.clone()))
-            };
-            upstreams.push(UpstreamSlot { alias: u.alias.value.clone(), location: loc.clone(), path, line: u.lines.start, model });
-        }
         let mut m = Model {
             root: root.to_path_buf(),
-            prefix,
             source,
             ir: ir::Ir {
                 ir_version: ir::IR_VERSION.into(),
@@ -138,33 +82,28 @@ impl Model {
                     name: String::new(),
                     title: String::new(),
                     summary: String::new(),
-                    span: ir::Span { file: label.clone(), start_line: 0, end_line: 0 },
-                    upstreams: vec![],
+                    span: ir::Span { file: label, start_line: 0, end_line: 0 },
                     policies: vec![],
                 },
                 elements: vec![],
             },
             ast: parsed.file,
             diagnostics: parsed.warnings,
-            unopened_upstreams: vec![],
-            upstreams,
             fingerprint,
-            upstreams_opened: open_upstreams,
             search_path: opts.path.clone(),
         };
-        m.ir = m.build_ir(open_upstreams);
-        let (mut diags, unopened) = check::check(&m, open_upstreams);
+        m.ir = m.build_ir();
+        let mut diags = check::check(&m);
         m.diagnostics.append(&mut diags);
-        m.unopened_upstreams = unopened;
         crate::diag::sort(&mut m.diagnostics);
         Ok(m)
     }
 
     pub fn file_label(&self) -> String {
-        format!("{}{MODEL_FILE}", self.prefix)
+        MODEL_FILE.to_string()
     }
 
-    /// Whether this model's own declarations have errors (upstream errors are isolated).
+    /// Whether this model's declarations have errors.
     pub fn has_errors(&self) -> bool {
         self.diagnostics.iter().any(|d| d.severity == Severity::Error)
     }
@@ -188,10 +127,6 @@ impl Model {
             .join("\n")
     }
 
-    pub fn upstream(&self, alias: &str) -> Option<&UpstreamSlot> {
-        self.upstreams.iter().find(|u| u.alias == alias)
-    }
-
     // ---- lookups ----
 
     pub fn root_entities(&self) -> impl Iterator<Item = &ir::Entity> {
@@ -212,30 +147,11 @@ impl Model {
         })
     }
 
-    pub fn shared_policies(&self) -> impl Iterator<Item = &ir::Policy> {
-        self.ir.elements.iter().filter_map(|e| match e {
-            ir::Element::Policy(p) => Some(p),
-            _ => None,
-        })
-    }
-
     pub fn services(&self) -> impl Iterator<Item = &ir::Service> {
         self.ir.elements.iter().filter_map(|e| match e {
             ir::Element::Service(s) => Some(s),
             _ => None,
         })
-    }
-
-    pub fn uses(&self) -> impl Iterator<Item = &ir::UseElement> {
-        self.ir.elements.iter().filter_map(|e| match e {
-            ir::Element::Use(u) => Some(u),
-            _ => None,
-        })
-    }
-
-    /// The top-level `use <alias>.<name>` element, if declared.
-    pub fn use_of(&self, alias: &str, name: &str) -> Option<&ir::UseElement> {
-        self.uses().find(|u| u.alias == alias && u.name == name)
     }
 
     /// Root Entities whose boundary holds an Entity named `name`, at any depth.
@@ -258,97 +174,23 @@ impl Model {
 
     // ---- IR ----
 
-    fn build_ir(&self, with_upstreams: bool) -> ir::Ir {
+    fn build_ir(&self) -> ir::Ir {
         let a = &self.ast;
         let model = ir::IrModel {
             name: a.model.name.value.clone(),
             title: a.model.title.value.clone(),
             summary: first(&a.model.summary),
             span: self.span(a.model.lines),
-            upstreams: a
-                .model
-                .upstreams
-                .iter()
-                .zip(&self.upstreams)
-                .map(|(u, slot)| {
-                    let (model, error) = match &slot.model {
-                        Ok(m) if with_upstreams => (
-                            Some(ir::UpstreamModel {
-                                name: m.ir.model.name.clone(),
-                                title: m.ir.model.title.clone(),
-                                summary: m.ir.model.summary.clone(),
-                                span: m.ir.model.span.clone(),
-                                policies: m.ir.model.policies.clone(),
-                                declaration_errors: m.error_count(),
-                            }),
-                            None,
-                        ),
-                        Ok(_) => (None, None),
-                        Err(e) => (None, with_upstreams.then(|| e.to_string())),
-                    };
-                    ir::Upstream {
-                        alias: u.alias.value.clone(),
-                        location: u.location.value.clone(),
-                        path: slot.path.to_string_lossy().into_owned(),
-                        span: self.span(u.lines),
-                        model,
-                        error,
-                    }
-                })
-                .collect(),
             policies: a.model.policies.iter().map(|p| self.policy(p, ir::PolicyScope::Model)).collect(),
         };
-        let mut elements: Vec<ir::Element> = a
+        let elements: Vec<ir::Element> = a
             .items
             .iter()
             .map(|item| match item {
                 ast::TopItem::Entity(e) => ir::Element::Entity(self.entity_ir(e, true)),
-                ast::TopItem::Policy(p) => ir::Element::Policy(self.policy(p, ir::PolicyScope::Shared)),
                 ast::TopItem::Service(s) => ir::Element::Service(self.activity_ir(s)),
-                ast::TopItem::Use(u) => ir::Element::Use(self.use_ir(u)),
             })
             .collect();
-        // Which Entities apply each shared policy.
-        let mut applied: Vec<(String, String)> = Vec::new();
-        for e in &elements {
-            match e {
-                ir::Element::Entity(e) => applied.extend(e.uses.iter().map(|u| (u.clone(), e.name.clone()))),
-                ir::Element::Use(u) => applied.extend(u.uses.iter().map(|p| (p.clone(), u.target.clone()))),
-                _ => {}
-            }
-        }
-        for e in &mut elements {
-            if let ir::Element::Policy(p) = e {
-                p.applied_to = applied.iter().filter(|(pol, _)| *pol == p.name).map(|(_, ent)| ent.clone()).collect();
-            }
-        }
-        // The text of each policy applied with `use`: local shared ones and upstream ones (`spec/04` 4).
-        let local: Vec<ir::Policy> = elements
-            .iter()
-            .filter_map(|e| match e {
-                ir::Element::Policy(p) if p.scope == ir::PolicyScope::Shared => Some(p.clone()),
-                _ => None,
-            })
-            .collect();
-        let resolve = |written: &str| -> Option<ir::Policy> {
-            let found = match written.split_once('.') {
-                None => local.iter().find(|p| p.name == written).cloned(),
-                Some((alias, name)) => self.upstream(alias).and_then(|s| s.model.as_deref().ok()).and_then(|up| {
-                    up.ir.elements.iter().find_map(|e| match e {
-                        ir::Element::Policy(p) if p.name == name && p.scope == ir::PolicyScope::Shared => Some(p.clone()),
-                        _ => None,
-                    })
-                }),
-            };
-            found.map(|p| ir::Policy { applied_to: vec![], ..p })
-        };
-        for e in &mut elements {
-            match e {
-                ir::Element::Entity(x) => x.applied_policies = x.uses.iter().filter_map(|u| resolve(u)).collect(),
-                ir::Element::Use(x) => x.applied_policies = x.uses.iter().filter_map(|u| resolve(u)).collect(),
-                _ => {}
-            }
-        }
         ir::Ir { ir_version: ir::IR_VERSION.into(), model, elements }
     }
 
@@ -361,7 +203,6 @@ impl Model {
             rationale: first(&p.rationale),
             scope,
             span: self.span(p.lines),
-            applied_to: vec![],
         }
     }
 
@@ -387,8 +228,6 @@ impl Model {
                     ir::Invariant { text: t.value.clone(), span: self.span(ast::Lines { start, end }) }
                 })
                 .collect(),
-            uses: e.uses.iter().map(|w| w.value.clone()).collect(),
-            applied_policies: vec![],
             policies: e.policies.iter().map(|p| self.policy(p, ir::PolicyScope::Entity)).collect(),
             specs: e.specs.iter().map(|s| self.spec_ir(s)).collect(),
             methods: e.methods.iter().map(|m| self.activity_ir(m)).collect(),
@@ -473,38 +312,6 @@ impl Model {
             run: a.runs.first().map(|w| w.value.clone()),
             skill: a.skills.first().map(|p| self.skill(&p.value)),
             span: self.span(a.lines),
-        }
-    }
-
-    fn use_ir(&self, u: &ast::UseTop) -> ir::UseElement {
-        let (alias, name) = u.target.value.split_once('.').map_or((String::new(), u.target.value.clone()), |(a, n)| (a.into(), n.into()));
-        let up = self.upstream(&alias).and_then(|s| s.model.as_deref().ok());
-        let (element, title, summary) = match up {
-            Some(m) => {
-                if let Some(e) = m.entity(&name) {
-                    (ir::UseKind::Entity, Some(e.title.clone()), Some(e.summary.clone()))
-                } else if let Some(s) = m.services().find(|s| s.name == name) {
-                    (ir::UseKind::Service, Some(s.title.clone()), None)
-                } else {
-                    (ir::UseKind::Unknown, None, None)
-                }
-            }
-            None => (ir::UseKind::Unknown, None, None),
-        };
-        let b = u.block.clone().unwrap_or_default();
-        ir::UseElement {
-            target: u.target.value.clone(),
-            alias,
-            name,
-            element,
-            title,
-            summary,
-            span: self.span(u.lines),
-            policies: b.policies.iter().map(|p| self.policy(p, ir::PolicyScope::Entity)).collect(),
-            uses: b.uses.iter().map(|w| w.value.clone()).collect(),
-            applied_policies: vec![],
-            specs: b.specs.iter().map(|s| self.spec_ir(s)).collect(),
-            methods: b.methods.iter().map(|m| self.activity_ir(m)).collect(),
         }
     }
 }

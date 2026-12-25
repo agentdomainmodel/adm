@@ -1,8 +1,0 @@
-model bad (깨진 상류) {
-  summary 선언 오류가 있는 상류
-}
-
-entity Thing (물건) {
-  summary 물건 하나
-  repository yaml
-}

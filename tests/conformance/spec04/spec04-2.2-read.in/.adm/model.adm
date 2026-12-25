@@ -1,9 +1,6 @@
 model trips (여행) {
   summary 여행 일정을 다룬다.
-  upstream home home
 }
-
-use home.Contact
 
 entity Trip (여행) {
   summary 여행 하나
@@ -13,7 +10,7 @@ entity Trip (여행) {
   status (상태) choice {
     planning (계획 중)
   }
-  guide (안내인) ref home.Contact
+  guide (안내인) text
   travelers (동행) group many {
     name (이름) text
     relation (관계) text

@@ -34,9 +34,8 @@ struct Entry {
 /// The entries of a closed place. A place that is not there has none; one that cannot be read is a
 /// diagnostic, not an empty place (`D117`).
 fn list(m: &Model, rel: &str, problems: &mut Vec<Diagnostic>) -> Option<Vec<Entry>> {
-    let cannot = |what: &str, e: std::io::Error| {
-        Diagnostic::error(codes::PARSE_ERROR, format!("{}{what}", m.prefix), 1, None, format!("cannot read the folder: {e}"))
-    };
+    let cannot =
+        |what: &str, e: std::io::Error| Diagnostic::error(codes::PARSE_ERROR, what, 1, None, format!("cannot read the folder: {e}"));
     let rd = match std::fs::read_dir(m.root.join(rel)) {
         Ok(rd) => rd,
         Err(e) if crate::layout::absent(&e) => return None,
@@ -82,7 +81,7 @@ fn list(m: &Model, rel: &str, problems: &mut Vec<Diagnostic>) -> Option<Vec<Entr
 /// `jsonl_ids(entity)` gives the ids found in that Entity's `jsonl` file.
 pub fn check(m: &Model, jsonl_ids: &dyn Fn(&str) -> BTreeSet<String>) -> Vec<Diagnostic> {
     let mut out = Vec::new();
-    let file = |rel: &str| format!("{}{rel}", m.prefix);
+    let file = |rel: &str| rel.to_string();
     let undeclared = |rel: &str, msg: String| Diagnostic::error(codes::UNDECLARED_ENTRY, file(rel), 1, None, msg);
     // What adm_instances/ may hold directly.
     let mut allowed_files = BTreeSet::new();

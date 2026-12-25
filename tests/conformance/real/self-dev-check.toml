@@ -1,4 +1,4 @@
-# Real fixture: the self-dev model (with its Home upstream) checks clean.
+# Real fixture: the self-dev model checks clean.
 args = ["check"]
 fs.base = "."
 fs.cwd = "self-dev"

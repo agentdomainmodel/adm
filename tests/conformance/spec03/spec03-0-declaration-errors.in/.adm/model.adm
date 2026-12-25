@@ -7,5 +7,5 @@ entity Trip (여행) {
   identity 여행 하나
   repository yaml
   name (이름) text
-  use NoSuchPolicy
+  broken (끊긴 참조) ref NoSuchEntity
 }

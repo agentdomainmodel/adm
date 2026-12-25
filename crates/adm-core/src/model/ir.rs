@@ -4,7 +4,7 @@ use schemars::JsonSchema;
 use serde::Serialize;
 
 /// IR version (semver). Pre-1.0 (`0.x`) until `adm` 1.0 freezes it; within a major version fields are only added.
-pub const IR_VERSION: &str = "0.1.0";
+pub const IR_VERSION: &str = "0.2.0";
 
 /// Source lines of a declaration piece.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, JsonSchema)]
@@ -28,35 +28,8 @@ pub struct IrModel {
     pub title: String,
     pub summary: String,
     pub span: Span,
-    pub upstreams: Vec<Upstream>,
     /// Model-wide policies (declared in the model block).
     pub policies: Vec<Policy>,
-}
-
-#[derive(Debug, Clone, Serialize, JsonSchema)]
-pub struct Upstream {
-    pub alias: String,
-    /// Location as written.
-    pub location: String,
-    /// Resolved absolute model root.
-    pub path: String,
-    pub span: Span,
-    /// The upstream model's identity and model-wide policies, when it could be read.
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub model: Option<UpstreamModel>,
-    /// Why the upstream could not be read.
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub error: Option<String>,
-}
-
-#[derive(Debug, Clone, Serialize, JsonSchema)]
-pub struct UpstreamModel {
-    pub name: String,
-    pub title: String,
-    pub summary: String,
-    pub span: Span,
-    pub policies: Vec<Policy>,
-    pub declaration_errors: usize,
 }
 
 #[derive(Debug, Clone, Serialize, JsonSchema)]
@@ -64,9 +37,7 @@ pub struct UpstreamModel {
 #[allow(clippy::large_enum_variant)] // serialized data, built once per call
 pub enum Element {
     Entity(Entity),
-    Policy(Policy),
     Service(Service),
-    Use(UseElement),
 }
 
 /// An Entity's place: an Aggregate root, or an Entity inside the boundary.
@@ -77,25 +48,13 @@ pub enum Role {
     Child,
 }
 
-/// What a top-level `use` names in its upstream.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, JsonSchema)]
-#[serde(rename_all = "snake_case")]
-pub enum UseKind {
-    Entity,
-    Service,
-    /// The upstream element could not be found (or the upstream read).
-    Unknown,
-}
-
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, JsonSchema)]
 #[serde(rename_all = "snake_case")]
 pub enum PolicyScope {
     /// In the model block: applies to the whole model.
     Model,
-    /// Inside an Entity (or a `use` block): applies to that Aggregate.
+    /// Inside an Entity: applies to that Aggregate.
     Entity,
-    /// Top-level: applies to the Entities that `use` it.
-    Shared,
 }
 
 #[derive(Debug, Clone, Serialize, JsonSchema)]
@@ -107,9 +66,6 @@ pub struct Policy {
     pub rationale: String,
     pub scope: PolicyScope,
     pub span: Span,
-    /// For shared policies: the Entities that apply it (`use`), in declared order.
-    #[serde(skip_serializing_if = "Vec::is_empty", default)]
-    pub applied_to: Vec<String>,
 }
 
 #[derive(Debug, Clone, Serialize, JsonSchema)]
@@ -124,11 +80,6 @@ pub struct Entity {
     pub repository: Option<Repository>,
     pub fields: Vec<Field>,
     pub invariants: Vec<Invariant>,
-    /// Shared policies applied with `use`, as written (`home.NoPlainSecret` for upstream).
-    pub uses: Vec<String>,
-    /// The shared policies `uses` names that could be found, with their text: an upstream one comes
-    /// from the upstream model, its `span` in the upstream file (`spec/04` 4).
-    pub applied_policies: Vec<Policy>,
     pub policies: Vec<Policy>,
     pub specs: Vec<Spec>,
     pub methods: Vec<Method>,
@@ -237,25 +188,4 @@ pub struct Skill {
     /// `SKILL.md` frontmatter description, if it could be read.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub description: Option<String>,
-}
-
-#[derive(Debug, Clone, Serialize, JsonSchema)]
-pub struct UseElement {
-    /// As written: `<alias>.<element>`.
-    pub target: String,
-    pub alias: String,
-    pub name: String,
-    pub element: UseKind,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub title: Option<String>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub summary: Option<String>,
-    pub span: Span,
-    /// What this model adds (only for Entities).
-    pub policies: Vec<Policy>,
-    pub uses: Vec<String>,
-    /// The shared policies `uses` names that could be found, with their text.
-    pub applied_policies: Vec<Policy>,
-    pub specs: Vec<Spec>,
-    pub methods: Vec<Method>,
 }

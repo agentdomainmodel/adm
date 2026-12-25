@@ -7,23 +7,13 @@ model trips (여행) {
   }
 }
 
-policy BudgetFirst (예산 우선) {
-  summary 여행 예산을 넘는 예약은 잡지 않는다.
-  rule 예약 전에 남은 예산을 확인한다.
-  rationale 취소 수수료가 든다.
-}
-
-policy Unused (쓰지 않는 원칙) {
-  summary 아무도 쓰지 않는다.
-  rule 규칙
-  rationale 까닭
-}
-
 entity LodgingBooking (숙소 예약) {
   summary 숙소 예약 하나
   identity 예약 하나
   repository yaml
-  use BudgetFirst
-  use ConfirmBeforePay
-  use NoSuchPolicy
+  policy FreeCancelOnly (무료 취소 원칙) {
+    summary 무료 취소 가능 예약만 잡는다.
+    rule 체크인 전날까지 무료 취소가 가능한 요금만 고른다.
+    rationale 일정이 바뀔 때 수수료를 물지 않기 위해서다.
+  }
 }

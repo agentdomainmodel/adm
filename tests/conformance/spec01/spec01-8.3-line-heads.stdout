@@ -2,7 +2,7 @@
   "root": "[CWD]",
   "anchor": "cwd",
   "declaration_errors": 0,
-  "ir_version": "0.1.0",
+  "ir_version": "0.2.0",
   "model": {
     "name": "deals",
     "title": "거래",
@@ -12,7 +12,6 @@
       "start_line": 1,
       "end_line": 3
     },
-    "upstreams": [],
     "policies": []
   },
   "elements": [
@@ -125,8 +124,6 @@
         }
       ],
       "invariants": [],
-      "uses": [],
-      "applied_policies": [],
       "policies": [],
       "specs": [],
       "methods": [],

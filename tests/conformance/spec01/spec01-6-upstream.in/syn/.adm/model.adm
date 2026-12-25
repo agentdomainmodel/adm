@@ -1,4 +1,0 @@
-model syn (문법 오류 상류) {
-  summary 문법이 틀렸다
-  colour red
-}

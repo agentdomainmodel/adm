@@ -1,9 +1,0 @@
-→ model root [CWD] (found from cwd)
-→ 2 matches
-home.SecretVault/agent-home · ../home/adm_instances/SecretVault/agent-home.yaml
-  name: Agent Home 볼트
-  source: 1Password 볼트 `Agent Home`. Service Account…
-  notes: 공용 볼트이므로 `agent-home/env` 변수에 접두사를 …
-home.SecretVault/market-desk · ../home/adm_instances/SecretVault/market-desk.yaml
-  name: Market Desk 볼트
-  source: 1Password 볼트 `Market Desk`. Service Accoun…

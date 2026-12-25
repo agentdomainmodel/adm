@@ -1,5 +1,5 @@
 # DocSet (문서 세트) · Aggregate root
-→ declared at .adm/model.adm:90-213
+→ declared at .adm/model.adm:80-201
 
 ## Declaration
 ```adm
@@ -54,8 +54,6 @@ entity DocSet (문서 세트) {
 
   invariant 가장 최근 판에는 archive가 없고, 그 밖의 모든 판에는 archive가 있다.
   invariant status가 active인 세트에는 판이 하나 이상 있다.
-
-  use ContractCodeSync
 
   policy ManuscriptIsSource (원본은 self-dev, 코드베이스는 사본) {
     summary 원고는 원본이나 Task 초안에서만 고치고 코드베이스 docs/는 publish로만 바꾼다.
@@ -126,16 +124,6 @@ entity DocSet (문서 세트) {
       description 지난 판의 원고를 통째로 얼려 둔 폴더. 이 판의 부속 폴더 안 모델 루트 기준 상대 경로 adm_instances/DocSet/<id>/Edition/<판 번호>/로 적는다. 현행 판의 원고는 적지 않는다(현행 판은 manuscript 원본이 곧 원고다).
     }
   }
-}
-```
-
-## Applied Policies
-use ContractCodeSync → .adm/model.adm:14
-```adm
-policy ContractCodeSync (계약 문서와 코드의 동시 정합) {
-  summary 코드의 동작 계약을 바꾸는 원고 변경은 그 코드 변경과 같은 작업에서 하고 코드와 한 커밋으로 들인다
-  rule 코드의 동작 계약을 정하는 원고를 바꾸는 변경은 그 계약을 구현하는 코드 변경과 같은 작업에서 하고, 사본은 코드와 같은 커밋으로 들인다. 원본에는 구현된 계약만 둔다.
-  rationale 계약을 정하는 원고와 코드는 1:1로 맞물려, 원본이나 사본이 구현을 앞서면 읽는 사람과 다른 세션이 구현되지 않은 계약을 믿게 되기 때문이다.
 }
 ```
 

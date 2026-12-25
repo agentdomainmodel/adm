@@ -1,56 +1,27 @@
-# spec01 5.3: applying shared policies with use
+# spec01 5.3: two-tier policies (model-wide and single Entity)
 
-A top-level policy is applied with `use`; model-wide policies already apply everywhere; an unused top-level policy is an error.
-The JSON form carries the same diagnostics (`spec/04` 2.5).
+`Policy` is declared in the `model` block (model-wide) or inside an `entity` block (single Entity).
 
-```console
+`````console
 $ adm check
-? 1
 → model root [CWD] (found from cwd)
-error .adm/model.adm:16:8 policy-unused top-level policy `Unused` is not used by any Entity: add `use Unused` inside the Entities it applies to
-error .adm/model.adm:27:7 policy-unknown `ConfirmBeforePay` is a model-wide Policy and already applies everywhere: only top-level policies are used
-error .adm/model.adm:28:7 policy-unknown no top-level policy `NoSuchPolicy` in this model
-→ instance checks skipped: declaration errors
-→ 3 errors, 0 warnings
+→ 0 errors, 0 warnings
 
-$ adm check --json
-? 1
-{
-  "root": "[CWD]",
-  "anchor": "cwd",
-  "diagnostics": [
-    {
-      "severity": "error",
-      "code": "policy-unused",
-      "file": ".adm/model.adm",
-      "line": 16,
-      "column": 8,
-      "message": "top-level policy `Unused` is not used by any Entity: add `use Unused` inside the Entities it applies to"
-    },
-    {
-      "severity": "error",
-      "code": "policy-unknown",
-      "file": ".adm/model.adm",
-      "line": 27,
-      "column": 7,
-      "message": "`ConfirmBeforePay` is a model-wide Policy and already applies everywhere: only top-level policies are used"
-    },
-    {
-      "severity": "error",
-      "code": "policy-unknown",
-      "file": ".adm/model.adm",
-      "line": 28,
-      "column": 7,
-      "message": "no top-level policy `NoSuchPolicy` in this model"
-    }
-  ],
-  "errors": 3,
-  "warnings": 0,
-  "notes": [
-    {
-      "kind": "instance_checks_skipped"
-    }
-  ]
+$ adm model ConfirmBeforePay
+→ model root [CWD] (found from cwd)
+# ConfirmBeforePay (결제 전 확인) · Policy
+→ declared at .adm/model.adm:3-7
+```adm
+policy ConfirmBeforePay (결제 전 확인) {
+  summary 결제는 사용자 확인을 받은 뒤에 한다.
+  rule 5만 원 이상 결제는 승인을 받은 뒤 진행한다.
+  rationale 되돌리기 어려운 지출이다.
 }
-
 ```
+→ model-wide Policy (declared in model block)
+
+$ adm model FreeCancelOnly
+→ model root [CWD] (found from cwd)
+→ FreeCancelOnly is inside Aggregate LodgingBooking: adm model LodgingBooking
+
+`````

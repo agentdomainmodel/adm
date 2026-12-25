@@ -2,7 +2,7 @@
 
 Conditions use the field-path rules of 2.3 (the same element for structured paths, `!=` true when empty and "not in" for lists,
 dates by written date when one side is date-only, offsets not mixed). Without Entities the search covers the own file Entities
-and the used upstream ones. Files that failed to parse are reported, not hidden.
+Files that failed to parse are reported, not hidden.
 
 `````console
 $ adm search --where "status = planning" --sort id
@@ -167,22 +167,6 @@ Booking/namba-hotel · adm_instances/Booking.jsonl:1
 Note/weather · adm_instances/Note/weather.md
   about: Trip/osaka-2026
 
-$ adm search --ref-to home.Contact/kim
-→ model root [CWD] (found from cwd)
-→ 1 match
-→ 1 not indexed (parse errors) · run adm check
-Trip/osaka-2026 · adm_instances/Trip/osaka-2026.yaml
-  guide: home.Contact/kim
-
-$ adm search --ref-to home.Place/seoul --sort id
-→ model root [CWD] (found from cwd)
-→ 2 matches
-→ 1 not indexed (parse errors) · run adm check
-home.Contact/kim · home/adm_instances/Contact/kim.yaml
-  lives: Place/seoul
-home.Contact/park · home/adm_instances/Contact/park.yaml
-  lives: Place/seoul
-
 $ adm search Trip --pattern 한 --field nope
 ? 2
 error invalid-argument --field: no Entity searched has the field path `nope`
@@ -195,18 +179,9 @@ $ adm search Trip --values travelers
 ? 2
 error invalid-argument --values: `travelers` is a group: name one of its sub-fields (`travelers.name`)
 
-$ adm search --related-to home.Contact/kim --sort id
-→ model root [CWD] (found from cwd)
-→ 2 matches
-→ 1 not indexed (parse errors) · run adm check
-Trip/osaka-2026 · adm_instances/Trip/osaka-2026.yaml
-  guide: home.Contact/kim
-home.Place/seoul · home/adm_instances/Place/seoul.yaml
-  ← home.Contact/kim lives
-
 $ adm search --related-to Trip/osaka-2026 --sort id
 → model root [CWD] (found from cwd)
-→ 4 matches
+→ 3 matches
 → 1 not indexed (parse errors) · run adm check
 → incoming refs from external Entity Mail are not indexed
 Booking/kyoto-ryokan · adm_instances/Booking.jsonl:2
@@ -215,8 +190,6 @@ Booking/namba-hotel · adm_instances/Booking.jsonl:1
   trip: Trip/osaka-2026
 Note/weather · adm_instances/Note/weather.md
   about: Trip/osaka-2026
-home.Contact/kim · home/adm_instances/Contact/kim.yaml
-  ← Trip/osaka-2026 guide
 
 $ adm search Trip --values tags
 → model root [CWD] (found from cwd)
@@ -251,15 +224,9 @@ $ adm search Day
 ? 2
 error invalid-argument `Day` is inside Aggregate Trip: search its root
 
-$ adm search home.Contact --where "name = 박둘"
-→ model root [CWD] (found from cwd)
-→ 1 match
-home.Contact/park · home/adm_instances/Contact/park.yaml
-  name: 박둘
-
 $ adm search --sort id --limit 2
 → model root [CWD] (found from cwd)
-→ 9 matches · showing 1-2 · next: --offset 2
+→ 7 matches · showing 1-2 · next: --offset 2
 → 1 not indexed (parse errors) · run adm check
 Booking/kyoto-ryokan · adm_instances/Booking.jsonl:2
 Booking/namba-hotel · adm_instances/Booking.jsonl:1
@@ -268,7 +235,7 @@ $ adm search --sort id --limit 2 --offset 2 --json
 {
   "root": "[CWD]",
   "anchor": "cwd",
-  "total": 9,
+  "total": 7,
   "offset": 2,
   "results": [
     {

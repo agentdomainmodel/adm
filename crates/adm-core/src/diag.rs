@@ -26,7 +26,7 @@ pub struct Diagnostic {
     pub severity: Severity,
     /// Stable kebab-case code (see [`codes`]).
     pub code: String,
-    /// File as shown to the user: relative to the model root, or the upstream location joined with the file.
+    /// File as shown to the user: relative to the model root.
     pub file: String,
     pub line: u32,
     #[serde(rename = "column", skip_serializing_if = "Option::is_none")]
@@ -92,19 +92,18 @@ pub mod codes {
     pub const RESERVED_KEY: &str = "reserved-key";
     pub const REF_TARGET_UNKNOWN: &str = "ref-target-unknown";
     pub const REF_TARGET_NOT_ROOT: &str = "ref-target-not-root";
-    pub const REF_TARGET_NOT_USED: &str = "ref-target-not-used";
     pub const REF_CYCLE: &str = "ref-cycle";
-    pub const POLICY_UNKNOWN: &str = "policy-unknown";
-    pub const POLICY_UNUSED: &str = "policy-unused";
     pub const PATH_INVALID: &str = "path-invalid";
     pub const PATH_OVERLAP: &str = "path-overlap";
     pub const BODY_INVALID: &str = "body-invalid";
     pub const SKILL_INVALID: &str = "skill-invalid";
     pub const RUN_COMMAND_MISSING: &str = "run-command-missing";
-    pub const UPSTREAM_INVALID: &str = "upstream-invalid";
-    pub const USE_TARGET_UNKNOWN: &str = "use-target-unknown";
-    pub const USE_BLOCK_INVALID: &str = "use-block-invalid";
     pub const WHERE_INVALID: &str = "where-invalid";
+    // Layer 1: removed v0.1 declarations (`adm 0.2` transition diagnostics).
+    pub const REMOVED_UPSTREAM: &str = "removed-upstream";
+    pub const REMOVED_USE: &str = "removed-use";
+    pub const REMOVED_SHARED_POLICY: &str = "removed-shared-policy";
+    pub const REMOVED_CROSS_MODEL_REF: &str = "removed-cross-model-ref";
     // Layer 2: closed places (`spec/03` 4.1, `spec/02` 1.3).
     pub const UNDECLARED_ENTRY: &str = "undeclared-entry";
     pub const ORPHAN_ATTACHMENT: &str = "orphan-attachment";
@@ -124,11 +123,9 @@ pub mod codes {
     pub const CHOICE_UNKNOWN: &str = "choice-unknown";
     pub const REF_INVALID: &str = "ref-invalid";
     pub const REF_MISSING: &str = "ref-missing";
-    pub const REF_UNCHECKED: &str = "ref-unchecked";
     // External stores (`spec/03` 4.3).
     pub const EXTERNAL_GET_FAILED: &str = "external-get-failed";
     pub const EXTERNAL_GET_SKIPPED: &str = "external-get-skipped";
-    pub const UPSTREAM_UNAVAILABLE: &str = "upstream-unavailable";
 
     /// Every stable code, in the order above.
     pub const ALL: &[&str] = &[
@@ -143,19 +140,17 @@ pub mod codes {
         RESERVED_KEY,
         REF_TARGET_UNKNOWN,
         REF_TARGET_NOT_ROOT,
-        REF_TARGET_NOT_USED,
         REF_CYCLE,
-        POLICY_UNKNOWN,
-        POLICY_UNUSED,
         PATH_INVALID,
         PATH_OVERLAP,
         BODY_INVALID,
         SKILL_INVALID,
         RUN_COMMAND_MISSING,
-        UPSTREAM_INVALID,
-        USE_TARGET_UNKNOWN,
-        USE_BLOCK_INVALID,
         WHERE_INVALID,
+        REMOVED_UPSTREAM,
+        REMOVED_USE,
+        REMOVED_SHARED_POLICY,
+        REMOVED_CROSS_MODEL_REF,
         UNDECLARED_ENTRY,
         ORPHAN_ATTACHMENT,
         PARSE_ERROR,
@@ -171,10 +166,8 @@ pub mod codes {
         CHOICE_UNKNOWN,
         REF_INVALID,
         REF_MISSING,
-        REF_UNCHECKED,
         EXTERNAL_GET_FAILED,
         EXTERNAL_GET_SKIPPED,
-        UPSTREAM_UNAVAILABLE,
     ];
 }
 
@@ -200,7 +193,7 @@ mod tests {
         let dep = Diagnostic::deprecated("deprecated-syntax", ".adm/model.adm", 1, None, "old form");
         assert!(dep.is_deprecation());
         assert!(!dep.is_error());
-        assert!(!Diagnostic::warning(codes::POLICY_UNUSED, ".adm/model.adm", 1, None, "unused").is_deprecation());
+        assert!(!Diagnostic::warning(codes::TEXT_LEADING_QUOTE, ".adm/model.adm", 1, None, "quoted").is_deprecation());
         assert!(!Diagnostic::error("deprecated-syntax", ".adm/model.adm", 1, None, "not a warning").is_deprecation());
     }
 }

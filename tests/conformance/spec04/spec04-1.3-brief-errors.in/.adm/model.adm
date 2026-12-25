@@ -1,12 +1,10 @@
 model trips (여행) {
   summary 여행을 다룬다.
-  upstream up up
-  upstream gone nowhere
 }
 
 entity Trip (여행) {
   summary 여행 하나
   identity 여행 하나
   repository yaml
-  use NoSuchPolicy
+  broken (끊긴 참조) ref NoSuchEntity
 }

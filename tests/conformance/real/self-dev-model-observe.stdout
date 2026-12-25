@@ -1,5 +1,5 @@
 # observe (관측) · Service
-→ declared at .adm/model.adm:403-405
+→ declared at .adm/model.adm:395-397
 ```adm
 service observe (관측) {
   skill .adm/skills/observe

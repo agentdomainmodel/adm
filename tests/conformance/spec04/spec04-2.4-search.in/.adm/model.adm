@@ -1,9 +1,6 @@
 model trips (여행) {
   summary 여행과 예약을 다룬다.
-  upstream home home
 }
-
-use home.Contact
 
 entity Trip (여행) {
   summary 여행 하나
@@ -16,7 +13,7 @@ entity Trip (여행) {
   }
   budget (예산) number
   tags (꼬리표) text many
-  guide (안내인) ref home.Contact
+  guide (안내인) text
   travelers (동행) group many {
     name (이름) text
     age (나이) number

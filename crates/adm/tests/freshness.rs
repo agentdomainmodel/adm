@@ -1,4 +1,4 @@
-//! Open-write freshness and upstream index rules (`spec/03` 0·1·3), exercised by editing files between calls.
+//! Open-write freshness and read-only index rules (`spec/03` 0·1·3), exercised by editing files between calls.
 
 use adm_core::command::{Anchor, Context, read, search};
 use std::path::{Path, PathBuf};
@@ -59,23 +59,19 @@ fn writes_show_up_on_the_next_call() {
 
 #[cfg(unix)]
 #[test]
-fn read_only_upstream_is_read_in_memory() {
+fn read_only_model_is_read_in_memory() {
     use std::os::unix::fs::PermissionsExt;
-    let up = root("upstream");
-    write(&up, ".adm/model.adm", MODEL);
-    write(&up, "adm_instances/Note/shared.yaml", "text: 공유 관측\n");
-    let own = root("own");
-    write(&own, ".adm/model.adm", &format!("model own (내 모델) {{\n  summary s\n  upstream home {}\n}}\n\nuse home.Note\n", up.display()));
-    std::fs::set_permissions(up.join(".adm"), std::fs::Permissions::from_mode(0o555)).expect("chmod");
-    let ctx = Context::new(own.clone(), Anchor::Explicit, None);
-    assert_eq!(find(&ctx, "관측"), ["home.Note/shared"]);
-    assert!(!up.join(".adm/index.db").exists(), "no write into a read-only upstream");
-    std::fs::set_permissions(up.join(".adm"), std::fs::Permissions::from_mode(0o755)).expect("chmod");
-    // A writable upstream keeps its own index; the own index holds no copy of it (`spec/03` 3).
-    assert_eq!(find(&ctx, "관측"), ["home.Note/shared"]);
-    assert!(up.join(".adm/index.db").exists());
-    let _ = std::fs::remove_dir_all(up);
-    let _ = std::fs::remove_dir_all(own);
+    let ro = root("readonly");
+    write(&ro, ".adm/model.adm", MODEL);
+    write(&ro, "adm_instances/Note/shared.yaml", "text: 공유 관측\n");
+    std::fs::set_permissions(ro.join(".adm"), std::fs::Permissions::from_mode(0o555)).expect("chmod");
+    let ctx = Context::new(ro.clone(), Anchor::Explicit, None);
+    assert_eq!(find(&ctx, "관측"), ["Note/shared"]);
+    assert!(!ro.join(".adm/index.db").exists(), "no write into a read-only .adm/");
+    std::fs::set_permissions(ro.join(".adm"), std::fs::Permissions::from_mode(0o755)).expect("chmod");
+    assert_eq!(find(&ctx, "관측"), ["Note/shared"]);
+    assert!(ro.join(".adm/index.db").exists());
+    let _ = std::fs::remove_dir_all(ro);
 }
 
 #[test]

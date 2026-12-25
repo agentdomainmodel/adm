@@ -1,4 +1,4 @@
-args = ["impact", "home.Email/abc123", "--json"]
+args = ["impact", "LodgingBooking/namba-hotel", "--json"]
 fs.base = "spec04-3.1-impact.in"
 fs.cwd = "spec04-3.1-impact.in"
 fs.sandbox = true

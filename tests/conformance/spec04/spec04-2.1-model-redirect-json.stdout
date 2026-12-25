@@ -1,0 +1,13 @@
+{
+  "root": "[CWD]",
+  "anchor": "cwd",
+  "target": "Trip.Day",
+  "kind": "redirect",
+  "name": "Trip.Day",
+  "inside": [
+    "Trip"
+  ],
+  "notes": [],
+  "declaration": [],
+  "methods": []
+}

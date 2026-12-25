@@ -117,7 +117,6 @@ impl CmdError {
             }
             LoadError::Io { .. } => CmdError::cannot_run("io-error", e.to_string()),
             LoadError::Syntax(d) => CmdError::cannot_run("syntax-error", format!("{} {} · run adm check", d.location(), d.message)),
-            LoadError::SelfUpstream(_) => CmdError::cannot_run("upstream-invalid", e.to_string()),
             LoadError::Undeclared(_) => CmdError::cannot_run(
                 "no-model-declared",
                 format!("no model declared yet in {} · design the first one with the user: adm guide modeling", crate::model::MODEL_FILE),
@@ -141,61 +140,30 @@ pub fn plural(n: usize, one: &str, many: &str) -> String {
     format!("{n} {}", if n == 1 { one } else { many })
 }
 
-/// An address resolved against the own model: the model that declares the Entity and the Entity.
+/// An address resolved against the model.
 pub struct Located<'m> {
     pub addr: crate::layout::Address,
-    /// The own model, or the upstream model for `<alias>.<Entity>/<id>`.
-    pub owner: &'m Model,
     pub entity: &'m crate::model::ir::Entity,
-}
-
-/// What a command needs of an upstream: its declarations only (`model`, `ir`, `impact`, `op`), or its
-/// instances too (`read`, `search`, ...), which an upstream with declaration errors cannot give (`spec/03` 0).
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Need {
-    Declarations,
-    Instances,
-}
-
-/// The upstream model `alias` names: one rule for every command (an unknown alias is an argument error,
-/// an upstream that cannot be read, or has declaration errors when instances are needed, is unavailable).
-pub fn upstream<'m>(m: &'m Model, alias: &str, need: Need) -> Result<&'m Model, CmdError> {
-    let slot = m
-        .upstream(alias)
-        .ok_or_else(|| CmdError::cannot_run("invalid-argument", format!("no upstream `{alias}` in this model · adm brief")))?;
-    let up = slot
-        .model
-        .as_deref()
-        .map_err(|e| CmdError::cannot_run("upstream-unavailable", format!("upstream `{alias}` cannot be read: {e}")))?;
-    if need == Need::Instances && up.has_errors() {
-        return Err(CmdError::cannot_run("upstream-unavailable", format!("upstream `{alias}` has declaration errors: run adm check")));
-    }
-    Ok(up)
 }
 
 /// Resolve an address argument (`spec/02` 2.2). Unknown Entities are argument errors (exit 2).
 pub fn locate<'m>(m: &'m Model, s: &str) -> Result<Located<'m>, CmdError> {
-    let addr = crate::layout::Address::parse(s).ok_or_else(|| {
-        CmdError::cannot_run("invalid-argument", format!("`{s}` is not an address `<Entity>/<id>` or `<alias>.<Entity>/<id>`"))
-    })?;
-    let owner = match &addr.alias {
-        None => m,
-        Some(alias) => upstream(m, alias, Need::Instances)?,
-    };
-    let Some(entity) = owner.entity(&addr.entity) else {
-        let roots = owner.roots_containing(&addr.entity);
+    let addr = crate::layout::Address::parse(s)
+        .ok_or_else(|| CmdError::cannot_run("invalid-argument", format!("`{s}` is not an address `<Entity>/<id>`")))?;
+    let Some(entity) = m.entity(&addr.entity) else {
+        let roots = m.roots_containing(&addr.entity);
         let msg = if roots.is_empty() {
-            format!("no root Entity `{}`", addr.qualified_entity())
+            format!("no root Entity `{}`", addr.entity)
         } else {
             let names: Vec<&str> = roots.iter().map(|r| r.name.as_str()).collect();
             format!("`{}` is inside Aggregate {}: address the root and give the place inside", addr.entity, names.join(", "))
         };
         return Err(CmdError::cannot_run("invalid-argument", msg));
     };
-    Ok(Located { addr, owner, entity })
+    Ok(Located { addr, entity })
 }
 
 /// `not found: <address> · adm search <Entity>` (exit 1, `spec/04` 2.2).
 pub fn not_found(addr: &crate::layout::Address) -> CmdError {
-    CmdError::result("not-found", format!("not found: {addr} · adm search {}", addr.qualified_entity()))
+    CmdError::result("not-found", format!("not found: {addr} · adm search {}", addr.entity))
 }

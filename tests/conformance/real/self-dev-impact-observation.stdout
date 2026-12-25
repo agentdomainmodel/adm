@@ -1,9 +1,8 @@
 → model root [CWD] (found from cwd)
 # impact of Observation (관측) · entity
-→ models that use this one as upstream are not known to adm
 
 ## Declarations
-- .adm/model.adm:395 `observations (근거 관측) ref Observation many required`
+- .adm/model.adm:387 `observations (근거 관측) ref Observation many required`
 
 ## Instances
 → 67 instances of Observation
@@ -50,21 +49,21 @@
 - Survey/ui-secret-input › observations → Observation/t3code-settings-secret-input · adm_instances/Survey/ui-secret-input.yaml:3
 
 ## Text mentions (candidates)
-- .adm/model.adm:21 summary 관측에 주제를 달 때 기존 주제어를 먼저 찾아 같은 주제면 그 값을 쓴다
-- .adm/model.adm:22 rule 새 주제어를 쓰기 전에 Observation의 topic 값을 검색해, 같은 주제를 가리키는 값이 있으면 그 값을 그대로 쓴다. 겹치는 주제어를 발견하면 하나로 합쳐 고친…
-- .adm/model.adm:23 rationale 주제는 닫힌 선택지가 아니라서 표기가 흩어지면 같은 주제의 관측을 여러 시스템에 걸쳐 한 번에 묶어 찾는 쓰임이 깨지기 때문이다.
-- .adm/model.adm:61 rule agent-home에서 프로바이더 연동은 프로바이더마다 Adapter 하나를 둔 Anti-Corruption Layer로 짓는다. 프로바이더마다 다른 동작(Observat…
-- .adm/model.adm:62 rationale 관측이 바뀌었을 때 기대던 코드를 따로 기록해 두지 않아도 고칠 곳이 그 모듈 하나로 드러나게 하기 위해서다.
-- .adm/model.adm:287 외부 시스템 하나가 한 주제를 어떻게 다루는지 코드·문서를 읽거나 실제로 돌려 확인한 사실 하나다. 찾아본 기능이 없다는 확인도 관측이다.
-- .adm/model.adm:288 다시 확인해 같으면 verified만 고치고, 달라졌으면 claim과 verified를 고쳐 쓴다. 다른 주제나 다른 동작을 다루게 되면 새 관측이다.
-- .adm/model.adm:294 description 이 관측이 다루는 시스템
-- .adm/model.adm:297 description 관측한 참고 시스템
-- .adm/model.adm:302 description 관측한 프로바이더
-- .adm/model.adm:307 description 이 관측이 속한 주제어. kebab-case 짧은 주제어로 적는다.
-- .adm/model.adm:378 rule 클론에는 최신 커밋 하나만 두고, 변경 이력이 필요할 때만 그 범위를 로컬에 더 받는다. 관측을 다시 확인할 때는 git fetch --shallow-since=<veri…
-- .adm/model.adm:388 summary 질문 하나와 여러 관측을 견줘 얻은 종합적인 답
-- .adm/model.adm:396 description 답의 근거가 된 관측
-- .adm/model.adm:399 description 근거 관측을 견줘 얻은 질문에 대한 종합적인 답
+- .adm/model.adm:51 rule agent-home에서 프로바이더 연동은 프로바이더마다 Adapter 하나를 둔 Anti-Corruption Layer로 짓는다. 프로바이더마다 다른 동작(Observat…
+- .adm/model.adm:52 rationale 관측이 바뀌었을 때 기대던 코드를 따로 기록해 두지 않아도 고칠 곳이 그 모듈 하나로 드러나게 하기 위해서다.
+- .adm/model.adm:275 외부 시스템 하나가 한 주제를 어떻게 다루는지 코드·문서를 읽거나 실제로 돌려 확인한 사실 하나다. 찾아본 기능이 없다는 확인도 관측이다.
+- .adm/model.adm:276 다시 확인해 같으면 verified만 고치고, 달라졌으면 claim과 verified를 고쳐 쓴다. 다른 주제나 다른 동작을 다루게 되면 새 관측이다.
+- .adm/model.adm:282 description 이 관측이 다루는 시스템
+- .adm/model.adm:285 description 관측한 참고 시스템
+- .adm/model.adm:290 description 관측한 프로바이더
+- .adm/model.adm:295 description 이 관측이 속한 주제어. kebab-case 짧은 주제어로 적는다.
+- .adm/model.adm:305 summary 관측에 주제를 달 때 기존 주제어를 먼저 찾아 같은 주제면 그 값을 쓴다
+- .adm/model.adm:306 rule 새 주제어를 쓰기 전에 Observation의 topic 값을 검색해, 같은 주제를 가리키는 값이 있으면 그 값을 그대로 쓴다. 겹치는 주제어를 발견하면 하나로 합쳐 고친…
+- .adm/model.adm:307 rationale 주제는 닫힌 선택지가 아니라서 표기가 흩어지면 같은 주제의 관측을 여러 시스템에 걸쳐 한 번에 묶어 찾는 쓰임이 깨지기 때문이다.
+- .adm/model.adm:370 rule 클론에는 최신 커밋 하나만 두고, 변경 이력이 필요할 때만 그 범위를 로컬에 더 받는다. 관측을 다시 확인할 때는 git fetch --shallow-since=<veri…
+- .adm/model.adm:380 summary 질문 하나와 여러 관측을 견줘 얻은 종합적인 답
+- .adm/model.adm:388 description 답의 근거가 된 관측
+- .adm/model.adm:391 description 근거 관측을 견줘 얻은 질문에 대한 종합적인 답
 - .adm/skills/observe/SKILL.md:3 description: 외부 프로바이더의 동작을 실제로 돌려 확인하고 Observation으로 남긴다. 코드가 기댈 프로바이더 사실을 새로 확인해야 할 때, 프로바이더 버전이 올라…
 - .adm/skills/observe/SKILL.md:5 # 관측
 - .adm/skills/observe/SKILL.md:7 대상 정하기(기존 관측 검색, 설치본 버전 확인) → 세션 임시 폴더에서 비대화형으로 재기(사용자 전역 설정은 바꾸지 않는다) → `Observation`에 적기(`TopicReu…

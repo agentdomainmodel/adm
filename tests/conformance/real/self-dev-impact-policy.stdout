@@ -1,9 +1,8 @@
 → model root [CWD] (found from cwd)
-# impact of TopicReuse (주제어 재사용) · policy
-→ models that use this one as upstream are not known to adm
+# impact of Observation.TopicReuse (주제어 재사용) · policy
 
 ## Declarations
-- .adm/model.adm:316 `use TopicReuse`
+→ none
 
 ## Text mentions (candidates)
 - .adm/skills/observe/SKILL.md:7 대상 정하기(기존 관측 검색, 설치본 버전 확인) → 세션 임시 폴더에서 비대화형으로 재기(사용자 전역 설정은 바꾸지 않는다) → `Observation`에 적기(`TopicReu…

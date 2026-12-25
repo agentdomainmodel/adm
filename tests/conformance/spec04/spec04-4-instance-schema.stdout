@@ -62,7 +62,6 @@
     },
     "confirmation": {
       "type": "string",
-      "pattern": "^(home\\.Email)/.+$",
       "title": "확정 출처"
     }
   },

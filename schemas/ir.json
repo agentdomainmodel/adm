@@ -10,17 +10,10 @@
       "$ref": "#/$defs/Anchor"
     },
     "declaration_errors": {
-      "description": "Layer-1 errors of the own model: the IR is best-effort when this is not zero (`spec/03` 0).",
+      "description": "Layer-1 errors of the model: the IR is best-effort when this is not zero (`spec/03` 0).",
       "type": "integer",
       "format": "uint",
       "minimum": 0
-    },
-    "upstream_problems": {
-      "description": "Upstreams that cannot be opened: their elements show as `unknown` in the IR (`D117`).",
-      "type": "array",
-      "items": {
-        "$ref": "#/$defs/Diagnostic"
-      }
     },
     "ir_version": {
       "type": "string"
@@ -65,54 +58,6 @@
         }
       ]
     },
-    "Diagnostic": {
-      "description": "One problem found in a declaration, a closed place or an instance.",
-      "type": "object",
-      "properties": {
-        "severity": {
-          "$ref": "#/$defs/Severity"
-        },
-        "code": {
-          "description": "Stable kebab-case code (see [`codes`]).",
-          "type": "string"
-        },
-        "file": {
-          "description": "File as shown to the user: relative to the model root, or the upstream location joined with the file.",
-          "type": "string"
-        },
-        "line": {
-          "type": "integer",
-          "format": "uint32",
-          "minimum": 0
-        },
-        "column": {
-          "type": [
-            "integer",
-            "null"
-          ],
-          "format": "uint32",
-          "minimum": 0
-        },
-        "message": {
-          "type": "string"
-        }
-      },
-      "required": [
-        "severity",
-        "code",
-        "file",
-        "line",
-        "message"
-      ]
-    },
-    "Severity": {
-      "description": "How bad a diagnostic is.",
-      "type": "string",
-      "enum": [
-        "error",
-        "warning"
-      ]
-    },
     "IrModel": {
       "type": "object",
       "properties": {
@@ -128,12 +73,6 @@
         "span": {
           "$ref": "#/$defs/Span"
         },
-        "upstreams": {
-          "type": "array",
-          "items": {
-            "$ref": "#/$defs/Upstream"
-          }
-        },
         "policies": {
           "description": "Model-wide policies (declared in the model block).",
           "type": "array",
@@ -147,7 +86,6 @@
         "title",
         "summary",
         "span",
-        "upstreams",
         "policies"
       ]
     },
@@ -175,85 +113,6 @@
         "end_line"
       ]
     },
-    "Upstream": {
-      "type": "object",
-      "properties": {
-        "alias": {
-          "type": "string"
-        },
-        "location": {
-          "description": "Location as written.",
-          "type": "string"
-        },
-        "path": {
-          "description": "Resolved absolute model root.",
-          "type": "string"
-        },
-        "span": {
-          "$ref": "#/$defs/Span"
-        },
-        "model": {
-          "description": "The upstream model's identity and model-wide policies, when it could be read.",
-          "anyOf": [
-            {
-              "$ref": "#/$defs/UpstreamModel"
-            },
-            {
-              "type": "null"
-            }
-          ]
-        },
-        "error": {
-          "description": "Why the upstream could not be read.",
-          "type": [
-            "string",
-            "null"
-          ]
-        }
-      },
-      "required": [
-        "alias",
-        "location",
-        "path",
-        "span"
-      ]
-    },
-    "UpstreamModel": {
-      "type": "object",
-      "properties": {
-        "name": {
-          "type": "string"
-        },
-        "title": {
-          "type": "string"
-        },
-        "summary": {
-          "type": "string"
-        },
-        "span": {
-          "$ref": "#/$defs/Span"
-        },
-        "policies": {
-          "type": "array",
-          "items": {
-            "$ref": "#/$defs/Policy"
-          }
-        },
-        "declaration_errors": {
-          "type": "integer",
-          "format": "uint",
-          "minimum": 0
-        }
-      },
-      "required": [
-        "name",
-        "title",
-        "summary",
-        "span",
-        "policies",
-        "declaration_errors"
-      ]
-    },
     "Policy": {
       "type": "object",
       "properties": {
@@ -277,13 +136,6 @@
         },
         "span": {
           "$ref": "#/$defs/Span"
-        },
-        "applied_to": {
-          "description": "For shared policies: the Entities that apply it (`use`), in declared order.",
-          "type": "array",
-          "items": {
-            "type": "string"
-          }
         }
       },
       "required": [
@@ -304,14 +156,9 @@
           "const": "model"
         },
         {
-          "description": "Inside an Entity (or a `use` block): applies to that Aggregate.",
+          "description": "Inside an Entity: applies to that Aggregate.",
           "type": "string",
           "const": "entity"
-        },
-        {
-          "description": "Top-level: applies to the Entities that `use` it.",
-          "type": "string",
-          "const": "shared"
         }
       ]
     },
@@ -335,36 +182,10 @@
           "properties": {
             "kind": {
               "type": "string",
-              "const": "policy"
-            }
-          },
-          "$ref": "#/$defs/Policy",
-          "required": [
-            "kind"
-          ]
-        },
-        {
-          "type": "object",
-          "properties": {
-            "kind": {
-              "type": "string",
               "const": "service"
             }
           },
           "$ref": "#/$defs/Activity",
-          "required": [
-            "kind"
-          ]
-        },
-        {
-          "type": "object",
-          "properties": {
-            "kind": {
-              "type": "string",
-              "const": "use"
-            }
-          },
-          "$ref": "#/$defs/UseElement",
           "required": [
             "kind"
           ]
@@ -694,20 +515,6 @@
             "$ref": "#/$defs/Invariant"
           }
         },
-        "uses": {
-          "description": "Shared policies applied with `use`, as written (`home.NoPlainSecret` for upstream).",
-          "type": "array",
-          "items": {
-            "type": "string"
-          }
-        },
-        "applied_policies": {
-          "description": "The shared policies `uses` names that could be found, with their text: an upstream one comes\nfrom the upstream model, its `span` in the upstream file (`spec/04` 4).",
-          "type": "array",
-          "items": {
-            "$ref": "#/$defs/Policy"
-          }
-        },
         "policies": {
           "type": "array",
           "items": {
@@ -742,106 +549,10 @@
         "span",
         "fields",
         "invariants",
-        "uses",
-        "applied_policies",
         "policies",
         "specs",
         "methods",
         "entities"
-      ]
-    },
-    "UseKind": {
-      "description": "What a top-level `use` names in its upstream.",
-      "oneOf": [
-        {
-          "type": "string",
-          "enum": [
-            "entity",
-            "service"
-          ]
-        },
-        {
-          "description": "The upstream element could not be found (or the upstream read).",
-          "type": "string",
-          "const": "unknown"
-        }
-      ]
-    },
-    "UseElement": {
-      "type": "object",
-      "properties": {
-        "target": {
-          "description": "As written: `<alias>.<element>`.",
-          "type": "string"
-        },
-        "alias": {
-          "type": "string"
-        },
-        "name": {
-          "type": "string"
-        },
-        "element": {
-          "$ref": "#/$defs/UseKind"
-        },
-        "title": {
-          "type": [
-            "string",
-            "null"
-          ]
-        },
-        "summary": {
-          "type": [
-            "string",
-            "null"
-          ]
-        },
-        "span": {
-          "$ref": "#/$defs/Span"
-        },
-        "policies": {
-          "description": "What this model adds (only for Entities).",
-          "type": "array",
-          "items": {
-            "$ref": "#/$defs/Policy"
-          }
-        },
-        "uses": {
-          "type": "array",
-          "items": {
-            "type": "string"
-          }
-        },
-        "applied_policies": {
-          "description": "The shared policies `uses` names that could be found, with their text.",
-          "type": "array",
-          "items": {
-            "$ref": "#/$defs/Policy"
-          }
-        },
-        "specs": {
-          "type": "array",
-          "items": {
-            "$ref": "#/$defs/Spec"
-          }
-        },
-        "methods": {
-          "type": "array",
-          "items": {
-            "$ref": "#/$defs/Activity"
-          }
-        }
-      },
-      "required": [
-        "target",
-        "alias",
-        "name",
-        "element",
-        "span",
-        "policies",
-        "uses",
-        "applied_policies",
-        "specs",
-        "methods"
       ]
     }
   }

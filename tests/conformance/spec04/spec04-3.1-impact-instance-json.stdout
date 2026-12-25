@@ -1,12 +1,13 @@
 {
   "root": "[CWD]",
   "anchor": "cwd",
-  "target": "home.Email/abc123",
-  "kind": "upstream_instance",
-  "title": "메일",
+  "target": "LodgingBooking/namba-hotel",
+  "kind": "instance",
+  "title": "숙소 예약",
   "notes": [
     {
-      "kind": "downstream_unknown"
+      "kind": "external_incoming_not_indexed",
+      "entity": "PartnerMessage"
     }
   ],
   "declarations": [],
@@ -14,26 +15,17 @@
     {
       "list": {
         "kind": "references",
-        "target": "home.Email/abc123"
+        "target": "LodgingBooking/namba-hotel"
       },
-      "total": 2,
+      "total": 1,
       "addresses": [
         {
-          "address": "LodgingBooking/namba-hotel",
-          "field": "confirmation",
-          "to": "home.Email/abc123",
-          "location": {
-            "file": "adm_instances/LodgingBooking/namba-hotel.yaml",
-            "line": 3
-          }
-        },
-        {
           "address": "ReplyTask/r-1",
-          "field": "mail",
-          "to": "home.Email/abc123",
+          "field": "booking",
+          "to": "LodgingBooking/namba-hotel",
           "location": {
             "file": "adm_instances/ReplyTask/r-1.yaml",
-            "line": 1
+            "line": 2
           }
         }
       ]

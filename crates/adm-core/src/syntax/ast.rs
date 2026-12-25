@@ -32,10 +32,26 @@ pub struct Text {
     pub line_count: u32,
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum RemovedKind {
+    Upstream,
+    TopUse,
+    EntityUse,
+    SharedPolicy,
+}
+
+/// A v0.1 construct recognized by the parser so layer 1 can emit explicit transition diagnostics.
+#[derive(Debug, Clone)]
+pub struct Removed {
+    pub kind: RemovedKind,
+    pub pos: Pos,
+}
+
 #[derive(Debug, Clone)]
 pub struct File {
     pub model: ModelBlock,
     pub items: Vec<TopItem>,
+    pub removed: Vec<Removed>,
 }
 
 #[derive(Debug, Clone)]
@@ -43,24 +59,14 @@ pub struct ModelBlock {
     pub name: Word,
     pub title: Word,
     pub summary: Vec<Text>,
-    pub upstreams: Vec<Upstream>,
     pub policies: Vec<PolicyBlock>,
-    pub lines: Lines,
-}
-
-#[derive(Debug, Clone)]
-pub struct Upstream {
-    pub alias: Word,
-    pub location: Word,
     pub lines: Lines,
 }
 
 #[derive(Debug, Clone)]
 pub enum TopItem {
     Entity(EntityBlock),
-    Policy(PolicyBlock),
     Service(Service),
-    Use(UseTop),
 }
 
 #[derive(Debug, Clone)]
@@ -72,7 +78,6 @@ pub struct EntityBlock {
     pub repositories: Vec<Repository>,
     pub fields: Vec<Field>,
     pub invariants: Vec<Text>,
-    pub uses: Vec<Word>,
     pub policies: Vec<PolicyBlock>,
     pub specs: Vec<SpecBlock>,
     pub methods: Vec<Method>,
@@ -154,21 +159,6 @@ pub struct Activity {
 pub type Method = Activity;
 pub type Service = Activity;
 pub type OpItem = Activity;
-
-#[derive(Debug, Clone)]
-pub struct UseTop {
-    pub target: Word,
-    pub block: Option<UseBlock>,
-    pub lines: Lines,
-}
-
-#[derive(Debug, Clone, Default)]
-pub struct UseBlock {
-    pub policies: Vec<PolicyBlock>,
-    pub uses: Vec<Word>,
-    pub specs: Vec<SpecBlock>,
-    pub methods: Vec<Method>,
-}
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum Medium {

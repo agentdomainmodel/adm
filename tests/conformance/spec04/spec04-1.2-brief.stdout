@@ -7,7 +7,7 @@
   → yaml · adm_instances/Trip/ · 2 instances
 - `entity LodgingBooking (숙소 예약)` 숙소와 실제로 맺은 약속 하나
   → yaml · adm_instances/LodgingBooking/ · 1 instance
-  → policies: 예산 우선 · 무료 취소 원칙
+  → policies: 무료 취소 원칙
   → methods: 예약 취소
 - `entity MailLog (메일 기록)` 보낸 메일 한 통의 기록
   → jsonl · adm_instances/MailLog.jsonl · 2 instances
@@ -15,19 +15,11 @@
   → markdown · docs/decisions/ · 0 instances
 - `entity ReplyTask (회신 할 일)` 회신해야 할 메일 하나
   → yaml · adm_instances/ReplyTask/ · 0 instances
-- `use home.Email` (메일) 사용자의 Gmail 메일 한 통
-  → external · from upstream home
-  → policies: 지우기 전 확인
-- `use home.Contact` (연락처) 사용자가 연락하는 사람 하나
-  → yaml · home/adm_instances/Contact/ · 3 instances · from upstream home
-  → policies: 지우기 전 확인
 - `service plan-route (동선 짜기)`
   → skill .adm/skills/plan-route/SKILL.md · 여행의 일차별 동선을 짠다.
-- `use home.backup` (백업)
-  → skill home/.adm/skills/backup/SKILL.md · 공유 자산을 백업한다. · from upstream home
 
 ## Model Policies
-.adm/model.adm:5-9
+.adm/model.adm:4-8
 ```adm
 policy ConfirmBeforePay (결제 전 확인) {
   summary 결제는 사용자 확인을 받은 뒤에 한다.
@@ -35,16 +27,11 @@ policy ConfirmBeforePay (결제 전 확인) {
   rationale 되돌리기 어려운 지출을 에이전트 혼자 확정하지 않기 위해서다.
 }
 ```
-
-## Upstream
-### `upstream home home`
-`model home (Home)` 사용자 공통 정보와 공유 자산을 담는다.
-→ explore: adm model home.
-Model Policies (also applied here) · home/.adm/model.adm:4-8
+.adm/model.adm:10-14
 ```adm
-policy NoPlainSecret (비밀값 평문 금지) {
-  summary 비밀값을 평문으로 두지 않는다.
-  rule 비밀값은 금고에만 두고 파일·인스턴스에는 이름만 적는다.
-  rationale 평문 비밀값은 한 번 새면 되돌릴 수 없다.
+policy BudgetFirst (예산 우선) {
+  summary 여행 예산을 넘는 예약은 잡지 않는다.
+  rule 예약을 잡기 전에 여행 예산의 남은 금액을 확인하고, 넘으면 사용자와 먼저 맞춘다.
+  rationale 예약이 쌓인 뒤에 예산을 넘긴 것을 알면 취소 수수료가 든다.
 }
 ```

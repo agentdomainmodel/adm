@@ -16,7 +16,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
 
 /// Bump when the tables or what goes in them change: every index rebuilds itself.
-pub const FORMAT_VERSION: &str = "7";
+pub const FORMAT_VERSION: &str = "8";
 
 #[derive(Debug, thiserror::Error)]
 #[error("index: {message}")]
@@ -37,7 +37,7 @@ impl IndexError {
         matches!(self.code, Some(rusqlite::ErrorCode::NotADatabase | rusqlite::ErrorCode::DatabaseCorrupt))
     }
 
-    /// The index cannot be written here (a read-only upstream): an in-memory index serves (`spec/03` 3).
+    /// The index cannot be written here (a read-only model root): an in-memory index serves (`spec/03` 3).
     fn is_unwritable(&self) -> bool {
         matches!(self.code, Some(rusqlite::ErrorCode::ReadOnly | rusqlite::ErrorCode::CannotOpen | rusqlite::ErrorCode::PermissionDenied))
     }
@@ -54,7 +54,7 @@ CREATE TABLE IF NOT EXISTS instances(entity TEXT NOT NULL, id TEXT NOT NULL, pat
 CREATE TABLE IF NOT EXISTS field_values(entity TEXT NOT NULL, id TEXT NOT NULL, child_path TEXT NOT NULL,
   field_path TEXT NOT NULL, text_val TEXT NOT NULL, num_val REAL, path TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS refs(from_entity TEXT NOT NULL, from_id TEXT NOT NULL, from_path TEXT NOT NULL,
-  field_path TEXT NOT NULL, to_upstream TEXT NOT NULL, to_entity TEXT NOT NULL, to_id TEXT NOT NULL,
+  field_path TEXT NOT NULL, to_entity TEXT NOT NULL, to_id TEXT NOT NULL,
   line INTEGER NOT NULL, col INTEGER NOT NULL, path TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS problems(path TEXT NOT NULL, line INTEGER NOT NULL, col INTEGER, severity TEXT NOT NULL,
   code TEXT NOT NULL, message TEXT NOT NULL);
@@ -67,7 +67,7 @@ CREATE INDEX IF NOT EXISTS instances_path ON instances(path);
 CREATE INDEX IF NOT EXISTS field_values_lookup ON field_values(entity, field_path, text_val);
 CREATE INDEX IF NOT EXISTS field_values_id ON field_values(entity, id);
 CREATE INDEX IF NOT EXISTS field_values_num ON field_values(entity, field_path, num_val) WHERE num_val IS NOT NULL;
-CREATE INDEX IF NOT EXISTS refs_to ON refs(to_upstream, to_entity, to_id);
+CREATE INDEX IF NOT EXISTS refs_to ON refs(to_entity, to_id);
 CREATE INDEX IF NOT EXISTS refs_from ON refs(from_entity, from_id);
 CREATE INDEX IF NOT EXISTS refs_path ON refs(path);
 CREATE INDEX IF NOT EXISTS problems_path ON problems(path);
@@ -220,8 +220,6 @@ fn parse_file(m: &Model, t: &Tracked) -> Parsed {
 /// An opened, fresh index of one model.
 pub struct Index {
     conn: Connection,
-    /// The model's display prefix (upstream location) for problem files.
-    prefix: String,
     /// Files whose rows were rebuilt by this open (for measurements and tests).
     pub reparsed: usize,
 }
@@ -241,9 +239,9 @@ pub struct Row {
 }
 
 impl Row {
-    /// Its file (and `jsonl` line), with the model's display prefix.
-    pub fn place(&self, prefix: &str) -> crate::command::Location {
-        crate::command::Location { file: format!("{prefix}{}", self.path), line: self.line, column: None }
+    /// Its file (and `jsonl` line).
+    pub fn place(&self) -> crate::command::Location {
+        crate::command::Location { file: self.path.clone(), line: self.line, column: None }
     }
 
     /// The canonical form, read back through the declaration. Stored data the index cannot read back is
@@ -344,7 +342,7 @@ impl Index {
             }
             tx.execute_batch("COMMIT")?;
         }
-        let mut ix = Index { conn, prefix: m.prefix.clone(), reparsed: 0 };
+        let mut ix = Index { conn, reparsed: 0 };
         ix.sync(m)?;
         Ok(ix)
     }
@@ -436,7 +434,7 @@ impl Index {
             let mut ins_file = tx.prepare("INSERT OR REPLACE INTO files VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)")?;
             let mut ins_inst = tx.prepare("INSERT OR IGNORE INTO instances VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)")?;
             let mut ins_val = tx.prepare("INSERT INTO field_values VALUES (?, ?, ?, ?, ?, ?, ?)")?;
-            let mut ins_ref = tx.prepare("INSERT INTO refs VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)")?;
+            let mut ins_ref = tx.prepare("INSERT INTO refs VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)")?;
             let mut ins_prob = tx.prepare("INSERT INTO problems VALUES (?, ?, ?, ?, ?, ?)")?;
             let mut ins_fts = tx.prepare("INSERT INTO fts(tokens, entity, id) VALUES (?, ?, ?)")?;
             for p in &parsed {
@@ -478,7 +476,6 @@ impl Index {
                                 i.id,
                                 r.child_path,
                                 r.field_path,
-                                a.alias.clone().unwrap_or_default(),
                                 a.entity,
                                 a.id,
                                 r.at.line,
@@ -557,7 +554,7 @@ impl Index {
         Ok(self.conn.query_row("SELECT count(*) FROM instances WHERE entity=?", [entity], |r| r.get::<_, i64>(0))? as usize)
     }
 
-    /// Stored format problems of every file (layer 3), with the model's display prefix.
+    /// Stored format problems of every file (layer 3).
     pub fn problems(&self) -> Result<Vec<Diagnostic>, IndexError> {
         let mut st = self.conn.prepare("SELECT path, line, col, severity, code, message FROM problems")?;
         let rows = st.query_map([], |r| {
@@ -565,7 +562,7 @@ impl Index {
             Ok(Diagnostic {
                 severity: if sev == "warning" { Severity::Warning } else { Severity::Error },
                 code: r.get(4)?,
-                file: format!("{}{}", self.prefix, r.get::<_, String>(0)?),
+                file: r.get(0)?,
                 line: r.get(1)?,
                 col: r.get(2)?,
                 message: r.get(5)?,
@@ -574,7 +571,7 @@ impl Index {
         Ok(rows.collect::<Result<_, _>>()?)
     }
 
-    /// Errors in the files of one Entity (with the model's display prefix).
+    /// Errors in the files of one Entity.
     pub fn errors_of(&self, entity: &str) -> Result<Vec<Diagnostic>, IndexError> {
         let mut st = self.conn.prepare(
             "SELECT p.path, p.line, p.col, p.code, p.message FROM problems p JOIN files f ON f.path=p.path
@@ -584,7 +581,7 @@ impl Index {
             Ok(Diagnostic {
                 severity: Severity::Error,
                 code: r.get(3)?,
-                file: format!("{}{}", self.prefix, r.get::<_, String>(0)?),
+                file: r.get(0)?,
                 line: r.get(1)?,
                 col: r.get(2)?,
                 message: r.get(4)?,
@@ -605,40 +602,37 @@ impl Index {
     }
 
     fn ref_row(r: &rusqlite::Row) -> rusqlite::Result<RefRow> {
-        let up: String = r.get(4)?;
         Ok(RefRow {
             from_entity: r.get(0)?,
             from_id: r.get(1)?,
             from_path: r.get(2)?,
             field_path: r.get(3)?,
-            to: Address { alias: (!up.is_empty()).then_some(up), entity: r.get(5)?, id: r.get(6)? },
-            line: r.get(7)?,
-            col: r.get(8)?,
-            path: r.get(9)?,
+            to: Address { entity: r.get(4)?, id: r.get(5)? },
+            line: r.get(6)?,
+            col: r.get(7)?,
+            path: r.get(8)?,
         })
     }
 
-    const REF: &'static str =
-        "SELECT from_entity, from_id, from_path, field_path, to_upstream, to_entity, to_id, line, col, path FROM refs";
+    const REF: &'static str = "SELECT from_entity, from_id, from_path, field_path, to_entity, to_id, line, col, path FROM refs";
 
     pub fn refs_all(&self) -> Result<Vec<RefRow>, IndexError> {
         let mut st = self.conn.prepare(Self::REF)?;
         Ok(st.query_map([], Self::ref_row)?.collect::<Result<_, _>>()?)
     }
 
-    /// References whose target is missing among local file instances (a join, `spec/03` 4).
+    /// References whose target is missing among file instances (a join, `spec/03` 4).
     pub fn dangling_local(&self) -> Result<Vec<RefRow>, IndexError> {
         let mut st = self.conn.prepare(
-            "SELECT r.from_entity, r.from_id, r.from_path, r.field_path, r.to_upstream, r.to_entity, r.to_id, r.line, r.col, r.path
-             FROM refs r WHERE r.to_upstream='' AND NOT EXISTS (SELECT 1 FROM instances i WHERE i.entity=r.to_entity AND i.id=r.to_id)",
+            "SELECT r.from_entity, r.from_id, r.from_path, r.field_path, r.to_entity, r.to_id, r.line, r.col, r.path
+             FROM refs r WHERE NOT EXISTS (SELECT 1 FROM instances i WHERE i.entity=r.to_entity AND i.id=r.to_id)",
         )?;
         Ok(st.query_map([], Self::ref_row)?.collect::<Result<_, _>>()?)
     }
 
     pub fn refs_to(&self, a: &Address) -> Result<Vec<RefRow>, IndexError> {
-        let mut st = self.conn.prepare(&format!("{} WHERE to_upstream=? AND to_entity=? AND to_id=?", Self::REF))?;
-        let up = a.alias.clone().unwrap_or_default();
-        Ok(st.query_map(params![up, a.entity, a.id], Self::ref_row)?.collect::<Result<_, _>>()?)
+        let mut st = self.conn.prepare(&format!("{} WHERE to_entity=? AND to_id=?", Self::REF))?;
+        Ok(st.query_map(params![a.entity, a.id], Self::ref_row)?.collect::<Result<_, _>>()?)
     }
 
     pub fn refs_from(&self, entity: &str, id: &str) -> Result<Vec<RefRow>, IndexError> {
@@ -687,10 +681,6 @@ impl Index {
         let mut st =
             self.conn.prepare("SELECT DISTINCT id FROM field_values WHERE entity=? AND field_path=? AND num_val BETWEEN ? AND ?")?;
         Ok(st.query_map(params![entity, field_path, lo, hi], |r| r.get(0))?.collect::<Result<_, _>>()?)
-    }
-
-    pub fn prefix(&self) -> &str {
-        &self.prefix
     }
 }
 

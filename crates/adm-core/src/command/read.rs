@@ -257,10 +257,10 @@ pub fn run(ctx: &Context, args: &ReadArgs) -> Result<ReadReport, CmdError> {
     let repo = decl.repository.as_ref().map(|r| r.medium.clone()).unwrap_or_default();
     let address = loc.addr.to_string();
     if repo == "external" {
-        return external(ctx, &loc, &address, args);
+        return external(ctx, &model, &loc, &address, args);
     }
-    let found = world.find(&loc.addr).map_err(|e| CmdError::cannot_run("upstream-unavailable", e))?.ok_or_else(|| not_found(&loc.addr))?;
-    let read = instance::read_row(loc.owner, decl, &found.row);
+    let found = world.find(&loc.addr)?.ok_or_else(|| not_found(&loc.addr))?;
+    let read = instance::read_row(&model, decl, &found);
     // What could not be read is not "nothing" (`D117`): a file that does not parse has no body to show.
     let parse_failed = read.instances.first().is_none_or(|i| i.unparsed);
     if parse_failed && let Some(d) = read.diags.iter().find(|d| d.is_error()) {
@@ -313,7 +313,7 @@ pub fn run(ctx: &Context, args: &ReadArgs) -> Result<ReadReport, CmdError> {
         anchor: ctx.anchor,
         address,
         inside: args.inside.clone(),
-        entity: loc.addr.qualified_entity(),
+        entity: loc.addr.entity.clone(),
         title: decl.title.clone(),
         medium: repo,
         source: Source { file: Some(inst.file.clone()), line: inst.line, command: None },
@@ -331,11 +331,17 @@ pub fn run(ctx: &Context, args: &ReadArgs) -> Result<ReadReport, CmdError> {
 }
 
 /// `adm read` of an external instance: run its `op get` and show the result the same way (`spec/04` 2.2).
-fn external(ctx: &Context, loc: &super::Located, address: &str, args: &ReadArgs) -> Result<ReadReport, CmdError> {
+fn external(
+    ctx: &Context,
+    model: &crate::model::Model,
+    loc: &super::Located,
+    address: &str,
+    args: &ReadArgs,
+) -> Result<ReadReport, CmdError> {
     use crate::instance::external::{Got, get, get_command};
     let decl = loc.entity;
     let command = get_command(decl, &loc.addr.id);
-    let (json, data, problems) = match get(loc.owner, decl, address, &loc.addr.id, false) {
+    let (json, data, problems) = match get(model, decl, address, &loc.addr.id, false) {
         Got::Found { json, data, problems } => (json, data, problems),
         Got::Missing => return Err(CmdError::result("not-found", format!("not found: {address} · op get returned null"))),
         Got::Agent(d) => return Err(CmdError::result("agent-activity", format!("get is performed by the agent: {d}"))),
@@ -353,7 +359,7 @@ fn external(ctx: &Context, loc: &super::Located, address: &str, args: &ReadArgs)
         anchor: ctx.anchor,
         address: address.to_string(),
         inside: args.inside.clone(),
-        entity: loc.addr.qualified_entity(),
+        entity: loc.addr.entity.clone(),
         title: decl.title.clone(),
         medium: "external".into(),
         source: Source { file: None, line: None, command },

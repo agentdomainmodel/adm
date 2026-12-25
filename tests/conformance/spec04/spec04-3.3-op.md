@@ -247,24 +247,14 @@ $ adm run --json Mail.big
 $ adm run Mail.get abc
 {"id":"abc","subject":"예약 확인","place":"Place/osaka"}
 
-$ adm run home.Email.where
-{"adm_root":"home","cwd":"home"}
-
-$ adm read home.Email/e-1
+$ adm model Mail.get
 → model root [CWD] (found from cwd)
-# home.Email/e-1 · home.Email (메일)
-→ op get: sh .adm/scripts/where.sh e-1 · depth 0 of 0
-```jsonc
-{
-  "adm_root": "home",
-  "cwd": "home"
-}
-```
+→ Mail.get is inside Aggregate Mail: adm model Mail
 
 $ adm model Mail
 → model root [CWD] (found from cwd)
 # Mail (메일) · Aggregate root
-→ declared at .adm/model.adm:15-39
+→ declared at .adm/model.adm:14-38
 
 ## Declaration
 ```adm

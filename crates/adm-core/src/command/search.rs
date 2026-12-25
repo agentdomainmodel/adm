@@ -105,27 +105,10 @@ pub struct SearchReport {
     pub shown_limit: Option<usize>,
 }
 
-/// One Entity searched: its model, index and how addresses are written.
+/// One Entity searched: its declaration and index.
 struct Target<'w> {
     decl: &'w ir::Entity,
     index: &'w Index,
-    alias: Option<String>,
-}
-
-fn t_address(alias: &Option<String>, decl: &ir::Entity, id: &str) -> String {
-    match alias {
-        Some(a) => format!("{a}.{}/{id}", decl.name),
-        None => format!("{}/{id}", decl.name),
-    }
-}
-
-impl Target<'_> {
-    fn qualified(&self) -> String {
-        match &self.alias {
-            Some(a) => format!("{a}.{}", self.decl.name),
-            None => self.decl.name.clone(),
-        }
-    }
 }
 
 fn arg_error(msg: impl Into<String>) -> CmdError {
@@ -145,48 +128,18 @@ fn targets<'w>(world: &'w World<'w>, names: &[String], notes: &mut Vec<super::No
     let mut out = Vec::new();
     if names.is_empty() {
         for e in world.model.root_entities().filter(|e| is_file(e)) {
-            out.push(Target { decl: e, index: &world.own, alias: None });
-        }
-        for u in world.model.uses().filter(|u| u.element == crate::model::ir::UseKind::Entity) {
-            match world.upstream_model(&u.alias) {
-                Ok(up) => {
-                    let Some(e) = up.entity(&u.name) else { continue };
-                    if !is_file(e) {
-                        continue;
-                    }
-                    let index = world.upstream_index(&u.alias).map_err(|e| CmdError::cannot_run("upstream-unavailable", e))?;
-                    out.push(Target { decl: e, index, alias: Some(u.alias.clone()) });
-                }
-                Err(_) => {
-                    let unreadable = world.model.upstream(&u.alias).is_some_and(|s| s.model.is_err());
-                    let note = super::Note::UpstreamSkipped { alias: u.alias.clone(), unreadable };
-                    if !notes.contains(&note) {
-                        notes.push(note);
-                    }
-                }
-            }
+            out.push(Target { decl: e, index: &world.own });
         }
         return Ok(out);
     }
     for n in names {
-        let (alias, name) = match n.split_once('.') {
-            Some((a, e)) => (Some(a.to_string()), e.to_string()),
-            None => (None, n.clone()),
-        };
-        let (model, index) = match &alias {
-            None => (world.model, &world.own),
-            Some(a) => {
-                let m = world.upstream_model(a).map_err(|e| CmdError::cannot_run("upstream-unavailable", e))?;
-                (m, world.upstream_index(a).map_err(|e| CmdError::cannot_run("upstream-unavailable", e))?)
-            }
-        };
-        let Some(decl) = model.entity(&name) else {
-            let roots = model.roots_containing(&name);
+        let Some(decl) = world.model.entity(n) else {
+            let roots = world.model.roots_containing(n);
             return Err(arg_error(if roots.is_empty() {
                 format!("no root Entity `{n}`")
             } else {
                 format!(
-                    "`{name}` is inside Aggregate {}: search its root",
+                    "`{n}` is inside Aggregate {}: search its root",
                     roots.iter().map(|r| r.name.as_str()).collect::<Vec<_>>().join(", ")
                 )
             }));
@@ -195,55 +148,28 @@ fn targets<'w>(world: &'w World<'w>, names: &[String], notes: &mut Vec<super::No
             notes.push(super::Note::ExternalNotSearched { entity: n.clone() });
             continue;
         }
-        out.push(Target { decl, index, alias });
+        out.push(Target { decl, index: &world.own });
     }
     Ok(out)
 }
 
-/// Find a Specification: `<Spec>`, `<Entity>.<Spec>` or `<alias>.<Entity>.<Spec>` (`spec/04` 2.4).
+/// Find a Specification: `<Spec>` or `<Entity>.<Spec>` (`spec/04` 2.4).
 fn find_spec(world: &World, arg: &str, entities: &[String]) -> Result<(String, ir::Spec), CmdError> {
     let parts: Vec<&str> = arg.split('.').collect();
-    // Every (qualified Entity, spec) visible here: own Entities, used upstream Entities and their added specs.
     let mut all: Vec<(String, ir::Spec)> = Vec::new();
-    // Used upstream Entities whose own specs cannot be seen (`D117`).
-    let mut unavailable: Vec<(String, String)> = Vec::new();
     for e in world.model.root_entities() {
         all.extend(e.specs.iter().map(|s| (e.name.clone(), s.clone())));
-    }
-    for u in world.model.uses() {
-        let q = format!("{}.{}", u.alias, u.name);
-        all.extend(u.specs.iter().map(|s| (q.clone(), s.clone())));
-        match world.upstream_model(&u.alias) {
-            Ok(up) => {
-                if let Some(e) = up.entity(&u.name) {
-                    all.extend(e.specs.iter().map(|s| (q.clone(), s.clone())));
-                }
-            }
-            Err(why) => unavailable.push((q.clone(), why)),
-        }
     }
     let (entity, name) = match parts.as_slice() {
         [s] => (None, s.to_string()),
         [e, s] => (Some(e.to_string()), s.to_string()),
-        [a, e, s] => (Some(format!("{a}.{e}")), s.to_string()),
         _ => return Err(arg_error(format!("`{arg}` is not `[<Entity>.]<Spec>`"))),
     };
     let entity = entity.or_else(|| (entities.len() == 1).then(|| entities[0].clone()));
     let hits: Vec<&(String, ir::Spec)> = all.iter().filter(|(e, s)| s.name == name && entity.as_ref().is_none_or(|x| x == e)).collect();
     match hits.as_slice() {
         [one] => Ok((*one).clone()),
-        [] => {
-            let why: Vec<String> =
-                unavailable.iter().filter(|(e, _)| entity.as_ref().is_none_or(|x| x == e)).map(|(e, w)| format!("{e}: {w}")).collect();
-            if why.is_empty() {
-                Err(arg_error(format!("no Specification `{arg}`")))
-            } else {
-                Err(CmdError::cannot_run(
-                    "upstream-unavailable",
-                    format!("no Specification `{arg}` found; not searched: {}", why.join("; ")),
-                ))
-            }
-        }
+        [] => Err(arg_error(format!("no Specification `{arg}`"))),
         many => Err(arg_error(format!(
             "`{name}` is a Specification of {}: write <Entity>.{name}",
             many.iter().map(|(e, _)| e.as_str()).collect::<Vec<_>>().join(", ")
@@ -370,28 +296,6 @@ pub fn search(ctx: &Context, world: &World, args: &SearchArgs) -> Result<SearchR
             None => set,
         });
     }
-    // Without Entities named, a reference filter may reach upstream Entities this model does not use
-    // (kim's own outgoing refs): they are searched too, so related instances are never filtered out (`spec/04` 2.4).
-    if names.is_empty()
-        && let Some(set) = &allowed
-    {
-        let mut extra: BTreeSet<(String, String)> = BTreeSet::new();
-        for addr in set {
-            let Some(a) = Address::parse(addr) else { continue };
-            let Some(alias) = a.alias else { continue };
-            if !targets.iter().any(|t| t.alias.as_deref() == Some(alias.as_str()) && t.decl.name == a.entity) {
-                extra.insert((alias, a.entity));
-            }
-        }
-        for (alias, entity) in extra {
-            let up = world.upstream_model(&alias).map_err(|e| CmdError::cannot_run("upstream-unavailable", e))?;
-            let Some(decl) = up.entity(&entity).filter(|e| is_file(e)) else { continue };
-            let index = world.upstream_index(&alias).map_err(|e| CmdError::cannot_run("upstream-unavailable", e))?;
-            if conds.iter().all(|c| path::resolve(decl, &c.path.join(".")).is_ok()) {
-                targets.push(Target { decl, index, alias: Some(alias) });
-            }
-        }
-    }
     let mut hits: Vec<Hit> = Vec::new();
     let mut values: BTreeMap<String, usize> = BTreeMap::new();
     let mut not_indexed = 0;
@@ -399,16 +303,14 @@ pub fn search(ctx: &Context, world: &World, args: &SearchArgs) -> Result<SearchR
     for t in &targets {
         not_indexed += t.index.not_indexed(std::slice::from_ref(&t.decl.name)).map_err(ix_err)?;
         let rows = candidates(t, &conds, args, regex.as_ref(), allowed.as_ref())?;
-        let prefix = t.index.prefix().to_string();
         let decl = t.decl;
-        let alias = t.alias.clone();
         let judged: Vec<(Option<Hit>, bool, Vec<String>)> = rows
             .par_iter()
             .map(|row| {
                 if row.unparsed {
                     return Ok((None, false, vec![]));
                 }
-                let address = t_address(&alias, decl, &row.id);
+                let address = format!("{}/{}", decl.name, row.id);
                 if allowed.as_ref().is_some_and(|a| !a.contains(&address)) {
                     return Ok((None, false, vec![]));
                 }
@@ -440,7 +342,7 @@ pub fn search(ctx: &Context, world: &World, args: &SearchArgs) -> Result<SearchR
                     None => vec![],
                 };
                 let order = (row.mtime_ms.unwrap_or(i64::MIN), row.line.map_or(i64::MIN, i64::from), relevance);
-                Ok((Some(Hit { address, inside, location: row.place(&prefix), evidence, order }), false, vals))
+                Ok((Some(Hit { address, inside, location: row.place(), evidence, order }), false, vals))
             })
             .collect::<Result<_, crate::index::IndexError>>()
             .map_err(ix_err)?;
@@ -514,7 +416,7 @@ fn candidates(
         });
     };
     if let Some(allowed) = allowed {
-        let prefix = format!("{}/", t.qualified());
+        let prefix = format!("{}/", t.decl.name);
         narrow(allowed.iter().filter_map(|a| a.strip_prefix(&prefix).map(str::to_string)).collect());
     }
     for c in conds {
@@ -637,48 +539,25 @@ fn pattern_matches(ent: &CEnt, id: &str, re: &regex::Regex, field: Option<&str>)
 /// Addresses that point at `a` (and, with `both`, that `a` points at), with the field of each reference (`spec/04` 2.4).
 fn related(world: &World, a: &Address, both: bool, notes: &mut Vec<super::Note>) -> Result<BTreeMap<String, Vec<Evidence>>, CmdError> {
     let mut out: BTreeMap<String, Vec<Evidence>> = BTreeMap::new();
-    let (_, decl) = world.entity_of(a).map_err(|e| arg_error(e.to_string()))?;
+    let decl = world.entity_of(a).map_err(arg_error)?;
     let mut add = |addr: String, field: String, inside: String, text: String| {
         out.entry(addr).or_default().push(Evidence { field, inside, text });
     };
     for r in world.own.refs_to(a).map_err(ix_err)? {
         add(format!("{}/{}", r.from_entity, r.from_id), r.field_path, r.from_path, a.to_string());
     }
-    // Incoming inside the same used upstream: its instances write the address without the alias.
-    let upstream_ix = a.alias.as_ref().map(|alias| (alias, world.upstream_index(alias)));
-    if let Some((alias, Err(why))) = &upstream_ix {
-        notes.push(super::Note::IndexUnavailable { alias: Some(alias.to_string()), message: why.clone() });
-    }
-    if let Some((alias, Ok(ix))) = upstream_ix {
-        let local = Address { alias: None, entity: a.entity.clone(), id: a.id.clone() };
-        for r in ix.refs_to(&local).map_err(ix_err)? {
-            if world.model.use_of(alias, &r.from_entity).is_some() {
-                add(format!("{alias}.{}/{}", r.from_entity, r.from_id), r.field_path, r.from_path, local.to_string());
-            }
-        }
-    }
-    let q = a.qualified_entity();
     for e in world.model.root_entities() {
-        if !is_file(e) && super::check::targets_of(e).contains(&q) {
+        if !is_file(e) && super::check::targets_of(e).contains(&a.entity) {
             notes.push(super::Note::ExternalIncomingNotIndexed { entity: e.name.clone() });
         }
     }
     if both {
         if !is_file(decl) {
-            notes.push(super::Note::ExternalOutgoingUnknown { entity: q.clone() });
+            notes.push(super::Note::ExternalOutgoingUnknown { entity: a.entity.clone() });
         } else {
-            let ix = match &a.alias {
-                None => &world.own,
-                Some(alias) => world.upstream_index(alias).map_err(|e| CmdError::cannot_run("upstream-unavailable", e))?,
-            };
-            for r in ix.refs_from(&a.entity, &a.id).map_err(ix_err)? {
-                let target = match (&a.alias, &r.to.alias) {
-                    (Some(al), None) => format!("{al}.{}/{}", r.to.entity, r.to.id),
-                    (Some(_), Some(_)) => continue, // an upstream's upstream: not followed
-                    (None, _) => r.to.to_string(),
-                };
+            for r in world.own.refs_from(&a.entity, &a.id).map_err(ix_err)? {
                 let from = if r.from_path.is_empty() { r.field_path.clone() } else { format!("{} › {}", r.from_path, r.field_path) };
-                add(target, format!("← {a} {from}"), String::new(), String::new());
+                add(r.to.to_string(), format!("← {a} {from}"), String::new(), String::new());
             }
         }
     }

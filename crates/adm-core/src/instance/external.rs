@@ -48,10 +48,7 @@ pub fn get(owner: &Model, decl: &ir::Entity, address: &str, id: &str, capture_st
     };
     let Some(cmd) = &op.run else {
         if let Some(sk) = &op.skill {
-            return Got::Skill {
-                skill_md: format!("{}{}/SKILL.md", owner.prefix, sk.path.trim_end_matches('/')),
-                description: sk.description.clone(),
-            };
+            return Got::Skill { skill_md: format!("{}/SKILL.md", sk.path.trim_end_matches('/')), description: sk.description.clone() };
         }
         return Got::Agent(op.description.clone().unwrap_or_default());
     };

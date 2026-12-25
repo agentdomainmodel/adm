@@ -7,7 +7,7 @@ use serde::Serialize;
 /// A place in an instance or another file: `{file, line?, column?}`.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, JsonSchema)]
 pub struct Location {
-    /// As shown: relative to the model root, or the upstream location joined with the file.
+    /// As shown: relative to the model root.
     pub file: String,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub line: Option<u32>,
@@ -48,18 +48,12 @@ pub enum Note {
     ExternalIncomingNotIndexed { entity: String },
     /// The target is `external`: its outgoing references are not known.
     ExternalOutgoingUnknown { entity: String },
-    /// A used upstream was left out of the search: it has declaration errors, or cannot be read.
-    UpstreamSkipped { alias: String, unreadable: bool },
     /// Instance data could not be read from an index (counts, references); the message says why.
-    IndexUnavailable { alias: Option<String>, message: String },
-    /// An upstream this element takes from cannot be opened: what comes from it is not shown.
-    UpstreamUnreadable { alias: String, message: String },
+    IndexUnavailable { message: String },
     /// A `SKILL.md` could not be read: its mentions are not shown.
     SkillUnreadable { path: String, message: String },
     /// An `external` Entity named in a search: adm does not read its store.
     ExternalNotSearched { entity: String },
-    /// `adm impact` sees only this model: models that use it as an upstream are not known.
-    DownstreamUnknown,
     /// Files of another medium left in the Entity's default place after a medium change (`spec/04` 3.2).
     OldFilesRemain { place: String, single_file: bool },
     /// One or more `deprecated-*` declaration warnings appeared: point the agent at `adm guide upgrade`.
@@ -75,16 +69,9 @@ impl Note {
             Note::InstanceDataSkipped => "instance data skipped: declaration errors".into(),
             Note::ExternalIncomingNotIndexed { entity } => format!("incoming refs from external Entity {entity} are not indexed"),
             Note::ExternalOutgoingUnknown { entity } => format!("{entity} is external: its outgoing refs are not known"),
-            Note::UpstreamSkipped { alias, unreadable: false } => format!("upstream {alias} skipped (declaration errors)"),
-            Note::UpstreamSkipped { alias, unreadable: true } => format!("upstream {alias} skipped (cannot be read)"),
-            Note::IndexUnavailable { alias: None, message } => format!("instance data cannot be read: {message}"),
-            Note::IndexUnavailable { alias: Some(a), message } => format!("instance data of upstream {a} cannot be read: {message}"),
-            Note::UpstreamUnreadable { alias, message } => {
-                format!("upstream {alias} cannot be read: {message} · what comes from it is not shown")
-            }
+            Note::IndexUnavailable { message } => format!("instance data cannot be read: {message}"),
             Note::SkillUnreadable { path, message } => format!("{path} cannot be read: {message} · its mentions are not shown"),
             Note::ExternalNotSearched { entity } => format!("{entity} is external: use its Repository ops (adm model {entity})"),
-            Note::DownstreamUnknown => "models that use this one as upstream are not known to adm".into(),
             Note::OldFilesRemain { place, single_file: false } => format!("old files remain: {place} · remove them, then run adm check"),
             Note::OldFilesRemain { place, single_file: true } => format!("old files remain: {place} · remove it, then run adm check"),
             Note::DeprecatedDeclarations => "deprecated declarations found · run adm guide upgrade".into(),

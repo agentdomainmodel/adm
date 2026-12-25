@@ -1,16 +1,13 @@
 model trips (여행) {
   summary 여행과 예약을 다룬다.
-  upstream home home
 }
-
-use home.Contact
 
 entity Trip (여행) {
   summary 여행 하나
   identity 떠나는 일 하나가 여행 하나다.
   repository yaml
   name (이름) text required
-  guide (안내인) ref home.Contact
+  guide (안내인) text
   invariant 끝난 여행에는 일차가 하나 이상 있다.
   invariant """
     일차의 날짜는 서로 겹치지 않는다.

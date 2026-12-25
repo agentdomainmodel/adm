@@ -1,5 +1,5 @@
 # Observation (관측) · Aggregate root
-→ declared at .adm/model.adm:284-317
+→ declared at .adm/model.adm:272-309
 
 ## Declaration
 ```adm
@@ -35,17 +35,11 @@ entity Observation (관측) {
     description 마지막으로 확인한 날짜와 근거. 다시 볼 때 그 뒤의 변화만 따라가는 손잡이다. YYYY-MM-DD, <근거> 꼴로 적으며, 근거는 코드면 커밋 해시와 파일 경로(여럿이면 쉼표), 문서면 주소, 실행이면 버전과 확인 방법이다.
   }
 
-  use TopicReuse
-}
-```
-
-## Applied Policies
-use TopicReuse → .adm/model.adm:20
-```adm
-policy TopicReuse (주제어 재사용) {
-  summary 관측에 주제를 달 때 기존 주제어를 먼저 찾아 같은 주제면 그 값을 쓴다
-  rule 새 주제어를 쓰기 전에 Observation의 topic 값을 검색해, 같은 주제를 가리키는 값이 있으면 그 값을 그대로 쓴다. 겹치는 주제어를 발견하면 하나로 합쳐 고친다.
-  rationale 주제는 닫힌 선택지가 아니라서 표기가 흩어지면 같은 주제의 관측을 여러 시스템에 걸쳐 한 번에 묶어 찾는 쓰임이 깨지기 때문이다.
+  policy TopicReuse (주제어 재사용) {
+    summary 관측에 주제를 달 때 기존 주제어를 먼저 찾아 같은 주제면 그 값을 쓴다
+    rule 새 주제어를 쓰기 전에 Observation의 topic 값을 검색해, 같은 주제를 가리키는 값이 있으면 그 값을 그대로 쓴다. 겹치는 주제어를 발견하면 하나로 합쳐 고친다.
+    rationale 주제는 닫힌 선택지가 아니라서 표기가 흩어지면 같은 주제의 관측을 여러 시스템에 걸쳐 한 번에 묶어 찾는 쓰임이 깨지기 때문이다.
+  }
 }
 ```
 

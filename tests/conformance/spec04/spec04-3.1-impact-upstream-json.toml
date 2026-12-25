@@ -1,6 +1,0 @@
-# Moved from spec04-3.1-impact.md: JSON with backslash escapes needs a .stdout golden (trycmd normalizes `\` in
-# markdown output only, tests/json_outputs.rs compares it byte for byte).
-args = ["impact", "home.Email", "--json"]
-fs.base = "spec04-3.1-impact.in"
-fs.cwd = "spec04-3.1-impact.in"
-fs.sandbox = true

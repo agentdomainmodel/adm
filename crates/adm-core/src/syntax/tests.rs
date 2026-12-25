@@ -155,3 +155,90 @@ fn description_option_in_choice() {
     let e = entity("  kind (종류) choice {\n    description (설명)\n  }");
     assert_eq!(e.fields[0].options[0].key.value, "description");
 }
+
+#[test]
+fn removed_v01_constructs_are_collected_without_stopping_parse() {
+    let src = r#"model m (모델) {
+  summary s
+  upstream home ../home
+}
+
+policy Shared (공유) {
+  summary s
+  rule """
+    } inside multiline text must not close the block
+    """
+  rationale r
+}
+
+use home.Contact
+use home.Email {
+  policy Local (로컬) {
+    summary s
+    rule r
+    rationale r
+  }
+}
+
+entity E (이) {
+  summary s
+  identity i
+  repository yaml
+  use Shared
+  to (대상) ref home.Contact
+}
+"#;
+    let f = ok(src);
+    assert_eq!(f.removed.len(), 5);
+    assert_eq!(f.removed[0].kind, RemovedKind::Upstream);
+    assert_eq!(f.removed[1].kind, RemovedKind::SharedPolicy);
+    assert_eq!(f.removed[2].kind, RemovedKind::TopUse);
+    assert_eq!(f.removed[3].kind, RemovedKind::TopUse);
+    assert_eq!(f.removed[4].kind, RemovedKind::EntityUse);
+    assert_eq!(f.items.len(), 1);
+}
+
+#[test]
+fn removed_skip_block_handles_tricky_prose_and_headers_and_field_keys() {
+    let src = r#"model m (모델) {
+  summary s
+  upstream home ../dir-ending-with-{
+}
+
+policy Shared (공유) {
+  summary 블록 머리는 한 칸 띄우고 {
+  rule 여러 줄은 이렇게 시작한다 """
+  rationale r
+}
+
+policy {
+  summary bare-open
+}
+
+use home.Email{
+  method m (메) {
+    description 설명 끝 {
+  }
+}
+
+entity E (이) {
+  summary s
+  identity i
+  repository yaml
+  use Shared{
+  upstream (원격 저장소) text
+  policy (정책 메모) text
+  use (사용법) text
+}
+"#;
+    let f = ok(src);
+    assert_eq!(f.removed.len(), 5);
+    assert_eq!(f.removed[0].kind, RemovedKind::Upstream);
+    assert_eq!(f.removed[1].kind, RemovedKind::SharedPolicy);
+    assert_eq!(f.removed[2].kind, RemovedKind::SharedPolicy);
+    assert_eq!(f.removed[3].kind, RemovedKind::TopUse);
+    assert_eq!(f.removed[4].kind, RemovedKind::EntityUse);
+    let TopItem::Entity(e) = &f.items[0] else { panic!("expected entity") };
+    let keys: Vec<&str> = e.fields.iter().map(|f| f.key.value.as_str()).collect();
+    assert_eq!(keys, ["upstream", "policy", "use"]);
+}

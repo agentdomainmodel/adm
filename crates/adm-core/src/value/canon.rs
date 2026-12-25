@@ -359,11 +359,11 @@ impl<'a> Interp<'a> {
                             self.err(codes::REF_INVALID, *at, format!("`{text}` is not an address `<Entity>/<id>`"));
                             None
                         }
-                        Some(a) if !f.targets.contains(&a.qualified_entity()) => {
+                        Some(a) if !f.targets.contains(&a.entity) => {
                             self.err(
                                 codes::REF_INVALID,
                                 *at,
-                                format!("`{text}` points at {}, but `{}` takes {}", a.qualified_entity(), f.key, f.targets.join(" | ")),
+                                format!("`{text}` points at {}, but `{}` takes {}", a.entity, f.key, f.targets.join(" | ")),
                             );
                             None
                         }

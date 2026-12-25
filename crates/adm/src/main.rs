@@ -25,7 +25,7 @@ struct Cli {
 
 #[derive(Subcommand)]
 enum Cmd {
-    /// Print the session brief: the model's map, policies and upstreams
+    /// Print the session brief: the model's map and model-wide policies
     Brief {
         #[arg(long)]
         json: bool,
@@ -67,9 +67,9 @@ enum Cmd {
         #[arg(long)]
         json: bool,
     },
-    /// Show one element of the model: an Entity, a Policy, a Service, or an upstream (`<alias>.`)
+    /// Show one element of the model: an Entity, a model-wide Policy, or a Service
     Model {
-        /// `<Entity>`, `<Policy>`, `<Service>`, `<alias>.` or `<alias>.<element>`
+        /// `<Entity>`, `<Policy>`, `<Service>`, or `<Entity>.<member>` (redirects to the root Entity)
         target: Option<String>,
         #[arg(long)]
         json: bool,
@@ -81,7 +81,7 @@ enum Cmd {
     Run {
         #[arg(long)]
         json: bool,
-        /// `<Entity>.<op|method>`, `<service>`, `<alias>.<Entity>.<op|method>` or `<alias>.<service>`
+        /// `<Entity>.<op|method>` or `<service>`
         target: String,
         /// Passed to the command as they are
         #[arg(trailing_var_arg = true, allow_hyphen_values = true)]
@@ -89,7 +89,7 @@ enum Cmd {
     },
     /// Show one instance in its Aggregate view unit
     Read {
-        /// `<Entity>/<id>` or `<alias>.<Entity>/<id>`
+        /// `<Entity>/<id>`
         address: String,
         /// A place inside the Aggregate (`Day/day-1`) or one child kind (`Day`)
         inside: Option<String>,
@@ -151,7 +151,7 @@ enum Cmd {
     },
     /// Show what follows a change to an element before making it
     Impact {
-        /// `<Entity>`, `<Entity>.<field path>`, `<Entity>.<choice>.<option>`, `<Entity>.<Policy|Spec|method|op>`, `<Policy>`, `<Service>`, `<alias>.`, `<alias>.<element>`
+        /// `<Entity>`, `<Entity>.<field path>`, `<Entity>.<choice>.<option>`, `<Entity>.<Policy|Spec|method|op>`, `<Policy>`, `<Service>`, or `<Entity>/<id>`
         target: String,
         /// Lift the size guard
         #[arg(long)]

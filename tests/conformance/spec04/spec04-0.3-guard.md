@@ -6,206 +6,206 @@ More than 200 problems are cut with a `→ truncated` line; `--all` lifts the gu
 $ adm check
 ? 1
 → model root [CWD] (found from cwd)
-error .adm/model.adm:5:8 policy-unused top-level policy `P000` is not used by any Entity: add `use P000` inside the Entities it applies to
-error .adm/model.adm:11:8 policy-unused top-level policy `P001` is not used by any Entity: add `use P001` inside the Entities it applies to
-error .adm/model.adm:17:8 policy-unused top-level policy `P002` is not used by any Entity: add `use P002` inside the Entities it applies to
-error .adm/model.adm:23:8 policy-unused top-level policy `P003` is not used by any Entity: add `use P003` inside the Entities it applies to
-error .adm/model.adm:29:8 policy-unused top-level policy `P004` is not used by any Entity: add `use P004` inside the Entities it applies to
-error .adm/model.adm:35:8 policy-unused top-level policy `P005` is not used by any Entity: add `use P005` inside the Entities it applies to
-error .adm/model.adm:41:8 policy-unused top-level policy `P006` is not used by any Entity: add `use P006` inside the Entities it applies to
-error .adm/model.adm:47:8 policy-unused top-level policy `P007` is not used by any Entity: add `use P007` inside the Entities it applies to
-error .adm/model.adm:53:8 policy-unused top-level policy `P008` is not used by any Entity: add `use P008` inside the Entities it applies to
-error .adm/model.adm:59:8 policy-unused top-level policy `P009` is not used by any Entity: add `use P009` inside the Entities it applies to
-error .adm/model.adm:65:8 policy-unused top-level policy `P010` is not used by any Entity: add `use P010` inside the Entities it applies to
-error .adm/model.adm:71:8 policy-unused top-level policy `P011` is not used by any Entity: add `use P011` inside the Entities it applies to
-error .adm/model.adm:77:8 policy-unused top-level policy `P012` is not used by any Entity: add `use P012` inside the Entities it applies to
-error .adm/model.adm:83:8 policy-unused top-level policy `P013` is not used by any Entity: add `use P013` inside the Entities it applies to
-error .adm/model.adm:89:8 policy-unused top-level policy `P014` is not used by any Entity: add `use P014` inside the Entities it applies to
-error .adm/model.adm:95:8 policy-unused top-level policy `P015` is not used by any Entity: add `use P015` inside the Entities it applies to
-error .adm/model.adm:101:8 policy-unused top-level policy `P016` is not used by any Entity: add `use P016` inside the Entities it applies to
-error .adm/model.adm:107:8 policy-unused top-level policy `P017` is not used by any Entity: add `use P017` inside the Entities it applies to
-error .adm/model.adm:113:8 policy-unused top-level policy `P018` is not used by any Entity: add `use P018` inside the Entities it applies to
-error .adm/model.adm:119:8 policy-unused top-level policy `P019` is not used by any Entity: add `use P019` inside the Entities it applies to
-error .adm/model.adm:125:8 policy-unused top-level policy `P020` is not used by any Entity: add `use P020` inside the Entities it applies to
-error .adm/model.adm:131:8 policy-unused top-level policy `P021` is not used by any Entity: add `use P021` inside the Entities it applies to
-error .adm/model.adm:137:8 policy-unused top-level policy `P022` is not used by any Entity: add `use P022` inside the Entities it applies to
-error .adm/model.adm:143:8 policy-unused top-level policy `P023` is not used by any Entity: add `use P023` inside the Entities it applies to
-error .adm/model.adm:149:8 policy-unused top-level policy `P024` is not used by any Entity: add `use P024` inside the Entities it applies to
-error .adm/model.adm:155:8 policy-unused top-level policy `P025` is not used by any Entity: add `use P025` inside the Entities it applies to
-error .adm/model.adm:161:8 policy-unused top-level policy `P026` is not used by any Entity: add `use P026` inside the Entities it applies to
-error .adm/model.adm:167:8 policy-unused top-level policy `P027` is not used by any Entity: add `use P027` inside the Entities it applies to
-error .adm/model.adm:173:8 policy-unused top-level policy `P028` is not used by any Entity: add `use P028` inside the Entities it applies to
-error .adm/model.adm:179:8 policy-unused top-level policy `P029` is not used by any Entity: add `use P029` inside the Entities it applies to
-error .adm/model.adm:185:8 policy-unused top-level policy `P030` is not used by any Entity: add `use P030` inside the Entities it applies to
-error .adm/model.adm:191:8 policy-unused top-level policy `P031` is not used by any Entity: add `use P031` inside the Entities it applies to
-error .adm/model.adm:197:8 policy-unused top-level policy `P032` is not used by any Entity: add `use P032` inside the Entities it applies to
-error .adm/model.adm:203:8 policy-unused top-level policy `P033` is not used by any Entity: add `use P033` inside the Entities it applies to
-error .adm/model.adm:209:8 policy-unused top-level policy `P034` is not used by any Entity: add `use P034` inside the Entities it applies to
-error .adm/model.adm:215:8 policy-unused top-level policy `P035` is not used by any Entity: add `use P035` inside the Entities it applies to
-error .adm/model.adm:221:8 policy-unused top-level policy `P036` is not used by any Entity: add `use P036` inside the Entities it applies to
-error .adm/model.adm:227:8 policy-unused top-level policy `P037` is not used by any Entity: add `use P037` inside the Entities it applies to
-error .adm/model.adm:233:8 policy-unused top-level policy `P038` is not used by any Entity: add `use P038` inside the Entities it applies to
-error .adm/model.adm:239:8 policy-unused top-level policy `P039` is not used by any Entity: add `use P039` inside the Entities it applies to
-error .adm/model.adm:245:8 policy-unused top-level policy `P040` is not used by any Entity: add `use P040` inside the Entities it applies to
-error .adm/model.adm:251:8 policy-unused top-level policy `P041` is not used by any Entity: add `use P041` inside the Entities it applies to
-error .adm/model.adm:257:8 policy-unused top-level policy `P042` is not used by any Entity: add `use P042` inside the Entities it applies to
-error .adm/model.adm:263:8 policy-unused top-level policy `P043` is not used by any Entity: add `use P043` inside the Entities it applies to
-error .adm/model.adm:269:8 policy-unused top-level policy `P044` is not used by any Entity: add `use P044` inside the Entities it applies to
-error .adm/model.adm:275:8 policy-unused top-level policy `P045` is not used by any Entity: add `use P045` inside the Entities it applies to
-error .adm/model.adm:281:8 policy-unused top-level policy `P046` is not used by any Entity: add `use P046` inside the Entities it applies to
-error .adm/model.adm:287:8 policy-unused top-level policy `P047` is not used by any Entity: add `use P047` inside the Entities it applies to
-error .adm/model.adm:293:8 policy-unused top-level policy `P048` is not used by any Entity: add `use P048` inside the Entities it applies to
-error .adm/model.adm:299:8 policy-unused top-level policy `P049` is not used by any Entity: add `use P049` inside the Entities it applies to
-error .adm/model.adm:305:8 policy-unused top-level policy `P050` is not used by any Entity: add `use P050` inside the Entities it applies to
-error .adm/model.adm:311:8 policy-unused top-level policy `P051` is not used by any Entity: add `use P051` inside the Entities it applies to
-error .adm/model.adm:317:8 policy-unused top-level policy `P052` is not used by any Entity: add `use P052` inside the Entities it applies to
-error .adm/model.adm:323:8 policy-unused top-level policy `P053` is not used by any Entity: add `use P053` inside the Entities it applies to
-error .adm/model.adm:329:8 policy-unused top-level policy `P054` is not used by any Entity: add `use P054` inside the Entities it applies to
-error .adm/model.adm:335:8 policy-unused top-level policy `P055` is not used by any Entity: add `use P055` inside the Entities it applies to
-error .adm/model.adm:341:8 policy-unused top-level policy `P056` is not used by any Entity: add `use P056` inside the Entities it applies to
-error .adm/model.adm:347:8 policy-unused top-level policy `P057` is not used by any Entity: add `use P057` inside the Entities it applies to
-error .adm/model.adm:353:8 policy-unused top-level policy `P058` is not used by any Entity: add `use P058` inside the Entities it applies to
-error .adm/model.adm:359:8 policy-unused top-level policy `P059` is not used by any Entity: add `use P059` inside the Entities it applies to
-error .adm/model.adm:365:8 policy-unused top-level policy `P060` is not used by any Entity: add `use P060` inside the Entities it applies to
-error .adm/model.adm:371:8 policy-unused top-level policy `P061` is not used by any Entity: add `use P061` inside the Entities it applies to
-error .adm/model.adm:377:8 policy-unused top-level policy `P062` is not used by any Entity: add `use P062` inside the Entities it applies to
-error .adm/model.adm:383:8 policy-unused top-level policy `P063` is not used by any Entity: add `use P063` inside the Entities it applies to
-error .adm/model.adm:389:8 policy-unused top-level policy `P064` is not used by any Entity: add `use P064` inside the Entities it applies to
-error .adm/model.adm:395:8 policy-unused top-level policy `P065` is not used by any Entity: add `use P065` inside the Entities it applies to
-error .adm/model.adm:401:8 policy-unused top-level policy `P066` is not used by any Entity: add `use P066` inside the Entities it applies to
-error .adm/model.adm:407:8 policy-unused top-level policy `P067` is not used by any Entity: add `use P067` inside the Entities it applies to
-error .adm/model.adm:413:8 policy-unused top-level policy `P068` is not used by any Entity: add `use P068` inside the Entities it applies to
-error .adm/model.adm:419:8 policy-unused top-level policy `P069` is not used by any Entity: add `use P069` inside the Entities it applies to
-error .adm/model.adm:425:8 policy-unused top-level policy `P070` is not used by any Entity: add `use P070` inside the Entities it applies to
-error .adm/model.adm:431:8 policy-unused top-level policy `P071` is not used by any Entity: add `use P071` inside the Entities it applies to
-error .adm/model.adm:437:8 policy-unused top-level policy `P072` is not used by any Entity: add `use P072` inside the Entities it applies to
-error .adm/model.adm:443:8 policy-unused top-level policy `P073` is not used by any Entity: add `use P073` inside the Entities it applies to
-error .adm/model.adm:449:8 policy-unused top-level policy `P074` is not used by any Entity: add `use P074` inside the Entities it applies to
-error .adm/model.adm:455:8 policy-unused top-level policy `P075` is not used by any Entity: add `use P075` inside the Entities it applies to
-error .adm/model.adm:461:8 policy-unused top-level policy `P076` is not used by any Entity: add `use P076` inside the Entities it applies to
-error .adm/model.adm:467:8 policy-unused top-level policy `P077` is not used by any Entity: add `use P077` inside the Entities it applies to
-error .adm/model.adm:473:8 policy-unused top-level policy `P078` is not used by any Entity: add `use P078` inside the Entities it applies to
-error .adm/model.adm:479:8 policy-unused top-level policy `P079` is not used by any Entity: add `use P079` inside the Entities it applies to
-error .adm/model.adm:485:8 policy-unused top-level policy `P080` is not used by any Entity: add `use P080` inside the Entities it applies to
-error .adm/model.adm:491:8 policy-unused top-level policy `P081` is not used by any Entity: add `use P081` inside the Entities it applies to
-error .adm/model.adm:497:8 policy-unused top-level policy `P082` is not used by any Entity: add `use P082` inside the Entities it applies to
-error .adm/model.adm:503:8 policy-unused top-level policy `P083` is not used by any Entity: add `use P083` inside the Entities it applies to
-error .adm/model.adm:509:8 policy-unused top-level policy `P084` is not used by any Entity: add `use P084` inside the Entities it applies to
-error .adm/model.adm:515:8 policy-unused top-level policy `P085` is not used by any Entity: add `use P085` inside the Entities it applies to
-error .adm/model.adm:521:8 policy-unused top-level policy `P086` is not used by any Entity: add `use P086` inside the Entities it applies to
-error .adm/model.adm:527:8 policy-unused top-level policy `P087` is not used by any Entity: add `use P087` inside the Entities it applies to
-error .adm/model.adm:533:8 policy-unused top-level policy `P088` is not used by any Entity: add `use P088` inside the Entities it applies to
-error .adm/model.adm:539:8 policy-unused top-level policy `P089` is not used by any Entity: add `use P089` inside the Entities it applies to
-error .adm/model.adm:545:8 policy-unused top-level policy `P090` is not used by any Entity: add `use P090` inside the Entities it applies to
-error .adm/model.adm:551:8 policy-unused top-level policy `P091` is not used by any Entity: add `use P091` inside the Entities it applies to
-error .adm/model.adm:557:8 policy-unused top-level policy `P092` is not used by any Entity: add `use P092` inside the Entities it applies to
-error .adm/model.adm:563:8 policy-unused top-level policy `P093` is not used by any Entity: add `use P093` inside the Entities it applies to
-error .adm/model.adm:569:8 policy-unused top-level policy `P094` is not used by any Entity: add `use P094` inside the Entities it applies to
-error .adm/model.adm:575:8 policy-unused top-level policy `P095` is not used by any Entity: add `use P095` inside the Entities it applies to
-error .adm/model.adm:581:8 policy-unused top-level policy `P096` is not used by any Entity: add `use P096` inside the Entities it applies to
-error .adm/model.adm:587:8 policy-unused top-level policy `P097` is not used by any Entity: add `use P097` inside the Entities it applies to
-error .adm/model.adm:593:8 policy-unused top-level policy `P098` is not used by any Entity: add `use P098` inside the Entities it applies to
-error .adm/model.adm:599:8 policy-unused top-level policy `P099` is not used by any Entity: add `use P099` inside the Entities it applies to
-error .adm/model.adm:605:8 policy-unused top-level policy `P100` is not used by any Entity: add `use P100` inside the Entities it applies to
-error .adm/model.adm:611:8 policy-unused top-level policy `P101` is not used by any Entity: add `use P101` inside the Entities it applies to
-error .adm/model.adm:617:8 policy-unused top-level policy `P102` is not used by any Entity: add `use P102` inside the Entities it applies to
-error .adm/model.adm:623:8 policy-unused top-level policy `P103` is not used by any Entity: add `use P103` inside the Entities it applies to
-error .adm/model.adm:629:8 policy-unused top-level policy `P104` is not used by any Entity: add `use P104` inside the Entities it applies to
-error .adm/model.adm:635:8 policy-unused top-level policy `P105` is not used by any Entity: add `use P105` inside the Entities it applies to
-error .adm/model.adm:641:8 policy-unused top-level policy `P106` is not used by any Entity: add `use P106` inside the Entities it applies to
-error .adm/model.adm:647:8 policy-unused top-level policy `P107` is not used by any Entity: add `use P107` inside the Entities it applies to
-error .adm/model.adm:653:8 policy-unused top-level policy `P108` is not used by any Entity: add `use P108` inside the Entities it applies to
-error .adm/model.adm:659:8 policy-unused top-level policy `P109` is not used by any Entity: add `use P109` inside the Entities it applies to
-error .adm/model.adm:665:8 policy-unused top-level policy `P110` is not used by any Entity: add `use P110` inside the Entities it applies to
-error .adm/model.adm:671:8 policy-unused top-level policy `P111` is not used by any Entity: add `use P111` inside the Entities it applies to
-error .adm/model.adm:677:8 policy-unused top-level policy `P112` is not used by any Entity: add `use P112` inside the Entities it applies to
-error .adm/model.adm:683:8 policy-unused top-level policy `P113` is not used by any Entity: add `use P113` inside the Entities it applies to
-error .adm/model.adm:689:8 policy-unused top-level policy `P114` is not used by any Entity: add `use P114` inside the Entities it applies to
-error .adm/model.adm:695:8 policy-unused top-level policy `P115` is not used by any Entity: add `use P115` inside the Entities it applies to
-error .adm/model.adm:701:8 policy-unused top-level policy `P116` is not used by any Entity: add `use P116` inside the Entities it applies to
-error .adm/model.adm:707:8 policy-unused top-level policy `P117` is not used by any Entity: add `use P117` inside the Entities it applies to
-error .adm/model.adm:713:8 policy-unused top-level policy `P118` is not used by any Entity: add `use P118` inside the Entities it applies to
-error .adm/model.adm:719:8 policy-unused top-level policy `P119` is not used by any Entity: add `use P119` inside the Entities it applies to
-error .adm/model.adm:725:8 policy-unused top-level policy `P120` is not used by any Entity: add `use P120` inside the Entities it applies to
-error .adm/model.adm:731:8 policy-unused top-level policy `P121` is not used by any Entity: add `use P121` inside the Entities it applies to
-error .adm/model.adm:737:8 policy-unused top-level policy `P122` is not used by any Entity: add `use P122` inside the Entities it applies to
-error .adm/model.adm:743:8 policy-unused top-level policy `P123` is not used by any Entity: add `use P123` inside the Entities it applies to
-error .adm/model.adm:749:8 policy-unused top-level policy `P124` is not used by any Entity: add `use P124` inside the Entities it applies to
-error .adm/model.adm:755:8 policy-unused top-level policy `P125` is not used by any Entity: add `use P125` inside the Entities it applies to
-error .adm/model.adm:761:8 policy-unused top-level policy `P126` is not used by any Entity: add `use P126` inside the Entities it applies to
-error .adm/model.adm:767:8 policy-unused top-level policy `P127` is not used by any Entity: add `use P127` inside the Entities it applies to
-error .adm/model.adm:773:8 policy-unused top-level policy `P128` is not used by any Entity: add `use P128` inside the Entities it applies to
-error .adm/model.adm:779:8 policy-unused top-level policy `P129` is not used by any Entity: add `use P129` inside the Entities it applies to
-error .adm/model.adm:785:8 policy-unused top-level policy `P130` is not used by any Entity: add `use P130` inside the Entities it applies to
-error .adm/model.adm:791:8 policy-unused top-level policy `P131` is not used by any Entity: add `use P131` inside the Entities it applies to
-error .adm/model.adm:797:8 policy-unused top-level policy `P132` is not used by any Entity: add `use P132` inside the Entities it applies to
-error .adm/model.adm:803:8 policy-unused top-level policy `P133` is not used by any Entity: add `use P133` inside the Entities it applies to
-error .adm/model.adm:809:8 policy-unused top-level policy `P134` is not used by any Entity: add `use P134` inside the Entities it applies to
-error .adm/model.adm:815:8 policy-unused top-level policy `P135` is not used by any Entity: add `use P135` inside the Entities it applies to
-error .adm/model.adm:821:8 policy-unused top-level policy `P136` is not used by any Entity: add `use P136` inside the Entities it applies to
-error .adm/model.adm:827:8 policy-unused top-level policy `P137` is not used by any Entity: add `use P137` inside the Entities it applies to
-error .adm/model.adm:833:8 policy-unused top-level policy `P138` is not used by any Entity: add `use P138` inside the Entities it applies to
-error .adm/model.adm:839:8 policy-unused top-level policy `P139` is not used by any Entity: add `use P139` inside the Entities it applies to
-error .adm/model.adm:845:8 policy-unused top-level policy `P140` is not used by any Entity: add `use P140` inside the Entities it applies to
-error .adm/model.adm:851:8 policy-unused top-level policy `P141` is not used by any Entity: add `use P141` inside the Entities it applies to
-error .adm/model.adm:857:8 policy-unused top-level policy `P142` is not used by any Entity: add `use P142` inside the Entities it applies to
-error .adm/model.adm:863:8 policy-unused top-level policy `P143` is not used by any Entity: add `use P143` inside the Entities it applies to
-error .adm/model.adm:869:8 policy-unused top-level policy `P144` is not used by any Entity: add `use P144` inside the Entities it applies to
-error .adm/model.adm:875:8 policy-unused top-level policy `P145` is not used by any Entity: add `use P145` inside the Entities it applies to
-error .adm/model.adm:881:8 policy-unused top-level policy `P146` is not used by any Entity: add `use P146` inside the Entities it applies to
-error .adm/model.adm:887:8 policy-unused top-level policy `P147` is not used by any Entity: add `use P147` inside the Entities it applies to
-error .adm/model.adm:893:8 policy-unused top-level policy `P148` is not used by any Entity: add `use P148` inside the Entities it applies to
-error .adm/model.adm:899:8 policy-unused top-level policy `P149` is not used by any Entity: add `use P149` inside the Entities it applies to
-error .adm/model.adm:905:8 policy-unused top-level policy `P150` is not used by any Entity: add `use P150` inside the Entities it applies to
-error .adm/model.adm:911:8 policy-unused top-level policy `P151` is not used by any Entity: add `use P151` inside the Entities it applies to
-error .adm/model.adm:917:8 policy-unused top-level policy `P152` is not used by any Entity: add `use P152` inside the Entities it applies to
-error .adm/model.adm:923:8 policy-unused top-level policy `P153` is not used by any Entity: add `use P153` inside the Entities it applies to
-error .adm/model.adm:929:8 policy-unused top-level policy `P154` is not used by any Entity: add `use P154` inside the Entities it applies to
-error .adm/model.adm:935:8 policy-unused top-level policy `P155` is not used by any Entity: add `use P155` inside the Entities it applies to
-error .adm/model.adm:941:8 policy-unused top-level policy `P156` is not used by any Entity: add `use P156` inside the Entities it applies to
-error .adm/model.adm:947:8 policy-unused top-level policy `P157` is not used by any Entity: add `use P157` inside the Entities it applies to
-error .adm/model.adm:953:8 policy-unused top-level policy `P158` is not used by any Entity: add `use P158` inside the Entities it applies to
-error .adm/model.adm:959:8 policy-unused top-level policy `P159` is not used by any Entity: add `use P159` inside the Entities it applies to
-error .adm/model.adm:965:8 policy-unused top-level policy `P160` is not used by any Entity: add `use P160` inside the Entities it applies to
-error .adm/model.adm:971:8 policy-unused top-level policy `P161` is not used by any Entity: add `use P161` inside the Entities it applies to
-error .adm/model.adm:977:8 policy-unused top-level policy `P162` is not used by any Entity: add `use P162` inside the Entities it applies to
-error .adm/model.adm:983:8 policy-unused top-level policy `P163` is not used by any Entity: add `use P163` inside the Entities it applies to
-error .adm/model.adm:989:8 policy-unused top-level policy `P164` is not used by any Entity: add `use P164` inside the Entities it applies to
-error .adm/model.adm:995:8 policy-unused top-level policy `P165` is not used by any Entity: add `use P165` inside the Entities it applies to
-error .adm/model.adm:1001:8 policy-unused top-level policy `P166` is not used by any Entity: add `use P166` inside the Entities it applies to
-error .adm/model.adm:1007:8 policy-unused top-level policy `P167` is not used by any Entity: add `use P167` inside the Entities it applies to
-error .adm/model.adm:1013:8 policy-unused top-level policy `P168` is not used by any Entity: add `use P168` inside the Entities it applies to
-error .adm/model.adm:1019:8 policy-unused top-level policy `P169` is not used by any Entity: add `use P169` inside the Entities it applies to
-error .adm/model.adm:1025:8 policy-unused top-level policy `P170` is not used by any Entity: add `use P170` inside the Entities it applies to
-error .adm/model.adm:1031:8 policy-unused top-level policy `P171` is not used by any Entity: add `use P171` inside the Entities it applies to
-error .adm/model.adm:1037:8 policy-unused top-level policy `P172` is not used by any Entity: add `use P172` inside the Entities it applies to
-error .adm/model.adm:1043:8 policy-unused top-level policy `P173` is not used by any Entity: add `use P173` inside the Entities it applies to
-error .adm/model.adm:1049:8 policy-unused top-level policy `P174` is not used by any Entity: add `use P174` inside the Entities it applies to
-error .adm/model.adm:1055:8 policy-unused top-level policy `P175` is not used by any Entity: add `use P175` inside the Entities it applies to
-error .adm/model.adm:1061:8 policy-unused top-level policy `P176` is not used by any Entity: add `use P176` inside the Entities it applies to
-error .adm/model.adm:1067:8 policy-unused top-level policy `P177` is not used by any Entity: add `use P177` inside the Entities it applies to
-error .adm/model.adm:1073:8 policy-unused top-level policy `P178` is not used by any Entity: add `use P178` inside the Entities it applies to
-error .adm/model.adm:1079:8 policy-unused top-level policy `P179` is not used by any Entity: add `use P179` inside the Entities it applies to
-error .adm/model.adm:1085:8 policy-unused top-level policy `P180` is not used by any Entity: add `use P180` inside the Entities it applies to
-error .adm/model.adm:1091:8 policy-unused top-level policy `P181` is not used by any Entity: add `use P181` inside the Entities it applies to
-error .adm/model.adm:1097:8 policy-unused top-level policy `P182` is not used by any Entity: add `use P182` inside the Entities it applies to
-error .adm/model.adm:1103:8 policy-unused top-level policy `P183` is not used by any Entity: add `use P183` inside the Entities it applies to
-error .adm/model.adm:1109:8 policy-unused top-level policy `P184` is not used by any Entity: add `use P184` inside the Entities it applies to
-error .adm/model.adm:1115:8 policy-unused top-level policy `P185` is not used by any Entity: add `use P185` inside the Entities it applies to
-error .adm/model.adm:1121:8 policy-unused top-level policy `P186` is not used by any Entity: add `use P186` inside the Entities it applies to
-error .adm/model.adm:1127:8 policy-unused top-level policy `P187` is not used by any Entity: add `use P187` inside the Entities it applies to
-error .adm/model.adm:1133:8 policy-unused top-level policy `P188` is not used by any Entity: add `use P188` inside the Entities it applies to
-error .adm/model.adm:1139:8 policy-unused top-level policy `P189` is not used by any Entity: add `use P189` inside the Entities it applies to
-error .adm/model.adm:1145:8 policy-unused top-level policy `P190` is not used by any Entity: add `use P190` inside the Entities it applies to
-error .adm/model.adm:1151:8 policy-unused top-level policy `P191` is not used by any Entity: add `use P191` inside the Entities it applies to
-error .adm/model.adm:1157:8 policy-unused top-level policy `P192` is not used by any Entity: add `use P192` inside the Entities it applies to
-error .adm/model.adm:1163:8 policy-unused top-level policy `P193` is not used by any Entity: add `use P193` inside the Entities it applies to
-error .adm/model.adm:1169:8 policy-unused top-level policy `P194` is not used by any Entity: add `use P194` inside the Entities it applies to
-error .adm/model.adm:1175:8 policy-unused top-level policy `P195` is not used by any Entity: add `use P195` inside the Entities it applies to
-error .adm/model.adm:1181:8 policy-unused top-level policy `P196` is not used by any Entity: add `use P196` inside the Entities it applies to
-error .adm/model.adm:1187:8 policy-unused top-level policy `P197` is not used by any Entity: add `use P197` inside the Entities it applies to
-error .adm/model.adm:1193:8 policy-unused top-level policy `P198` is not used by any Entity: add `use P198` inside the Entities it applies to
-error .adm/model.adm:1199:8 policy-unused top-level policy `P199` is not used by any Entity: add `use P199` inside the Entities it applies to
+error .adm/model.adm:5:1 removed-shared-policy top-level shared `policy` was removed in adm 0.2: move it into the `model` block (model-wide) or an `entity` block (single Entity) · run adm guide upgrade
+error .adm/model.adm:11:1 removed-shared-policy top-level shared `policy` was removed in adm 0.2: move it into the `model` block (model-wide) or an `entity` block (single Entity) · run adm guide upgrade
+error .adm/model.adm:17:1 removed-shared-policy top-level shared `policy` was removed in adm 0.2: move it into the `model` block (model-wide) or an `entity` block (single Entity) · run adm guide upgrade
+error .adm/model.adm:23:1 removed-shared-policy top-level shared `policy` was removed in adm 0.2: move it into the `model` block (model-wide) or an `entity` block (single Entity) · run adm guide upgrade
+error .adm/model.adm:29:1 removed-shared-policy top-level shared `policy` was removed in adm 0.2: move it into the `model` block (model-wide) or an `entity` block (single Entity) · run adm guide upgrade
+error .adm/model.adm:35:1 removed-shared-policy top-level shared `policy` was removed in adm 0.2: move it into the `model` block (model-wide) or an `entity` block (single Entity) · run adm guide upgrade
+error .adm/model.adm:41:1 removed-shared-policy top-level shared `policy` was removed in adm 0.2: move it into the `model` block (model-wide) or an `entity` block (single Entity) · run adm guide upgrade
+error .adm/model.adm:47:1 removed-shared-policy top-level shared `policy` was removed in adm 0.2: move it into the `model` block (model-wide) or an `entity` block (single Entity) · run adm guide upgrade
+error .adm/model.adm:53:1 removed-shared-policy top-level shared `policy` was removed in adm 0.2: move it into the `model` block (model-wide) or an `entity` block (single Entity) · run adm guide upgrade
+error .adm/model.adm:59:1 removed-shared-policy top-level shared `policy` was removed in adm 0.2: move it into the `model` block (model-wide) or an `entity` block (single Entity) · run adm guide upgrade
+error .adm/model.adm:65:1 removed-shared-policy top-level shared `policy` was removed in adm 0.2: move it into the `model` block (model-wide) or an `entity` block (single Entity) · run adm guide upgrade
+error .adm/model.adm:71:1 removed-shared-policy top-level shared `policy` was removed in adm 0.2: move it into the `model` block (model-wide) or an `entity` block (single Entity) · run adm guide upgrade
+error .adm/model.adm:77:1 removed-shared-policy top-level shared `policy` was removed in adm 0.2: move it into the `model` block (model-wide) or an `entity` block (single Entity) · run adm guide upgrade
+error .adm/model.adm:83:1 removed-shared-policy top-level shared `policy` was removed in adm 0.2: move it into the `model` block (model-wide) or an `entity` block (single Entity) · run adm guide upgrade
+error .adm/model.adm:89:1 removed-shared-policy top-level shared `policy` was removed in adm 0.2: move it into the `model` block (model-wide) or an `entity` block (single Entity) · run adm guide upgrade
+error .adm/model.adm:95:1 removed-shared-policy top-level shared `policy` was removed in adm 0.2: move it into the `model` block (model-wide) or an `entity` block (single Entity) · run adm guide upgrade
+error .adm/model.adm:101:1 removed-shared-policy top-level shared `policy` was removed in adm 0.2: move it into the `model` block (model-wide) or an `entity` block (single Entity) · run adm guide upgrade
+error .adm/model.adm:107:1 removed-shared-policy top-level shared `policy` was removed in adm 0.2: move it into the `model` block (model-wide) or an `entity` block (single Entity) · run adm guide upgrade
+error .adm/model.adm:113:1 removed-shared-policy top-level shared `policy` was removed in adm 0.2: move it into the `model` block (model-wide) or an `entity` block (single Entity) · run adm guide upgrade
+error .adm/model.adm:119:1 removed-shared-policy top-level shared `policy` was removed in adm 0.2: move it into the `model` block (model-wide) or an `entity` block (single Entity) · run adm guide upgrade
+error .adm/model.adm:125:1 removed-shared-policy top-level shared `policy` was removed in adm 0.2: move it into the `model` block (model-wide) or an `entity` block (single Entity) · run adm guide upgrade
+error .adm/model.adm:131:1 removed-shared-policy top-level shared `policy` was removed in adm 0.2: move it into the `model` block (model-wide) or an `entity` block (single Entity) · run adm guide upgrade
+error .adm/model.adm:137:1 removed-shared-policy top-level shared `policy` was removed in adm 0.2: move it into the `model` block (model-wide) or an `entity` block (single Entity) · run adm guide upgrade
+error .adm/model.adm:143:1 removed-shared-policy top-level shared `policy` was removed in adm 0.2: move it into the `model` block (model-wide) or an `entity` block (single Entity) · run adm guide upgrade
+error .adm/model.adm:149:1 removed-shared-policy top-level shared `policy` was removed in adm 0.2: move it into the `model` block (model-wide) or an `entity` block (single Entity) · run adm guide upgrade
+error .adm/model.adm:155:1 removed-shared-policy top-level shared `policy` was removed in adm 0.2: move it into the `model` block (model-wide) or an `entity` block (single Entity) · run adm guide upgrade
+error .adm/model.adm:161:1 removed-shared-policy top-level shared `policy` was removed in adm 0.2: move it into the `model` block (model-wide) or an `entity` block (single Entity) · run adm guide upgrade
+error .adm/model.adm:167:1 removed-shared-policy top-level shared `policy` was removed in adm 0.2: move it into the `model` block (model-wide) or an `entity` block (single Entity) · run adm guide upgrade
+error .adm/model.adm:173:1 removed-shared-policy top-level shared `policy` was removed in adm 0.2: move it into the `model` block (model-wide) or an `entity` block (single Entity) · run adm guide upgrade
+error .adm/model.adm:179:1 removed-shared-policy top-level shared `policy` was removed in adm 0.2: move it into the `model` block (model-wide) or an `entity` block (single Entity) · run adm guide upgrade
+error .adm/model.adm:185:1 removed-shared-policy top-level shared `policy` was removed in adm 0.2: move it into the `model` block (model-wide) or an `entity` block (single Entity) · run adm guide upgrade
+error .adm/model.adm:191:1 removed-shared-policy top-level shared `policy` was removed in adm 0.2: move it into the `model` block (model-wide) or an `entity` block (single Entity) · run adm guide upgrade
+error .adm/model.adm:197:1 removed-shared-policy top-level shared `policy` was removed in adm 0.2: move it into the `model` block (model-wide) or an `entity` block (single Entity) · run adm guide upgrade
+error .adm/model.adm:203:1 removed-shared-policy top-level shared `policy` was removed in adm 0.2: move it into the `model` block (model-wide) or an `entity` block (single Entity) · run adm guide upgrade
+error .adm/model.adm:209:1 removed-shared-policy top-level shared `policy` was removed in adm 0.2: move it into the `model` block (model-wide) or an `entity` block (single Entity) · run adm guide upgrade
+error .adm/model.adm:215:1 removed-shared-policy top-level shared `policy` was removed in adm 0.2: move it into the `model` block (model-wide) or an `entity` block (single Entity) · run adm guide upgrade
+error .adm/model.adm:221:1 removed-shared-policy top-level shared `policy` was removed in adm 0.2: move it into the `model` block (model-wide) or an `entity` block (single Entity) · run adm guide upgrade
+error .adm/model.adm:227:1 removed-shared-policy top-level shared `policy` was removed in adm 0.2: move it into the `model` block (model-wide) or an `entity` block (single Entity) · run adm guide upgrade
+error .adm/model.adm:233:1 removed-shared-policy top-level shared `policy` was removed in adm 0.2: move it into the `model` block (model-wide) or an `entity` block (single Entity) · run adm guide upgrade
+error .adm/model.adm:239:1 removed-shared-policy top-level shared `policy` was removed in adm 0.2: move it into the `model` block (model-wide) or an `entity` block (single Entity) · run adm guide upgrade
+error .adm/model.adm:245:1 removed-shared-policy top-level shared `policy` was removed in adm 0.2: move it into the `model` block (model-wide) or an `entity` block (single Entity) · run adm guide upgrade
+error .adm/model.adm:251:1 removed-shared-policy top-level shared `policy` was removed in adm 0.2: move it into the `model` block (model-wide) or an `entity` block (single Entity) · run adm guide upgrade
+error .adm/model.adm:257:1 removed-shared-policy top-level shared `policy` was removed in adm 0.2: move it into the `model` block (model-wide) or an `entity` block (single Entity) · run adm guide upgrade
+error .adm/model.adm:263:1 removed-shared-policy top-level shared `policy` was removed in adm 0.2: move it into the `model` block (model-wide) or an `entity` block (single Entity) · run adm guide upgrade
+error .adm/model.adm:269:1 removed-shared-policy top-level shared `policy` was removed in adm 0.2: move it into the `model` block (model-wide) or an `entity` block (single Entity) · run adm guide upgrade
+error .adm/model.adm:275:1 removed-shared-policy top-level shared `policy` was removed in adm 0.2: move it into the `model` block (model-wide) or an `entity` block (single Entity) · run adm guide upgrade
+error .adm/model.adm:281:1 removed-shared-policy top-level shared `policy` was removed in adm 0.2: move it into the `model` block (model-wide) or an `entity` block (single Entity) · run adm guide upgrade
+error .adm/model.adm:287:1 removed-shared-policy top-level shared `policy` was removed in adm 0.2: move it into the `model` block (model-wide) or an `entity` block (single Entity) · run adm guide upgrade
+error .adm/model.adm:293:1 removed-shared-policy top-level shared `policy` was removed in adm 0.2: move it into the `model` block (model-wide) or an `entity` block (single Entity) · run adm guide upgrade
+error .adm/model.adm:299:1 removed-shared-policy top-level shared `policy` was removed in adm 0.2: move it into the `model` block (model-wide) or an `entity` block (single Entity) · run adm guide upgrade
+error .adm/model.adm:305:1 removed-shared-policy top-level shared `policy` was removed in adm 0.2: move it into the `model` block (model-wide) or an `entity` block (single Entity) · run adm guide upgrade
+error .adm/model.adm:311:1 removed-shared-policy top-level shared `policy` was removed in adm 0.2: move it into the `model` block (model-wide) or an `entity` block (single Entity) · run adm guide upgrade
+error .adm/model.adm:317:1 removed-shared-policy top-level shared `policy` was removed in adm 0.2: move it into the `model` block (model-wide) or an `entity` block (single Entity) · run adm guide upgrade
+error .adm/model.adm:323:1 removed-shared-policy top-level shared `policy` was removed in adm 0.2: move it into the `model` block (model-wide) or an `entity` block (single Entity) · run adm guide upgrade
+error .adm/model.adm:329:1 removed-shared-policy top-level shared `policy` was removed in adm 0.2: move it into the `model` block (model-wide) or an `entity` block (single Entity) · run adm guide upgrade
+error .adm/model.adm:335:1 removed-shared-policy top-level shared `policy` was removed in adm 0.2: move it into the `model` block (model-wide) or an `entity` block (single Entity) · run adm guide upgrade
+error .adm/model.adm:341:1 removed-shared-policy top-level shared `policy` was removed in adm 0.2: move it into the `model` block (model-wide) or an `entity` block (single Entity) · run adm guide upgrade
+error .adm/model.adm:347:1 removed-shared-policy top-level shared `policy` was removed in adm 0.2: move it into the `model` block (model-wide) or an `entity` block (single Entity) · run adm guide upgrade
+error .adm/model.adm:353:1 removed-shared-policy top-level shared `policy` was removed in adm 0.2: move it into the `model` block (model-wide) or an `entity` block (single Entity) · run adm guide upgrade
+error .adm/model.adm:359:1 removed-shared-policy top-level shared `policy` was removed in adm 0.2: move it into the `model` block (model-wide) or an `entity` block (single Entity) · run adm guide upgrade
+error .adm/model.adm:365:1 removed-shared-policy top-level shared `policy` was removed in adm 0.2: move it into the `model` block (model-wide) or an `entity` block (single Entity) · run adm guide upgrade
+error .adm/model.adm:371:1 removed-shared-policy top-level shared `policy` was removed in adm 0.2: move it into the `model` block (model-wide) or an `entity` block (single Entity) · run adm guide upgrade
+error .adm/model.adm:377:1 removed-shared-policy top-level shared `policy` was removed in adm 0.2: move it into the `model` block (model-wide) or an `entity` block (single Entity) · run adm guide upgrade
+error .adm/model.adm:383:1 removed-shared-policy top-level shared `policy` was removed in adm 0.2: move it into the `model` block (model-wide) or an `entity` block (single Entity) · run adm guide upgrade
+error .adm/model.adm:389:1 removed-shared-policy top-level shared `policy` was removed in adm 0.2: move it into the `model` block (model-wide) or an `entity` block (single Entity) · run adm guide upgrade
+error .adm/model.adm:395:1 removed-shared-policy top-level shared `policy` was removed in adm 0.2: move it into the `model` block (model-wide) or an `entity` block (single Entity) · run adm guide upgrade
+error .adm/model.adm:401:1 removed-shared-policy top-level shared `policy` was removed in adm 0.2: move it into the `model` block (model-wide) or an `entity` block (single Entity) · run adm guide upgrade
+error .adm/model.adm:407:1 removed-shared-policy top-level shared `policy` was removed in adm 0.2: move it into the `model` block (model-wide) or an `entity` block (single Entity) · run adm guide upgrade
+error .adm/model.adm:413:1 removed-shared-policy top-level shared `policy` was removed in adm 0.2: move it into the `model` block (model-wide) or an `entity` block (single Entity) · run adm guide upgrade
+error .adm/model.adm:419:1 removed-shared-policy top-level shared `policy` was removed in adm 0.2: move it into the `model` block (model-wide) or an `entity` block (single Entity) · run adm guide upgrade
+error .adm/model.adm:425:1 removed-shared-policy top-level shared `policy` was removed in adm 0.2: move it into the `model` block (model-wide) or an `entity` block (single Entity) · run adm guide upgrade
+error .adm/model.adm:431:1 removed-shared-policy top-level shared `policy` was removed in adm 0.2: move it into the `model` block (model-wide) or an `entity` block (single Entity) · run adm guide upgrade
+error .adm/model.adm:437:1 removed-shared-policy top-level shared `policy` was removed in adm 0.2: move it into the `model` block (model-wide) or an `entity` block (single Entity) · run adm guide upgrade
+error .adm/model.adm:443:1 removed-shared-policy top-level shared `policy` was removed in adm 0.2: move it into the `model` block (model-wide) or an `entity` block (single Entity) · run adm guide upgrade
+error .adm/model.adm:449:1 removed-shared-policy top-level shared `policy` was removed in adm 0.2: move it into the `model` block (model-wide) or an `entity` block (single Entity) · run adm guide upgrade
+error .adm/model.adm:455:1 removed-shared-policy top-level shared `policy` was removed in adm 0.2: move it into the `model` block (model-wide) or an `entity` block (single Entity) · run adm guide upgrade
+error .adm/model.adm:461:1 removed-shared-policy top-level shared `policy` was removed in adm 0.2: move it into the `model` block (model-wide) or an `entity` block (single Entity) · run adm guide upgrade
+error .adm/model.adm:467:1 removed-shared-policy top-level shared `policy` was removed in adm 0.2: move it into the `model` block (model-wide) or an `entity` block (single Entity) · run adm guide upgrade
+error .adm/model.adm:473:1 removed-shared-policy top-level shared `policy` was removed in adm 0.2: move it into the `model` block (model-wide) or an `entity` block (single Entity) · run adm guide upgrade
+error .adm/model.adm:479:1 removed-shared-policy top-level shared `policy` was removed in adm 0.2: move it into the `model` block (model-wide) or an `entity` block (single Entity) · run adm guide upgrade
+error .adm/model.adm:485:1 removed-shared-policy top-level shared `policy` was removed in adm 0.2: move it into the `model` block (model-wide) or an `entity` block (single Entity) · run adm guide upgrade
+error .adm/model.adm:491:1 removed-shared-policy top-level shared `policy` was removed in adm 0.2: move it into the `model` block (model-wide) or an `entity` block (single Entity) · run adm guide upgrade
+error .adm/model.adm:497:1 removed-shared-policy top-level shared `policy` was removed in adm 0.2: move it into the `model` block (model-wide) or an `entity` block (single Entity) · run adm guide upgrade
+error .adm/model.adm:503:1 removed-shared-policy top-level shared `policy` was removed in adm 0.2: move it into the `model` block (model-wide) or an `entity` block (single Entity) · run adm guide upgrade
+error .adm/model.adm:509:1 removed-shared-policy top-level shared `policy` was removed in adm 0.2: move it into the `model` block (model-wide) or an `entity` block (single Entity) · run adm guide upgrade
+error .adm/model.adm:515:1 removed-shared-policy top-level shared `policy` was removed in adm 0.2: move it into the `model` block (model-wide) or an `entity` block (single Entity) · run adm guide upgrade
+error .adm/model.adm:521:1 removed-shared-policy top-level shared `policy` was removed in adm 0.2: move it into the `model` block (model-wide) or an `entity` block (single Entity) · run adm guide upgrade
+error .adm/model.adm:527:1 removed-shared-policy top-level shared `policy` was removed in adm 0.2: move it into the `model` block (model-wide) or an `entity` block (single Entity) · run adm guide upgrade
+error .adm/model.adm:533:1 removed-shared-policy top-level shared `policy` was removed in adm 0.2: move it into the `model` block (model-wide) or an `entity` block (single Entity) · run adm guide upgrade
+error .adm/model.adm:539:1 removed-shared-policy top-level shared `policy` was removed in adm 0.2: move it into the `model` block (model-wide) or an `entity` block (single Entity) · run adm guide upgrade
+error .adm/model.adm:545:1 removed-shared-policy top-level shared `policy` was removed in adm 0.2: move it into the `model` block (model-wide) or an `entity` block (single Entity) · run adm guide upgrade
+error .adm/model.adm:551:1 removed-shared-policy top-level shared `policy` was removed in adm 0.2: move it into the `model` block (model-wide) or an `entity` block (single Entity) · run adm guide upgrade
+error .adm/model.adm:557:1 removed-shared-policy top-level shared `policy` was removed in adm 0.2: move it into the `model` block (model-wide) or an `entity` block (single Entity) · run adm guide upgrade
+error .adm/model.adm:563:1 removed-shared-policy top-level shared `policy` was removed in adm 0.2: move it into the `model` block (model-wide) or an `entity` block (single Entity) · run adm guide upgrade
+error .adm/model.adm:569:1 removed-shared-policy top-level shared `policy` was removed in adm 0.2: move it into the `model` block (model-wide) or an `entity` block (single Entity) · run adm guide upgrade
+error .adm/model.adm:575:1 removed-shared-policy top-level shared `policy` was removed in adm 0.2: move it into the `model` block (model-wide) or an `entity` block (single Entity) · run adm guide upgrade
+error .adm/model.adm:581:1 removed-shared-policy top-level shared `policy` was removed in adm 0.2: move it into the `model` block (model-wide) or an `entity` block (single Entity) · run adm guide upgrade
+error .adm/model.adm:587:1 removed-shared-policy top-level shared `policy` was removed in adm 0.2: move it into the `model` block (model-wide) or an `entity` block (single Entity) · run adm guide upgrade
+error .adm/model.adm:593:1 removed-shared-policy top-level shared `policy` was removed in adm 0.2: move it into the `model` block (model-wide) or an `entity` block (single Entity) · run adm guide upgrade
+error .adm/model.adm:599:1 removed-shared-policy top-level shared `policy` was removed in adm 0.2: move it into the `model` block (model-wide) or an `entity` block (single Entity) · run adm guide upgrade
+error .adm/model.adm:605:1 removed-shared-policy top-level shared `policy` was removed in adm 0.2: move it into the `model` block (model-wide) or an `entity` block (single Entity) · run adm guide upgrade
+error .adm/model.adm:611:1 removed-shared-policy top-level shared `policy` was removed in adm 0.2: move it into the `model` block (model-wide) or an `entity` block (single Entity) · run adm guide upgrade
+error .adm/model.adm:617:1 removed-shared-policy top-level shared `policy` was removed in adm 0.2: move it into the `model` block (model-wide) or an `entity` block (single Entity) · run adm guide upgrade
+error .adm/model.adm:623:1 removed-shared-policy top-level shared `policy` was removed in adm 0.2: move it into the `model` block (model-wide) or an `entity` block (single Entity) · run adm guide upgrade
+error .adm/model.adm:629:1 removed-shared-policy top-level shared `policy` was removed in adm 0.2: move it into the `model` block (model-wide) or an `entity` block (single Entity) · run adm guide upgrade
+error .adm/model.adm:635:1 removed-shared-policy top-level shared `policy` was removed in adm 0.2: move it into the `model` block (model-wide) or an `entity` block (single Entity) · run adm guide upgrade
+error .adm/model.adm:641:1 removed-shared-policy top-level shared `policy` was removed in adm 0.2: move it into the `model` block (model-wide) or an `entity` block (single Entity) · run adm guide upgrade
+error .adm/model.adm:647:1 removed-shared-policy top-level shared `policy` was removed in adm 0.2: move it into the `model` block (model-wide) or an `entity` block (single Entity) · run adm guide upgrade
+error .adm/model.adm:653:1 removed-shared-policy top-level shared `policy` was removed in adm 0.2: move it into the `model` block (model-wide) or an `entity` block (single Entity) · run adm guide upgrade
+error .adm/model.adm:659:1 removed-shared-policy top-level shared `policy` was removed in adm 0.2: move it into the `model` block (model-wide) or an `entity` block (single Entity) · run adm guide upgrade
+error .adm/model.adm:665:1 removed-shared-policy top-level shared `policy` was removed in adm 0.2: move it into the `model` block (model-wide) or an `entity` block (single Entity) · run adm guide upgrade
+error .adm/model.adm:671:1 removed-shared-policy top-level shared `policy` was removed in adm 0.2: move it into the `model` block (model-wide) or an `entity` block (single Entity) · run adm guide upgrade
+error .adm/model.adm:677:1 removed-shared-policy top-level shared `policy` was removed in adm 0.2: move it into the `model` block (model-wide) or an `entity` block (single Entity) · run adm guide upgrade
+error .adm/model.adm:683:1 removed-shared-policy top-level shared `policy` was removed in adm 0.2: move it into the `model` block (model-wide) or an `entity` block (single Entity) · run adm guide upgrade
+error .adm/model.adm:689:1 removed-shared-policy top-level shared `policy` was removed in adm 0.2: move it into the `model` block (model-wide) or an `entity` block (single Entity) · run adm guide upgrade
+error .adm/model.adm:695:1 removed-shared-policy top-level shared `policy` was removed in adm 0.2: move it into the `model` block (model-wide) or an `entity` block (single Entity) · run adm guide upgrade
+error .adm/model.adm:701:1 removed-shared-policy top-level shared `policy` was removed in adm 0.2: move it into the `model` block (model-wide) or an `entity` block (single Entity) · run adm guide upgrade
+error .adm/model.adm:707:1 removed-shared-policy top-level shared `policy` was removed in adm 0.2: move it into the `model` block (model-wide) or an `entity` block (single Entity) · run adm guide upgrade
+error .adm/model.adm:713:1 removed-shared-policy top-level shared `policy` was removed in adm 0.2: move it into the `model` block (model-wide) or an `entity` block (single Entity) · run adm guide upgrade
+error .adm/model.adm:719:1 removed-shared-policy top-level shared `policy` was removed in adm 0.2: move it into the `model` block (model-wide) or an `entity` block (single Entity) · run adm guide upgrade
+error .adm/model.adm:725:1 removed-shared-policy top-level shared `policy` was removed in adm 0.2: move it into the `model` block (model-wide) or an `entity` block (single Entity) · run adm guide upgrade
+error .adm/model.adm:731:1 removed-shared-policy top-level shared `policy` was removed in adm 0.2: move it into the `model` block (model-wide) or an `entity` block (single Entity) · run adm guide upgrade
+error .adm/model.adm:737:1 removed-shared-policy top-level shared `policy` was removed in adm 0.2: move it into the `model` block (model-wide) or an `entity` block (single Entity) · run adm guide upgrade
+error .adm/model.adm:743:1 removed-shared-policy top-level shared `policy` was removed in adm 0.2: move it into the `model` block (model-wide) or an `entity` block (single Entity) · run adm guide upgrade
+error .adm/model.adm:749:1 removed-shared-policy top-level shared `policy` was removed in adm 0.2: move it into the `model` block (model-wide) or an `entity` block (single Entity) · run adm guide upgrade
+error .adm/model.adm:755:1 removed-shared-policy top-level shared `policy` was removed in adm 0.2: move it into the `model` block (model-wide) or an `entity` block (single Entity) · run adm guide upgrade
+error .adm/model.adm:761:1 removed-shared-policy top-level shared `policy` was removed in adm 0.2: move it into the `model` block (model-wide) or an `entity` block (single Entity) · run adm guide upgrade
+error .adm/model.adm:767:1 removed-shared-policy top-level shared `policy` was removed in adm 0.2: move it into the `model` block (model-wide) or an `entity` block (single Entity) · run adm guide upgrade
+error .adm/model.adm:773:1 removed-shared-policy top-level shared `policy` was removed in adm 0.2: move it into the `model` block (model-wide) or an `entity` block (single Entity) · run adm guide upgrade
+error .adm/model.adm:779:1 removed-shared-policy top-level shared `policy` was removed in adm 0.2: move it into the `model` block (model-wide) or an `entity` block (single Entity) · run adm guide upgrade
+error .adm/model.adm:785:1 removed-shared-policy top-level shared `policy` was removed in adm 0.2: move it into the `model` block (model-wide) or an `entity` block (single Entity) · run adm guide upgrade
+error .adm/model.adm:791:1 removed-shared-policy top-level shared `policy` was removed in adm 0.2: move it into the `model` block (model-wide) or an `entity` block (single Entity) · run adm guide upgrade
+error .adm/model.adm:797:1 removed-shared-policy top-level shared `policy` was removed in adm 0.2: move it into the `model` block (model-wide) or an `entity` block (single Entity) · run adm guide upgrade
+error .adm/model.adm:803:1 removed-shared-policy top-level shared `policy` was removed in adm 0.2: move it into the `model` block (model-wide) or an `entity` block (single Entity) · run adm guide upgrade
+error .adm/model.adm:809:1 removed-shared-policy top-level shared `policy` was removed in adm 0.2: move it into the `model` block (model-wide) or an `entity` block (single Entity) · run adm guide upgrade
+error .adm/model.adm:815:1 removed-shared-policy top-level shared `policy` was removed in adm 0.2: move it into the `model` block (model-wide) or an `entity` block (single Entity) · run adm guide upgrade
+error .adm/model.adm:821:1 removed-shared-policy top-level shared `policy` was removed in adm 0.2: move it into the `model` block (model-wide) or an `entity` block (single Entity) · run adm guide upgrade
+error .adm/model.adm:827:1 removed-shared-policy top-level shared `policy` was removed in adm 0.2: move it into the `model` block (model-wide) or an `entity` block (single Entity) · run adm guide upgrade
+error .adm/model.adm:833:1 removed-shared-policy top-level shared `policy` was removed in adm 0.2: move it into the `model` block (model-wide) or an `entity` block (single Entity) · run adm guide upgrade
+error .adm/model.adm:839:1 removed-shared-policy top-level shared `policy` was removed in adm 0.2: move it into the `model` block (model-wide) or an `entity` block (single Entity) · run adm guide upgrade
+error .adm/model.adm:845:1 removed-shared-policy top-level shared `policy` was removed in adm 0.2: move it into the `model` block (model-wide) or an `entity` block (single Entity) · run adm guide upgrade
+error .adm/model.adm:851:1 removed-shared-policy top-level shared `policy` was removed in adm 0.2: move it into the `model` block (model-wide) or an `entity` block (single Entity) · run adm guide upgrade
+error .adm/model.adm:857:1 removed-shared-policy top-level shared `policy` was removed in adm 0.2: move it into the `model` block (model-wide) or an `entity` block (single Entity) · run adm guide upgrade
+error .adm/model.adm:863:1 removed-shared-policy top-level shared `policy` was removed in adm 0.2: move it into the `model` block (model-wide) or an `entity` block (single Entity) · run adm guide upgrade
+error .adm/model.adm:869:1 removed-shared-policy top-level shared `policy` was removed in adm 0.2: move it into the `model` block (model-wide) or an `entity` block (single Entity) · run adm guide upgrade
+error .adm/model.adm:875:1 removed-shared-policy top-level shared `policy` was removed in adm 0.2: move it into the `model` block (model-wide) or an `entity` block (single Entity) · run adm guide upgrade
+error .adm/model.adm:881:1 removed-shared-policy top-level shared `policy` was removed in adm 0.2: move it into the `model` block (model-wide) or an `entity` block (single Entity) · run adm guide upgrade
+error .adm/model.adm:887:1 removed-shared-policy top-level shared `policy` was removed in adm 0.2: move it into the `model` block (model-wide) or an `entity` block (single Entity) · run adm guide upgrade
+error .adm/model.adm:893:1 removed-shared-policy top-level shared `policy` was removed in adm 0.2: move it into the `model` block (model-wide) or an `entity` block (single Entity) · run adm guide upgrade
+error .adm/model.adm:899:1 removed-shared-policy top-level shared `policy` was removed in adm 0.2: move it into the `model` block (model-wide) or an `entity` block (single Entity) · run adm guide upgrade
+error .adm/model.adm:905:1 removed-shared-policy top-level shared `policy` was removed in adm 0.2: move it into the `model` block (model-wide) or an `entity` block (single Entity) · run adm guide upgrade
+error .adm/model.adm:911:1 removed-shared-policy top-level shared `policy` was removed in adm 0.2: move it into the `model` block (model-wide) or an `entity` block (single Entity) · run adm guide upgrade
+error .adm/model.adm:917:1 removed-shared-policy top-level shared `policy` was removed in adm 0.2: move it into the `model` block (model-wide) or an `entity` block (single Entity) · run adm guide upgrade
+error .adm/model.adm:923:1 removed-shared-policy top-level shared `policy` was removed in adm 0.2: move it into the `model` block (model-wide) or an `entity` block (single Entity) · run adm guide upgrade
+error .adm/model.adm:929:1 removed-shared-policy top-level shared `policy` was removed in adm 0.2: move it into the `model` block (model-wide) or an `entity` block (single Entity) · run adm guide upgrade
+error .adm/model.adm:935:1 removed-shared-policy top-level shared `policy` was removed in adm 0.2: move it into the `model` block (model-wide) or an `entity` block (single Entity) · run adm guide upgrade
+error .adm/model.adm:941:1 removed-shared-policy top-level shared `policy` was removed in adm 0.2: move it into the `model` block (model-wide) or an `entity` block (single Entity) · run adm guide upgrade
+error .adm/model.adm:947:1 removed-shared-policy top-level shared `policy` was removed in adm 0.2: move it into the `model` block (model-wide) or an `entity` block (single Entity) · run adm guide upgrade
+error .adm/model.adm:953:1 removed-shared-policy top-level shared `policy` was removed in adm 0.2: move it into the `model` block (model-wide) or an `entity` block (single Entity) · run adm guide upgrade
+error .adm/model.adm:959:1 removed-shared-policy top-level shared `policy` was removed in adm 0.2: move it into the `model` block (model-wide) or an `entity` block (single Entity) · run adm guide upgrade
+error .adm/model.adm:965:1 removed-shared-policy top-level shared `policy` was removed in adm 0.2: move it into the `model` block (model-wide) or an `entity` block (single Entity) · run adm guide upgrade
+error .adm/model.adm:971:1 removed-shared-policy top-level shared `policy` was removed in adm 0.2: move it into the `model` block (model-wide) or an `entity` block (single Entity) · run adm guide upgrade
+error .adm/model.adm:977:1 removed-shared-policy top-level shared `policy` was removed in adm 0.2: move it into the `model` block (model-wide) or an `entity` block (single Entity) · run adm guide upgrade
+error .adm/model.adm:983:1 removed-shared-policy top-level shared `policy` was removed in adm 0.2: move it into the `model` block (model-wide) or an `entity` block (single Entity) · run adm guide upgrade
+error .adm/model.adm:989:1 removed-shared-policy top-level shared `policy` was removed in adm 0.2: move it into the `model` block (model-wide) or an `entity` block (single Entity) · run adm guide upgrade
+error .adm/model.adm:995:1 removed-shared-policy top-level shared `policy` was removed in adm 0.2: move it into the `model` block (model-wide) or an `entity` block (single Entity) · run adm guide upgrade
+error .adm/model.adm:1001:1 removed-shared-policy top-level shared `policy` was removed in adm 0.2: move it into the `model` block (model-wide) or an `entity` block (single Entity) · run adm guide upgrade
+error .adm/model.adm:1007:1 removed-shared-policy top-level shared `policy` was removed in adm 0.2: move it into the `model` block (model-wide) or an `entity` block (single Entity) · run adm guide upgrade
+error .adm/model.adm:1013:1 removed-shared-policy top-level shared `policy` was removed in adm 0.2: move it into the `model` block (model-wide) or an `entity` block (single Entity) · run adm guide upgrade
+error .adm/model.adm:1019:1 removed-shared-policy top-level shared `policy` was removed in adm 0.2: move it into the `model` block (model-wide) or an `entity` block (single Entity) · run adm guide upgrade
+error .adm/model.adm:1025:1 removed-shared-policy top-level shared `policy` was removed in adm 0.2: move it into the `model` block (model-wide) or an `entity` block (single Entity) · run adm guide upgrade
+error .adm/model.adm:1031:1 removed-shared-policy top-level shared `policy` was removed in adm 0.2: move it into the `model` block (model-wide) or an `entity` block (single Entity) · run adm guide upgrade
+error .adm/model.adm:1037:1 removed-shared-policy top-level shared `policy` was removed in adm 0.2: move it into the `model` block (model-wide) or an `entity` block (single Entity) · run adm guide upgrade
+error .adm/model.adm:1043:1 removed-shared-policy top-level shared `policy` was removed in adm 0.2: move it into the `model` block (model-wide) or an `entity` block (single Entity) · run adm guide upgrade
+error .adm/model.adm:1049:1 removed-shared-policy top-level shared `policy` was removed in adm 0.2: move it into the `model` block (model-wide) or an `entity` block (single Entity) · run adm guide upgrade
+error .adm/model.adm:1055:1 removed-shared-policy top-level shared `policy` was removed in adm 0.2: move it into the `model` block (model-wide) or an `entity` block (single Entity) · run adm guide upgrade
+error .adm/model.adm:1061:1 removed-shared-policy top-level shared `policy` was removed in adm 0.2: move it into the `model` block (model-wide) or an `entity` block (single Entity) · run adm guide upgrade
+error .adm/model.adm:1067:1 removed-shared-policy top-level shared `policy` was removed in adm 0.2: move it into the `model` block (model-wide) or an `entity` block (single Entity) · run adm guide upgrade
+error .adm/model.adm:1073:1 removed-shared-policy top-level shared `policy` was removed in adm 0.2: move it into the `model` block (model-wide) or an `entity` block (single Entity) · run adm guide upgrade
+error .adm/model.adm:1079:1 removed-shared-policy top-level shared `policy` was removed in adm 0.2: move it into the `model` block (model-wide) or an `entity` block (single Entity) · run adm guide upgrade
+error .adm/model.adm:1085:1 removed-shared-policy top-level shared `policy` was removed in adm 0.2: move it into the `model` block (model-wide) or an `entity` block (single Entity) · run adm guide upgrade
+error .adm/model.adm:1091:1 removed-shared-policy top-level shared `policy` was removed in adm 0.2: move it into the `model` block (model-wide) or an `entity` block (single Entity) · run adm guide upgrade
+error .adm/model.adm:1097:1 removed-shared-policy top-level shared `policy` was removed in adm 0.2: move it into the `model` block (model-wide) or an `entity` block (single Entity) · run adm guide upgrade
+error .adm/model.adm:1103:1 removed-shared-policy top-level shared `policy` was removed in adm 0.2: move it into the `model` block (model-wide) or an `entity` block (single Entity) · run adm guide upgrade
+error .adm/model.adm:1109:1 removed-shared-policy top-level shared `policy` was removed in adm 0.2: move it into the `model` block (model-wide) or an `entity` block (single Entity) · run adm guide upgrade
+error .adm/model.adm:1115:1 removed-shared-policy top-level shared `policy` was removed in adm 0.2: move it into the `model` block (model-wide) or an `entity` block (single Entity) · run adm guide upgrade
+error .adm/model.adm:1121:1 removed-shared-policy top-level shared `policy` was removed in adm 0.2: move it into the `model` block (model-wide) or an `entity` block (single Entity) · run adm guide upgrade
+error .adm/model.adm:1127:1 removed-shared-policy top-level shared `policy` was removed in adm 0.2: move it into the `model` block (model-wide) or an `entity` block (single Entity) · run adm guide upgrade
+error .adm/model.adm:1133:1 removed-shared-policy top-level shared `policy` was removed in adm 0.2: move it into the `model` block (model-wide) or an `entity` block (single Entity) · run adm guide upgrade
+error .adm/model.adm:1139:1 removed-shared-policy top-level shared `policy` was removed in adm 0.2: move it into the `model` block (model-wide) or an `entity` block (single Entity) · run adm guide upgrade
+error .adm/model.adm:1145:1 removed-shared-policy top-level shared `policy` was removed in adm 0.2: move it into the `model` block (model-wide) or an `entity` block (single Entity) · run adm guide upgrade
+error .adm/model.adm:1151:1 removed-shared-policy top-level shared `policy` was removed in adm 0.2: move it into the `model` block (model-wide) or an `entity` block (single Entity) · run adm guide upgrade
+error .adm/model.adm:1157:1 removed-shared-policy top-level shared `policy` was removed in adm 0.2: move it into the `model` block (model-wide) or an `entity` block (single Entity) · run adm guide upgrade
+error .adm/model.adm:1163:1 removed-shared-policy top-level shared `policy` was removed in adm 0.2: move it into the `model` block (model-wide) or an `entity` block (single Entity) · run adm guide upgrade
+error .adm/model.adm:1169:1 removed-shared-policy top-level shared `policy` was removed in adm 0.2: move it into the `model` block (model-wide) or an `entity` block (single Entity) · run adm guide upgrade
+error .adm/model.adm:1175:1 removed-shared-policy top-level shared `policy` was removed in adm 0.2: move it into the `model` block (model-wide) or an `entity` block (single Entity) · run adm guide upgrade
+error .adm/model.adm:1181:1 removed-shared-policy top-level shared `policy` was removed in adm 0.2: move it into the `model` block (model-wide) or an `entity` block (single Entity) · run adm guide upgrade
+error .adm/model.adm:1187:1 removed-shared-policy top-level shared `policy` was removed in adm 0.2: move it into the `model` block (model-wide) or an `entity` block (single Entity) · run adm guide upgrade
+error .adm/model.adm:1193:1 removed-shared-policy top-level shared `policy` was removed in adm 0.2: move it into the `model` block (model-wide) or an `entity` block (single Entity) · run adm guide upgrade
+error .adm/model.adm:1199:1 removed-shared-policy top-level shared `policy` was removed in adm 0.2: move it into the `model` block (model-wide) or an `entity` block (single Entity) · run adm guide upgrade
 → truncated: showing 1-200 of 205 problems · next: --all
 → instance checks skipped: declaration errors
 → 205 errors, 0 warnings
@@ -213,211 +213,211 @@ error .adm/model.adm:1199:8 policy-unused top-level policy `P199` is not used by
 $ adm check --all
 ? 1
 → model root [CWD] (found from cwd)
-error .adm/model.adm:5:8 policy-unused top-level policy `P000` is not used by any Entity: add `use P000` inside the Entities it applies to
-error .adm/model.adm:11:8 policy-unused top-level policy `P001` is not used by any Entity: add `use P001` inside the Entities it applies to
-error .adm/model.adm:17:8 policy-unused top-level policy `P002` is not used by any Entity: add `use P002` inside the Entities it applies to
-error .adm/model.adm:23:8 policy-unused top-level policy `P003` is not used by any Entity: add `use P003` inside the Entities it applies to
-error .adm/model.adm:29:8 policy-unused top-level policy `P004` is not used by any Entity: add `use P004` inside the Entities it applies to
-error .adm/model.adm:35:8 policy-unused top-level policy `P005` is not used by any Entity: add `use P005` inside the Entities it applies to
-error .adm/model.adm:41:8 policy-unused top-level policy `P006` is not used by any Entity: add `use P006` inside the Entities it applies to
-error .adm/model.adm:47:8 policy-unused top-level policy `P007` is not used by any Entity: add `use P007` inside the Entities it applies to
-error .adm/model.adm:53:8 policy-unused top-level policy `P008` is not used by any Entity: add `use P008` inside the Entities it applies to
-error .adm/model.adm:59:8 policy-unused top-level policy `P009` is not used by any Entity: add `use P009` inside the Entities it applies to
-error .adm/model.adm:65:8 policy-unused top-level policy `P010` is not used by any Entity: add `use P010` inside the Entities it applies to
-error .adm/model.adm:71:8 policy-unused top-level policy `P011` is not used by any Entity: add `use P011` inside the Entities it applies to
-error .adm/model.adm:77:8 policy-unused top-level policy `P012` is not used by any Entity: add `use P012` inside the Entities it applies to
-error .adm/model.adm:83:8 policy-unused top-level policy `P013` is not used by any Entity: add `use P013` inside the Entities it applies to
-error .adm/model.adm:89:8 policy-unused top-level policy `P014` is not used by any Entity: add `use P014` inside the Entities it applies to
-error .adm/model.adm:95:8 policy-unused top-level policy `P015` is not used by any Entity: add `use P015` inside the Entities it applies to
-error .adm/model.adm:101:8 policy-unused top-level policy `P016` is not used by any Entity: add `use P016` inside the Entities it applies to
-error .adm/model.adm:107:8 policy-unused top-level policy `P017` is not used by any Entity: add `use P017` inside the Entities it applies to
-error .adm/model.adm:113:8 policy-unused top-level policy `P018` is not used by any Entity: add `use P018` inside the Entities it applies to
-error .adm/model.adm:119:8 policy-unused top-level policy `P019` is not used by any Entity: add `use P019` inside the Entities it applies to
-error .adm/model.adm:125:8 policy-unused top-level policy `P020` is not used by any Entity: add `use P020` inside the Entities it applies to
-error .adm/model.adm:131:8 policy-unused top-level policy `P021` is not used by any Entity: add `use P021` inside the Entities it applies to
-error .adm/model.adm:137:8 policy-unused top-level policy `P022` is not used by any Entity: add `use P022` inside the Entities it applies to
-error .adm/model.adm:143:8 policy-unused top-level policy `P023` is not used by any Entity: add `use P023` inside the Entities it applies to
-error .adm/model.adm:149:8 policy-unused top-level policy `P024` is not used by any Entity: add `use P024` inside the Entities it applies to
-error .adm/model.adm:155:8 policy-unused top-level policy `P025` is not used by any Entity: add `use P025` inside the Entities it applies to
-error .adm/model.adm:161:8 policy-unused top-level policy `P026` is not used by any Entity: add `use P026` inside the Entities it applies to
-error .adm/model.adm:167:8 policy-unused top-level policy `P027` is not used by any Entity: add `use P027` inside the Entities it applies to
-error .adm/model.adm:173:8 policy-unused top-level policy `P028` is not used by any Entity: add `use P028` inside the Entities it applies to
-error .adm/model.adm:179:8 policy-unused top-level policy `P029` is not used by any Entity: add `use P029` inside the Entities it applies to
-error .adm/model.adm:185:8 policy-unused top-level policy `P030` is not used by any Entity: add `use P030` inside the Entities it applies to
-error .adm/model.adm:191:8 policy-unused top-level policy `P031` is not used by any Entity: add `use P031` inside the Entities it applies to
-error .adm/model.adm:197:8 policy-unused top-level policy `P032` is not used by any Entity: add `use P032` inside the Entities it applies to
-error .adm/model.adm:203:8 policy-unused top-level policy `P033` is not used by any Entity: add `use P033` inside the Entities it applies to
-error .adm/model.adm:209:8 policy-unused top-level policy `P034` is not used by any Entity: add `use P034` inside the Entities it applies to
-error .adm/model.adm:215:8 policy-unused top-level policy `P035` is not used by any Entity: add `use P035` inside the Entities it applies to
-error .adm/model.adm:221:8 policy-unused top-level policy `P036` is not used by any Entity: add `use P036` inside the Entities it applies to
-error .adm/model.adm:227:8 policy-unused top-level policy `P037` is not used by any Entity: add `use P037` inside the Entities it applies to
-error .adm/model.adm:233:8 policy-unused top-level policy `P038` is not used by any Entity: add `use P038` inside the Entities it applies to
-error .adm/model.adm:239:8 policy-unused top-level policy `P039` is not used by any Entity: add `use P039` inside the Entities it applies to
-error .adm/model.adm:245:8 policy-unused top-level policy `P040` is not used by any Entity: add `use P040` inside the Entities it applies to
-error .adm/model.adm:251:8 policy-unused top-level policy `P041` is not used by any Entity: add `use P041` inside the Entities it applies to
-error .adm/model.adm:257:8 policy-unused top-level policy `P042` is not used by any Entity: add `use P042` inside the Entities it applies to
-error .adm/model.adm:263:8 policy-unused top-level policy `P043` is not used by any Entity: add `use P043` inside the Entities it applies to
-error .adm/model.adm:269:8 policy-unused top-level policy `P044` is not used by any Entity: add `use P044` inside the Entities it applies to
-error .adm/model.adm:275:8 policy-unused top-level policy `P045` is not used by any Entity: add `use P045` inside the Entities it applies to
-error .adm/model.adm:281:8 policy-unused top-level policy `P046` is not used by any Entity: add `use P046` inside the Entities it applies to
-error .adm/model.adm:287:8 policy-unused top-level policy `P047` is not used by any Entity: add `use P047` inside the Entities it applies to
-error .adm/model.adm:293:8 policy-unused top-level policy `P048` is not used by any Entity: add `use P048` inside the Entities it applies to
-error .adm/model.adm:299:8 policy-unused top-level policy `P049` is not used by any Entity: add `use P049` inside the Entities it applies to
-error .adm/model.adm:305:8 policy-unused top-level policy `P050` is not used by any Entity: add `use P050` inside the Entities it applies to
-error .adm/model.adm:311:8 policy-unused top-level policy `P051` is not used by any Entity: add `use P051` inside the Entities it applies to
-error .adm/model.adm:317:8 policy-unused top-level policy `P052` is not used by any Entity: add `use P052` inside the Entities it applies to
-error .adm/model.adm:323:8 policy-unused top-level policy `P053` is not used by any Entity: add `use P053` inside the Entities it applies to
-error .adm/model.adm:329:8 policy-unused top-level policy `P054` is not used by any Entity: add `use P054` inside the Entities it applies to
-error .adm/model.adm:335:8 policy-unused top-level policy `P055` is not used by any Entity: add `use P055` inside the Entities it applies to
-error .adm/model.adm:341:8 policy-unused top-level policy `P056` is not used by any Entity: add `use P056` inside the Entities it applies to
-error .adm/model.adm:347:8 policy-unused top-level policy `P057` is not used by any Entity: add `use P057` inside the Entities it applies to
-error .adm/model.adm:353:8 policy-unused top-level policy `P058` is not used by any Entity: add `use P058` inside the Entities it applies to
-error .adm/model.adm:359:8 policy-unused top-level policy `P059` is not used by any Entity: add `use P059` inside the Entities it applies to
-error .adm/model.adm:365:8 policy-unused top-level policy `P060` is not used by any Entity: add `use P060` inside the Entities it applies to
-error .adm/model.adm:371:8 policy-unused top-level policy `P061` is not used by any Entity: add `use P061` inside the Entities it applies to
-error .adm/model.adm:377:8 policy-unused top-level policy `P062` is not used by any Entity: add `use P062` inside the Entities it applies to
-error .adm/model.adm:383:8 policy-unused top-level policy `P063` is not used by any Entity: add `use P063` inside the Entities it applies to
-error .adm/model.adm:389:8 policy-unused top-level policy `P064` is not used by any Entity: add `use P064` inside the Entities it applies to
-error .adm/model.adm:395:8 policy-unused top-level policy `P065` is not used by any Entity: add `use P065` inside the Entities it applies to
-error .adm/model.adm:401:8 policy-unused top-level policy `P066` is not used by any Entity: add `use P066` inside the Entities it applies to
-error .adm/model.adm:407:8 policy-unused top-level policy `P067` is not used by any Entity: add `use P067` inside the Entities it applies to
-error .adm/model.adm:413:8 policy-unused top-level policy `P068` is not used by any Entity: add `use P068` inside the Entities it applies to
-error .adm/model.adm:419:8 policy-unused top-level policy `P069` is not used by any Entity: add `use P069` inside the Entities it applies to
-error .adm/model.adm:425:8 policy-unused top-level policy `P070` is not used by any Entity: add `use P070` inside the Entities it applies to
-error .adm/model.adm:431:8 policy-unused top-level policy `P071` is not used by any Entity: add `use P071` inside the Entities it applies to
-error .adm/model.adm:437:8 policy-unused top-level policy `P072` is not used by any Entity: add `use P072` inside the Entities it applies to
-error .adm/model.adm:443:8 policy-unused top-level policy `P073` is not used by any Entity: add `use P073` inside the Entities it applies to
-error .adm/model.adm:449:8 policy-unused top-level policy `P074` is not used by any Entity: add `use P074` inside the Entities it applies to
-error .adm/model.adm:455:8 policy-unused top-level policy `P075` is not used by any Entity: add `use P075` inside the Entities it applies to
-error .adm/model.adm:461:8 policy-unused top-level policy `P076` is not used by any Entity: add `use P076` inside the Entities it applies to
-error .adm/model.adm:467:8 policy-unused top-level policy `P077` is not used by any Entity: add `use P077` inside the Entities it applies to
-error .adm/model.adm:473:8 policy-unused top-level policy `P078` is not used by any Entity: add `use P078` inside the Entities it applies to
-error .adm/model.adm:479:8 policy-unused top-level policy `P079` is not used by any Entity: add `use P079` inside the Entities it applies to
-error .adm/model.adm:485:8 policy-unused top-level policy `P080` is not used by any Entity: add `use P080` inside the Entities it applies to
-error .adm/model.adm:491:8 policy-unused top-level policy `P081` is not used by any Entity: add `use P081` inside the Entities it applies to
-error .adm/model.adm:497:8 policy-unused top-level policy `P082` is not used by any Entity: add `use P082` inside the Entities it applies to
-error .adm/model.adm:503:8 policy-unused top-level policy `P083` is not used by any Entity: add `use P083` inside the Entities it applies to
-error .adm/model.adm:509:8 policy-unused top-level policy `P084` is not used by any Entity: add `use P084` inside the Entities it applies to
-error .adm/model.adm:515:8 policy-unused top-level policy `P085` is not used by any Entity: add `use P085` inside the Entities it applies to
-error .adm/model.adm:521:8 policy-unused top-level policy `P086` is not used by any Entity: add `use P086` inside the Entities it applies to
-error .adm/model.adm:527:8 policy-unused top-level policy `P087` is not used by any Entity: add `use P087` inside the Entities it applies to
-error .adm/model.adm:533:8 policy-unused top-level policy `P088` is not used by any Entity: add `use P088` inside the Entities it applies to
-error .adm/model.adm:539:8 policy-unused top-level policy `P089` is not used by any Entity: add `use P089` inside the Entities it applies to
-error .adm/model.adm:545:8 policy-unused top-level policy `P090` is not used by any Entity: add `use P090` inside the Entities it applies to
-error .adm/model.adm:551:8 policy-unused top-level policy `P091` is not used by any Entity: add `use P091` inside the Entities it applies to
-error .adm/model.adm:557:8 policy-unused top-level policy `P092` is not used by any Entity: add `use P092` inside the Entities it applies to
-error .adm/model.adm:563:8 policy-unused top-level policy `P093` is not used by any Entity: add `use P093` inside the Entities it applies to
-error .adm/model.adm:569:8 policy-unused top-level policy `P094` is not used by any Entity: add `use P094` inside the Entities it applies to
-error .adm/model.adm:575:8 policy-unused top-level policy `P095` is not used by any Entity: add `use P095` inside the Entities it applies to
-error .adm/model.adm:581:8 policy-unused top-level policy `P096` is not used by any Entity: add `use P096` inside the Entities it applies to
-error .adm/model.adm:587:8 policy-unused top-level policy `P097` is not used by any Entity: add `use P097` inside the Entities it applies to
-error .adm/model.adm:593:8 policy-unused top-level policy `P098` is not used by any Entity: add `use P098` inside the Entities it applies to
-error .adm/model.adm:599:8 policy-unused top-level policy `P099` is not used by any Entity: add `use P099` inside the Entities it applies to
-error .adm/model.adm:605:8 policy-unused top-level policy `P100` is not used by any Entity: add `use P100` inside the Entities it applies to
-error .adm/model.adm:611:8 policy-unused top-level policy `P101` is not used by any Entity: add `use P101` inside the Entities it applies to
-error .adm/model.adm:617:8 policy-unused top-level policy `P102` is not used by any Entity: add `use P102` inside the Entities it applies to
-error .adm/model.adm:623:8 policy-unused top-level policy `P103` is not used by any Entity: add `use P103` inside the Entities it applies to
-error .adm/model.adm:629:8 policy-unused top-level policy `P104` is not used by any Entity: add `use P104` inside the Entities it applies to
-error .adm/model.adm:635:8 policy-unused top-level policy `P105` is not used by any Entity: add `use P105` inside the Entities it applies to
-error .adm/model.adm:641:8 policy-unused top-level policy `P106` is not used by any Entity: add `use P106` inside the Entities it applies to
-error .adm/model.adm:647:8 policy-unused top-level policy `P107` is not used by any Entity: add `use P107` inside the Entities it applies to
-error .adm/model.adm:653:8 policy-unused top-level policy `P108` is not used by any Entity: add `use P108` inside the Entities it applies to
-error .adm/model.adm:659:8 policy-unused top-level policy `P109` is not used by any Entity: add `use P109` inside the Entities it applies to
-error .adm/model.adm:665:8 policy-unused top-level policy `P110` is not used by any Entity: add `use P110` inside the Entities it applies to
-error .adm/model.adm:671:8 policy-unused top-level policy `P111` is not used by any Entity: add `use P111` inside the Entities it applies to
-error .adm/model.adm:677:8 policy-unused top-level policy `P112` is not used by any Entity: add `use P112` inside the Entities it applies to
-error .adm/model.adm:683:8 policy-unused top-level policy `P113` is not used by any Entity: add `use P113` inside the Entities it applies to
-error .adm/model.adm:689:8 policy-unused top-level policy `P114` is not used by any Entity: add `use P114` inside the Entities it applies to
-error .adm/model.adm:695:8 policy-unused top-level policy `P115` is not used by any Entity: add `use P115` inside the Entities it applies to
-error .adm/model.adm:701:8 policy-unused top-level policy `P116` is not used by any Entity: add `use P116` inside the Entities it applies to
-error .adm/model.adm:707:8 policy-unused top-level policy `P117` is not used by any Entity: add `use P117` inside the Entities it applies to
-error .adm/model.adm:713:8 policy-unused top-level policy `P118` is not used by any Entity: add `use P118` inside the Entities it applies to
-error .adm/model.adm:719:8 policy-unused top-level policy `P119` is not used by any Entity: add `use P119` inside the Entities it applies to
-error .adm/model.adm:725:8 policy-unused top-level policy `P120` is not used by any Entity: add `use P120` inside the Entities it applies to
-error .adm/model.adm:731:8 policy-unused top-level policy `P121` is not used by any Entity: add `use P121` inside the Entities it applies to
-error .adm/model.adm:737:8 policy-unused top-level policy `P122` is not used by any Entity: add `use P122` inside the Entities it applies to
-error .adm/model.adm:743:8 policy-unused top-level policy `P123` is not used by any Entity: add `use P123` inside the Entities it applies to
-error .adm/model.adm:749:8 policy-unused top-level policy `P124` is not used by any Entity: add `use P124` inside the Entities it applies to
-error .adm/model.adm:755:8 policy-unused top-level policy `P125` is not used by any Entity: add `use P125` inside the Entities it applies to
-error .adm/model.adm:761:8 policy-unused top-level policy `P126` is not used by any Entity: add `use P126` inside the Entities it applies to
-error .adm/model.adm:767:8 policy-unused top-level policy `P127` is not used by any Entity: add `use P127` inside the Entities it applies to
-error .adm/model.adm:773:8 policy-unused top-level policy `P128` is not used by any Entity: add `use P128` inside the Entities it applies to
-error .adm/model.adm:779:8 policy-unused top-level policy `P129` is not used by any Entity: add `use P129` inside the Entities it applies to
-error .adm/model.adm:785:8 policy-unused top-level policy `P130` is not used by any Entity: add `use P130` inside the Entities it applies to
-error .adm/model.adm:791:8 policy-unused top-level policy `P131` is not used by any Entity: add `use P131` inside the Entities it applies to
-error .adm/model.adm:797:8 policy-unused top-level policy `P132` is not used by any Entity: add `use P132` inside the Entities it applies to
-error .adm/model.adm:803:8 policy-unused top-level policy `P133` is not used by any Entity: add `use P133` inside the Entities it applies to
-error .adm/model.adm:809:8 policy-unused top-level policy `P134` is not used by any Entity: add `use P134` inside the Entities it applies to
-error .adm/model.adm:815:8 policy-unused top-level policy `P135` is not used by any Entity: add `use P135` inside the Entities it applies to
-error .adm/model.adm:821:8 policy-unused top-level policy `P136` is not used by any Entity: add `use P136` inside the Entities it applies to
-error .adm/model.adm:827:8 policy-unused top-level policy `P137` is not used by any Entity: add `use P137` inside the Entities it applies to
-error .adm/model.adm:833:8 policy-unused top-level policy `P138` is not used by any Entity: add `use P138` inside the Entities it applies to
-error .adm/model.adm:839:8 policy-unused top-level policy `P139` is not used by any Entity: add `use P139` inside the Entities it applies to
-error .adm/model.adm:845:8 policy-unused top-level policy `P140` is not used by any Entity: add `use P140` inside the Entities it applies to
-error .adm/model.adm:851:8 policy-unused top-level policy `P141` is not used by any Entity: add `use P141` inside the Entities it applies to
-error .adm/model.adm:857:8 policy-unused top-level policy `P142` is not used by any Entity: add `use P142` inside the Entities it applies to
-error .adm/model.adm:863:8 policy-unused top-level policy `P143` is not used by any Entity: add `use P143` inside the Entities it applies to
-error .adm/model.adm:869:8 policy-unused top-level policy `P144` is not used by any Entity: add `use P144` inside the Entities it applies to
-error .adm/model.adm:875:8 policy-unused top-level policy `P145` is not used by any Entity: add `use P145` inside the Entities it applies to
-error .adm/model.adm:881:8 policy-unused top-level policy `P146` is not used by any Entity: add `use P146` inside the Entities it applies to
-error .adm/model.adm:887:8 policy-unused top-level policy `P147` is not used by any Entity: add `use P147` inside the Entities it applies to
-error .adm/model.adm:893:8 policy-unused top-level policy `P148` is not used by any Entity: add `use P148` inside the Entities it applies to
-error .adm/model.adm:899:8 policy-unused top-level policy `P149` is not used by any Entity: add `use P149` inside the Entities it applies to
-error .adm/model.adm:905:8 policy-unused top-level policy `P150` is not used by any Entity: add `use P150` inside the Entities it applies to
-error .adm/model.adm:911:8 policy-unused top-level policy `P151` is not used by any Entity: add `use P151` inside the Entities it applies to
-error .adm/model.adm:917:8 policy-unused top-level policy `P152` is not used by any Entity: add `use P152` inside the Entities it applies to
-error .adm/model.adm:923:8 policy-unused top-level policy `P153` is not used by any Entity: add `use P153` inside the Entities it applies to
-error .adm/model.adm:929:8 policy-unused top-level policy `P154` is not used by any Entity: add `use P154` inside the Entities it applies to
-error .adm/model.adm:935:8 policy-unused top-level policy `P155` is not used by any Entity: add `use P155` inside the Entities it applies to
-error .adm/model.adm:941:8 policy-unused top-level policy `P156` is not used by any Entity: add `use P156` inside the Entities it applies to
-error .adm/model.adm:947:8 policy-unused top-level policy `P157` is not used by any Entity: add `use P157` inside the Entities it applies to
-error .adm/model.adm:953:8 policy-unused top-level policy `P158` is not used by any Entity: add `use P158` inside the Entities it applies to
-error .adm/model.adm:959:8 policy-unused top-level policy `P159` is not used by any Entity: add `use P159` inside the Entities it applies to
-error .adm/model.adm:965:8 policy-unused top-level policy `P160` is not used by any Entity: add `use P160` inside the Entities it applies to
-error .adm/model.adm:971:8 policy-unused top-level policy `P161` is not used by any Entity: add `use P161` inside the Entities it applies to
-error .adm/model.adm:977:8 policy-unused top-level policy `P162` is not used by any Entity: add `use P162` inside the Entities it applies to
-error .adm/model.adm:983:8 policy-unused top-level policy `P163` is not used by any Entity: add `use P163` inside the Entities it applies to
-error .adm/model.adm:989:8 policy-unused top-level policy `P164` is not used by any Entity: add `use P164` inside the Entities it applies to
-error .adm/model.adm:995:8 policy-unused top-level policy `P165` is not used by any Entity: add `use P165` inside the Entities it applies to
-error .adm/model.adm:1001:8 policy-unused top-level policy `P166` is not used by any Entity: add `use P166` inside the Entities it applies to
-error .adm/model.adm:1007:8 policy-unused top-level policy `P167` is not used by any Entity: add `use P167` inside the Entities it applies to
-error .adm/model.adm:1013:8 policy-unused top-level policy `P168` is not used by any Entity: add `use P168` inside the Entities it applies to
-error .adm/model.adm:1019:8 policy-unused top-level policy `P169` is not used by any Entity: add `use P169` inside the Entities it applies to
-error .adm/model.adm:1025:8 policy-unused top-level policy `P170` is not used by any Entity: add `use P170` inside the Entities it applies to
-error .adm/model.adm:1031:8 policy-unused top-level policy `P171` is not used by any Entity: add `use P171` inside the Entities it applies to
-error .adm/model.adm:1037:8 policy-unused top-level policy `P172` is not used by any Entity: add `use P172` inside the Entities it applies to
-error .adm/model.adm:1043:8 policy-unused top-level policy `P173` is not used by any Entity: add `use P173` inside the Entities it applies to
-error .adm/model.adm:1049:8 policy-unused top-level policy `P174` is not used by any Entity: add `use P174` inside the Entities it applies to
-error .adm/model.adm:1055:8 policy-unused top-level policy `P175` is not used by any Entity: add `use P175` inside the Entities it applies to
-error .adm/model.adm:1061:8 policy-unused top-level policy `P176` is not used by any Entity: add `use P176` inside the Entities it applies to
-error .adm/model.adm:1067:8 policy-unused top-level policy `P177` is not used by any Entity: add `use P177` inside the Entities it applies to
-error .adm/model.adm:1073:8 policy-unused top-level policy `P178` is not used by any Entity: add `use P178` inside the Entities it applies to
-error .adm/model.adm:1079:8 policy-unused top-level policy `P179` is not used by any Entity: add `use P179` inside the Entities it applies to
-error .adm/model.adm:1085:8 policy-unused top-level policy `P180` is not used by any Entity: add `use P180` inside the Entities it applies to
-error .adm/model.adm:1091:8 policy-unused top-level policy `P181` is not used by any Entity: add `use P181` inside the Entities it applies to
-error .adm/model.adm:1097:8 policy-unused top-level policy `P182` is not used by any Entity: add `use P182` inside the Entities it applies to
-error .adm/model.adm:1103:8 policy-unused top-level policy `P183` is not used by any Entity: add `use P183` inside the Entities it applies to
-error .adm/model.adm:1109:8 policy-unused top-level policy `P184` is not used by any Entity: add `use P184` inside the Entities it applies to
-error .adm/model.adm:1115:8 policy-unused top-level policy `P185` is not used by any Entity: add `use P185` inside the Entities it applies to
-error .adm/model.adm:1121:8 policy-unused top-level policy `P186` is not used by any Entity: add `use P186` inside the Entities it applies to
-error .adm/model.adm:1127:8 policy-unused top-level policy `P187` is not used by any Entity: add `use P187` inside the Entities it applies to
-error .adm/model.adm:1133:8 policy-unused top-level policy `P188` is not used by any Entity: add `use P188` inside the Entities it applies to
-error .adm/model.adm:1139:8 policy-unused top-level policy `P189` is not used by any Entity: add `use P189` inside the Entities it applies to
-error .adm/model.adm:1145:8 policy-unused top-level policy `P190` is not used by any Entity: add `use P190` inside the Entities it applies to
-error .adm/model.adm:1151:8 policy-unused top-level policy `P191` is not used by any Entity: add `use P191` inside the Entities it applies to
-error .adm/model.adm:1157:8 policy-unused top-level policy `P192` is not used by any Entity: add `use P192` inside the Entities it applies to
-error .adm/model.adm:1163:8 policy-unused top-level policy `P193` is not used by any Entity: add `use P193` inside the Entities it applies to
-error .adm/model.adm:1169:8 policy-unused top-level policy `P194` is not used by any Entity: add `use P194` inside the Entities it applies to
-error .adm/model.adm:1175:8 policy-unused top-level policy `P195` is not used by any Entity: add `use P195` inside the Entities it applies to
-error .adm/model.adm:1181:8 policy-unused top-level policy `P196` is not used by any Entity: add `use P196` inside the Entities it applies to
-error .adm/model.adm:1187:8 policy-unused top-level policy `P197` is not used by any Entity: add `use P197` inside the Entities it applies to
-error .adm/model.adm:1193:8 policy-unused top-level policy `P198` is not used by any Entity: add `use P198` inside the Entities it applies to
-error .adm/model.adm:1199:8 policy-unused top-level policy `P199` is not used by any Entity: add `use P199` inside the Entities it applies to
-error .adm/model.adm:1205:8 policy-unused top-level policy `P200` is not used by any Entity: add `use P200` inside the Entities it applies to
-error .adm/model.adm:1211:8 policy-unused top-level policy `P201` is not used by any Entity: add `use P201` inside the Entities it applies to
-error .adm/model.adm:1217:8 policy-unused top-level policy `P202` is not used by any Entity: add `use P202` inside the Entities it applies to
-error .adm/model.adm:1223:8 policy-unused top-level policy `P203` is not used by any Entity: add `use P203` inside the Entities it applies to
-error .adm/model.adm:1229:8 policy-unused top-level policy `P204` is not used by any Entity: add `use P204` inside the Entities it applies to
+error .adm/model.adm:5:1 removed-shared-policy top-level shared `policy` was removed in adm 0.2: move it into the `model` block (model-wide) or an `entity` block (single Entity) · run adm guide upgrade
+error .adm/model.adm:11:1 removed-shared-policy top-level shared `policy` was removed in adm 0.2: move it into the `model` block (model-wide) or an `entity` block (single Entity) · run adm guide upgrade
+error .adm/model.adm:17:1 removed-shared-policy top-level shared `policy` was removed in adm 0.2: move it into the `model` block (model-wide) or an `entity` block (single Entity) · run adm guide upgrade
+error .adm/model.adm:23:1 removed-shared-policy top-level shared `policy` was removed in adm 0.2: move it into the `model` block (model-wide) or an `entity` block (single Entity) · run adm guide upgrade
+error .adm/model.adm:29:1 removed-shared-policy top-level shared `policy` was removed in adm 0.2: move it into the `model` block (model-wide) or an `entity` block (single Entity) · run adm guide upgrade
+error .adm/model.adm:35:1 removed-shared-policy top-level shared `policy` was removed in adm 0.2: move it into the `model` block (model-wide) or an `entity` block (single Entity) · run adm guide upgrade
+error .adm/model.adm:41:1 removed-shared-policy top-level shared `policy` was removed in adm 0.2: move it into the `model` block (model-wide) or an `entity` block (single Entity) · run adm guide upgrade
+error .adm/model.adm:47:1 removed-shared-policy top-level shared `policy` was removed in adm 0.2: move it into the `model` block (model-wide) or an `entity` block (single Entity) · run adm guide upgrade
+error .adm/model.adm:53:1 removed-shared-policy top-level shared `policy` was removed in adm 0.2: move it into the `model` block (model-wide) or an `entity` block (single Entity) · run adm guide upgrade
+error .adm/model.adm:59:1 removed-shared-policy top-level shared `policy` was removed in adm 0.2: move it into the `model` block (model-wide) or an `entity` block (single Entity) · run adm guide upgrade
+error .adm/model.adm:65:1 removed-shared-policy top-level shared `policy` was removed in adm 0.2: move it into the `model` block (model-wide) or an `entity` block (single Entity) · run adm guide upgrade
+error .adm/model.adm:71:1 removed-shared-policy top-level shared `policy` was removed in adm 0.2: move it into the `model` block (model-wide) or an `entity` block (single Entity) · run adm guide upgrade
+error .adm/model.adm:77:1 removed-shared-policy top-level shared `policy` was removed in adm 0.2: move it into the `model` block (model-wide) or an `entity` block (single Entity) · run adm guide upgrade
+error .adm/model.adm:83:1 removed-shared-policy top-level shared `policy` was removed in adm 0.2: move it into the `model` block (model-wide) or an `entity` block (single Entity) · run adm guide upgrade
+error .adm/model.adm:89:1 removed-shared-policy top-level shared `policy` was removed in adm 0.2: move it into the `model` block (model-wide) or an `entity` block (single Entity) · run adm guide upgrade
+error .adm/model.adm:95:1 removed-shared-policy top-level shared `policy` was removed in adm 0.2: move it into the `model` block (model-wide) or an `entity` block (single Entity) · run adm guide upgrade
+error .adm/model.adm:101:1 removed-shared-policy top-level shared `policy` was removed in adm 0.2: move it into the `model` block (model-wide) or an `entity` block (single Entity) · run adm guide upgrade
+error .adm/model.adm:107:1 removed-shared-policy top-level shared `policy` was removed in adm 0.2: move it into the `model` block (model-wide) or an `entity` block (single Entity) · run adm guide upgrade
+error .adm/model.adm:113:1 removed-shared-policy top-level shared `policy` was removed in adm 0.2: move it into the `model` block (model-wide) or an `entity` block (single Entity) · run adm guide upgrade
+error .adm/model.adm:119:1 removed-shared-policy top-level shared `policy` was removed in adm 0.2: move it into the `model` block (model-wide) or an `entity` block (single Entity) · run adm guide upgrade
+error .adm/model.adm:125:1 removed-shared-policy top-level shared `policy` was removed in adm 0.2: move it into the `model` block (model-wide) or an `entity` block (single Entity) · run adm guide upgrade
+error .adm/model.adm:131:1 removed-shared-policy top-level shared `policy` was removed in adm 0.2: move it into the `model` block (model-wide) or an `entity` block (single Entity) · run adm guide upgrade
+error .adm/model.adm:137:1 removed-shared-policy top-level shared `policy` was removed in adm 0.2: move it into the `model` block (model-wide) or an `entity` block (single Entity) · run adm guide upgrade
+error .adm/model.adm:143:1 removed-shared-policy top-level shared `policy` was removed in adm 0.2: move it into the `model` block (model-wide) or an `entity` block (single Entity) · run adm guide upgrade
+error .adm/model.adm:149:1 removed-shared-policy top-level shared `policy` was removed in adm 0.2: move it into the `model` block (model-wide) or an `entity` block (single Entity) · run adm guide upgrade
+error .adm/model.adm:155:1 removed-shared-policy top-level shared `policy` was removed in adm 0.2: move it into the `model` block (model-wide) or an `entity` block (single Entity) · run adm guide upgrade
+error .adm/model.adm:161:1 removed-shared-policy top-level shared `policy` was removed in adm 0.2: move it into the `model` block (model-wide) or an `entity` block (single Entity) · run adm guide upgrade
+error .adm/model.adm:167:1 removed-shared-policy top-level shared `policy` was removed in adm 0.2: move it into the `model` block (model-wide) or an `entity` block (single Entity) · run adm guide upgrade
+error .adm/model.adm:173:1 removed-shared-policy top-level shared `policy` was removed in adm 0.2: move it into the `model` block (model-wide) or an `entity` block (single Entity) · run adm guide upgrade
+error .adm/model.adm:179:1 removed-shared-policy top-level shared `policy` was removed in adm 0.2: move it into the `model` block (model-wide) or an `entity` block (single Entity) · run adm guide upgrade
+error .adm/model.adm:185:1 removed-shared-policy top-level shared `policy` was removed in adm 0.2: move it into the `model` block (model-wide) or an `entity` block (single Entity) · run adm guide upgrade
+error .adm/model.adm:191:1 removed-shared-policy top-level shared `policy` was removed in adm 0.2: move it into the `model` block (model-wide) or an `entity` block (single Entity) · run adm guide upgrade
+error .adm/model.adm:197:1 removed-shared-policy top-level shared `policy` was removed in adm 0.2: move it into the `model` block (model-wide) or an `entity` block (single Entity) · run adm guide upgrade
+error .adm/model.adm:203:1 removed-shared-policy top-level shared `policy` was removed in adm 0.2: move it into the `model` block (model-wide) or an `entity` block (single Entity) · run adm guide upgrade
+error .adm/model.adm:209:1 removed-shared-policy top-level shared `policy` was removed in adm 0.2: move it into the `model` block (model-wide) or an `entity` block (single Entity) · run adm guide upgrade
+error .adm/model.adm:215:1 removed-shared-policy top-level shared `policy` was removed in adm 0.2: move it into the `model` block (model-wide) or an `entity` block (single Entity) · run adm guide upgrade
+error .adm/model.adm:221:1 removed-shared-policy top-level shared `policy` was removed in adm 0.2: move it into the `model` block (model-wide) or an `entity` block (single Entity) · run adm guide upgrade
+error .adm/model.adm:227:1 removed-shared-policy top-level shared `policy` was removed in adm 0.2: move it into the `model` block (model-wide) or an `entity` block (single Entity) · run adm guide upgrade
+error .adm/model.adm:233:1 removed-shared-policy top-level shared `policy` was removed in adm 0.2: move it into the `model` block (model-wide) or an `entity` block (single Entity) · run adm guide upgrade
+error .adm/model.adm:239:1 removed-shared-policy top-level shared `policy` was removed in adm 0.2: move it into the `model` block (model-wide) or an `entity` block (single Entity) · run adm guide upgrade
+error .adm/model.adm:245:1 removed-shared-policy top-level shared `policy` was removed in adm 0.2: move it into the `model` block (model-wide) or an `entity` block (single Entity) · run adm guide upgrade
+error .adm/model.adm:251:1 removed-shared-policy top-level shared `policy` was removed in adm 0.2: move it into the `model` block (model-wide) or an `entity` block (single Entity) · run adm guide upgrade
+error .adm/model.adm:257:1 removed-shared-policy top-level shared `policy` was removed in adm 0.2: move it into the `model` block (model-wide) or an `entity` block (single Entity) · run adm guide upgrade
+error .adm/model.adm:263:1 removed-shared-policy top-level shared `policy` was removed in adm 0.2: move it into the `model` block (model-wide) or an `entity` block (single Entity) · run adm guide upgrade
+error .adm/model.adm:269:1 removed-shared-policy top-level shared `policy` was removed in adm 0.2: move it into the `model` block (model-wide) or an `entity` block (single Entity) · run adm guide upgrade
+error .adm/model.adm:275:1 removed-shared-policy top-level shared `policy` was removed in adm 0.2: move it into the `model` block (model-wide) or an `entity` block (single Entity) · run adm guide upgrade
+error .adm/model.adm:281:1 removed-shared-policy top-level shared `policy` was removed in adm 0.2: move it into the `model` block (model-wide) or an `entity` block (single Entity) · run adm guide upgrade
+error .adm/model.adm:287:1 removed-shared-policy top-level shared `policy` was removed in adm 0.2: move it into the `model` block (model-wide) or an `entity` block (single Entity) · run adm guide upgrade
+error .adm/model.adm:293:1 removed-shared-policy top-level shared `policy` was removed in adm 0.2: move it into the `model` block (model-wide) or an `entity` block (single Entity) · run adm guide upgrade
+error .adm/model.adm:299:1 removed-shared-policy top-level shared `policy` was removed in adm 0.2: move it into the `model` block (model-wide) or an `entity` block (single Entity) · run adm guide upgrade
+error .adm/model.adm:305:1 removed-shared-policy top-level shared `policy` was removed in adm 0.2: move it into the `model` block (model-wide) or an `entity` block (single Entity) · run adm guide upgrade
+error .adm/model.adm:311:1 removed-shared-policy top-level shared `policy` was removed in adm 0.2: move it into the `model` block (model-wide) or an `entity` block (single Entity) · run adm guide upgrade
+error .adm/model.adm:317:1 removed-shared-policy top-level shared `policy` was removed in adm 0.2: move it into the `model` block (model-wide) or an `entity` block (single Entity) · run adm guide upgrade
+error .adm/model.adm:323:1 removed-shared-policy top-level shared `policy` was removed in adm 0.2: move it into the `model` block (model-wide) or an `entity` block (single Entity) · run adm guide upgrade
+error .adm/model.adm:329:1 removed-shared-policy top-level shared `policy` was removed in adm 0.2: move it into the `model` block (model-wide) or an `entity` block (single Entity) · run adm guide upgrade
+error .adm/model.adm:335:1 removed-shared-policy top-level shared `policy` was removed in adm 0.2: move it into the `model` block (model-wide) or an `entity` block (single Entity) · run adm guide upgrade
+error .adm/model.adm:341:1 removed-shared-policy top-level shared `policy` was removed in adm 0.2: move it into the `model` block (model-wide) or an `entity` block (single Entity) · run adm guide upgrade
+error .adm/model.adm:347:1 removed-shared-policy top-level shared `policy` was removed in adm 0.2: move it into the `model` block (model-wide) or an `entity` block (single Entity) · run adm guide upgrade
+error .adm/model.adm:353:1 removed-shared-policy top-level shared `policy` was removed in adm 0.2: move it into the `model` block (model-wide) or an `entity` block (single Entity) · run adm guide upgrade
+error .adm/model.adm:359:1 removed-shared-policy top-level shared `policy` was removed in adm 0.2: move it into the `model` block (model-wide) or an `entity` block (single Entity) · run adm guide upgrade
+error .adm/model.adm:365:1 removed-shared-policy top-level shared `policy` was removed in adm 0.2: move it into the `model` block (model-wide) or an `entity` block (single Entity) · run adm guide upgrade
+error .adm/model.adm:371:1 removed-shared-policy top-level shared `policy` was removed in adm 0.2: move it into the `model` block (model-wide) or an `entity` block (single Entity) · run adm guide upgrade
+error .adm/model.adm:377:1 removed-shared-policy top-level shared `policy` was removed in adm 0.2: move it into the `model` block (model-wide) or an `entity` block (single Entity) · run adm guide upgrade
+error .adm/model.adm:383:1 removed-shared-policy top-level shared `policy` was removed in adm 0.2: move it into the `model` block (model-wide) or an `entity` block (single Entity) · run adm guide upgrade
+error .adm/model.adm:389:1 removed-shared-policy top-level shared `policy` was removed in adm 0.2: move it into the `model` block (model-wide) or an `entity` block (single Entity) · run adm guide upgrade
+error .adm/model.adm:395:1 removed-shared-policy top-level shared `policy` was removed in adm 0.2: move it into the `model` block (model-wide) or an `entity` block (single Entity) · run adm guide upgrade
+error .adm/model.adm:401:1 removed-shared-policy top-level shared `policy` was removed in adm 0.2: move it into the `model` block (model-wide) or an `entity` block (single Entity) · run adm guide upgrade
+error .adm/model.adm:407:1 removed-shared-policy top-level shared `policy` was removed in adm 0.2: move it into the `model` block (model-wide) or an `entity` block (single Entity) · run adm guide upgrade
+error .adm/model.adm:413:1 removed-shared-policy top-level shared `policy` was removed in adm 0.2: move it into the `model` block (model-wide) or an `entity` block (single Entity) · run adm guide upgrade
+error .adm/model.adm:419:1 removed-shared-policy top-level shared `policy` was removed in adm 0.2: move it into the `model` block (model-wide) or an `entity` block (single Entity) · run adm guide upgrade
+error .adm/model.adm:425:1 removed-shared-policy top-level shared `policy` was removed in adm 0.2: move it into the `model` block (model-wide) or an `entity` block (single Entity) · run adm guide upgrade
+error .adm/model.adm:431:1 removed-shared-policy top-level shared `policy` was removed in adm 0.2: move it into the `model` block (model-wide) or an `entity` block (single Entity) · run adm guide upgrade
+error .adm/model.adm:437:1 removed-shared-policy top-level shared `policy` was removed in adm 0.2: move it into the `model` block (model-wide) or an `entity` block (single Entity) · run adm guide upgrade
+error .adm/model.adm:443:1 removed-shared-policy top-level shared `policy` was removed in adm 0.2: move it into the `model` block (model-wide) or an `entity` block (single Entity) · run adm guide upgrade
+error .adm/model.adm:449:1 removed-shared-policy top-level shared `policy` was removed in adm 0.2: move it into the `model` block (model-wide) or an `entity` block (single Entity) · run adm guide upgrade
+error .adm/model.adm:455:1 removed-shared-policy top-level shared `policy` was removed in adm 0.2: move it into the `model` block (model-wide) or an `entity` block (single Entity) · run adm guide upgrade
+error .adm/model.adm:461:1 removed-shared-policy top-level shared `policy` was removed in adm 0.2: move it into the `model` block (model-wide) or an `entity` block (single Entity) · run adm guide upgrade
+error .adm/model.adm:467:1 removed-shared-policy top-level shared `policy` was removed in adm 0.2: move it into the `model` block (model-wide) or an `entity` block (single Entity) · run adm guide upgrade
+error .adm/model.adm:473:1 removed-shared-policy top-level shared `policy` was removed in adm 0.2: move it into the `model` block (model-wide) or an `entity` block (single Entity) · run adm guide upgrade
+error .adm/model.adm:479:1 removed-shared-policy top-level shared `policy` was removed in adm 0.2: move it into the `model` block (model-wide) or an `entity` block (single Entity) · run adm guide upgrade
+error .adm/model.adm:485:1 removed-shared-policy top-level shared `policy` was removed in adm 0.2: move it into the `model` block (model-wide) or an `entity` block (single Entity) · run adm guide upgrade
+error .adm/model.adm:491:1 removed-shared-policy top-level shared `policy` was removed in adm 0.2: move it into the `model` block (model-wide) or an `entity` block (single Entity) · run adm guide upgrade
+error .adm/model.adm:497:1 removed-shared-policy top-level shared `policy` was removed in adm 0.2: move it into the `model` block (model-wide) or an `entity` block (single Entity) · run adm guide upgrade
+error .adm/model.adm:503:1 removed-shared-policy top-level shared `policy` was removed in adm 0.2: move it into the `model` block (model-wide) or an `entity` block (single Entity) · run adm guide upgrade
+error .adm/model.adm:509:1 removed-shared-policy top-level shared `policy` was removed in adm 0.2: move it into the `model` block (model-wide) or an `entity` block (single Entity) · run adm guide upgrade
+error .adm/model.adm:515:1 removed-shared-policy top-level shared `policy` was removed in adm 0.2: move it into the `model` block (model-wide) or an `entity` block (single Entity) · run adm guide upgrade
+error .adm/model.adm:521:1 removed-shared-policy top-level shared `policy` was removed in adm 0.2: move it into the `model` block (model-wide) or an `entity` block (single Entity) · run adm guide upgrade
+error .adm/model.adm:527:1 removed-shared-policy top-level shared `policy` was removed in adm 0.2: move it into the `model` block (model-wide) or an `entity` block (single Entity) · run adm guide upgrade
+error .adm/model.adm:533:1 removed-shared-policy top-level shared `policy` was removed in adm 0.2: move it into the `model` block (model-wide) or an `entity` block (single Entity) · run adm guide upgrade
+error .adm/model.adm:539:1 removed-shared-policy top-level shared `policy` was removed in adm 0.2: move it into the `model` block (model-wide) or an `entity` block (single Entity) · run adm guide upgrade
+error .adm/model.adm:545:1 removed-shared-policy top-level shared `policy` was removed in adm 0.2: move it into the `model` block (model-wide) or an `entity` block (single Entity) · run adm guide upgrade
+error .adm/model.adm:551:1 removed-shared-policy top-level shared `policy` was removed in adm 0.2: move it into the `model` block (model-wide) or an `entity` block (single Entity) · run adm guide upgrade
+error .adm/model.adm:557:1 removed-shared-policy top-level shared `policy` was removed in adm 0.2: move it into the `model` block (model-wide) or an `entity` block (single Entity) · run adm guide upgrade
+error .adm/model.adm:563:1 removed-shared-policy top-level shared `policy` was removed in adm 0.2: move it into the `model` block (model-wide) or an `entity` block (single Entity) · run adm guide upgrade
+error .adm/model.adm:569:1 removed-shared-policy top-level shared `policy` was removed in adm 0.2: move it into the `model` block (model-wide) or an `entity` block (single Entity) · run adm guide upgrade
+error .adm/model.adm:575:1 removed-shared-policy top-level shared `policy` was removed in adm 0.2: move it into the `model` block (model-wide) or an `entity` block (single Entity) · run adm guide upgrade
+error .adm/model.adm:581:1 removed-shared-policy top-level shared `policy` was removed in adm 0.2: move it into the `model` block (model-wide) or an `entity` block (single Entity) · run adm guide upgrade
+error .adm/model.adm:587:1 removed-shared-policy top-level shared `policy` was removed in adm 0.2: move it into the `model` block (model-wide) or an `entity` block (single Entity) · run adm guide upgrade
+error .adm/model.adm:593:1 removed-shared-policy top-level shared `policy` was removed in adm 0.2: move it into the `model` block (model-wide) or an `entity` block (single Entity) · run adm guide upgrade
+error .adm/model.adm:599:1 removed-shared-policy top-level shared `policy` was removed in adm 0.2: move it into the `model` block (model-wide) or an `entity` block (single Entity) · run adm guide upgrade
+error .adm/model.adm:605:1 removed-shared-policy top-level shared `policy` was removed in adm 0.2: move it into the `model` block (model-wide) or an `entity` block (single Entity) · run adm guide upgrade
+error .adm/model.adm:611:1 removed-shared-policy top-level shared `policy` was removed in adm 0.2: move it into the `model` block (model-wide) or an `entity` block (single Entity) · run adm guide upgrade
+error .adm/model.adm:617:1 removed-shared-policy top-level shared `policy` was removed in adm 0.2: move it into the `model` block (model-wide) or an `entity` block (single Entity) · run adm guide upgrade
+error .adm/model.adm:623:1 removed-shared-policy top-level shared `policy` was removed in adm 0.2: move it into the `model` block (model-wide) or an `entity` block (single Entity) · run adm guide upgrade
+error .adm/model.adm:629:1 removed-shared-policy top-level shared `policy` was removed in adm 0.2: move it into the `model` block (model-wide) or an `entity` block (single Entity) · run adm guide upgrade
+error .adm/model.adm:635:1 removed-shared-policy top-level shared `policy` was removed in adm 0.2: move it into the `model` block (model-wide) or an `entity` block (single Entity) · run adm guide upgrade
+error .adm/model.adm:641:1 removed-shared-policy top-level shared `policy` was removed in adm 0.2: move it into the `model` block (model-wide) or an `entity` block (single Entity) · run adm guide upgrade
+error .adm/model.adm:647:1 removed-shared-policy top-level shared `policy` was removed in adm 0.2: move it into the `model` block (model-wide) or an `entity` block (single Entity) · run adm guide upgrade
+error .adm/model.adm:653:1 removed-shared-policy top-level shared `policy` was removed in adm 0.2: move it into the `model` block (model-wide) or an `entity` block (single Entity) · run adm guide upgrade
+error .adm/model.adm:659:1 removed-shared-policy top-level shared `policy` was removed in adm 0.2: move it into the `model` block (model-wide) or an `entity` block (single Entity) · run adm guide upgrade
+error .adm/model.adm:665:1 removed-shared-policy top-level shared `policy` was removed in adm 0.2: move it into the `model` block (model-wide) or an `entity` block (single Entity) · run adm guide upgrade
+error .adm/model.adm:671:1 removed-shared-policy top-level shared `policy` was removed in adm 0.2: move it into the `model` block (model-wide) or an `entity` block (single Entity) · run adm guide upgrade
+error .adm/model.adm:677:1 removed-shared-policy top-level shared `policy` was removed in adm 0.2: move it into the `model` block (model-wide) or an `entity` block (single Entity) · run adm guide upgrade
+error .adm/model.adm:683:1 removed-shared-policy top-level shared `policy` was removed in adm 0.2: move it into the `model` block (model-wide) or an `entity` block (single Entity) · run adm guide upgrade
+error .adm/model.adm:689:1 removed-shared-policy top-level shared `policy` was removed in adm 0.2: move it into the `model` block (model-wide) or an `entity` block (single Entity) · run adm guide upgrade
+error .adm/model.adm:695:1 removed-shared-policy top-level shared `policy` was removed in adm 0.2: move it into the `model` block (model-wide) or an `entity` block (single Entity) · run adm guide upgrade
+error .adm/model.adm:701:1 removed-shared-policy top-level shared `policy` was removed in adm 0.2: move it into the `model` block (model-wide) or an `entity` block (single Entity) · run adm guide upgrade
+error .adm/model.adm:707:1 removed-shared-policy top-level shared `policy` was removed in adm 0.2: move it into the `model` block (model-wide) or an `entity` block (single Entity) · run adm guide upgrade
+error .adm/model.adm:713:1 removed-shared-policy top-level shared `policy` was removed in adm 0.2: move it into the `model` block (model-wide) or an `entity` block (single Entity) · run adm guide upgrade
+error .adm/model.adm:719:1 removed-shared-policy top-level shared `policy` was removed in adm 0.2: move it into the `model` block (model-wide) or an `entity` block (single Entity) · run adm guide upgrade
+error .adm/model.adm:725:1 removed-shared-policy top-level shared `policy` was removed in adm 0.2: move it into the `model` block (model-wide) or an `entity` block (single Entity) · run adm guide upgrade
+error .adm/model.adm:731:1 removed-shared-policy top-level shared `policy` was removed in adm 0.2: move it into the `model` block (model-wide) or an `entity` block (single Entity) · run adm guide upgrade
+error .adm/model.adm:737:1 removed-shared-policy top-level shared `policy` was removed in adm 0.2: move it into the `model` block (model-wide) or an `entity` block (single Entity) · run adm guide upgrade
+error .adm/model.adm:743:1 removed-shared-policy top-level shared `policy` was removed in adm 0.2: move it into the `model` block (model-wide) or an `entity` block (single Entity) · run adm guide upgrade
+error .adm/model.adm:749:1 removed-shared-policy top-level shared `policy` was removed in adm 0.2: move it into the `model` block (model-wide) or an `entity` block (single Entity) · run adm guide upgrade
+error .adm/model.adm:755:1 removed-shared-policy top-level shared `policy` was removed in adm 0.2: move it into the `model` block (model-wide) or an `entity` block (single Entity) · run adm guide upgrade
+error .adm/model.adm:761:1 removed-shared-policy top-level shared `policy` was removed in adm 0.2: move it into the `model` block (model-wide) or an `entity` block (single Entity) · run adm guide upgrade
+error .adm/model.adm:767:1 removed-shared-policy top-level shared `policy` was removed in adm 0.2: move it into the `model` block (model-wide) or an `entity` block (single Entity) · run adm guide upgrade
+error .adm/model.adm:773:1 removed-shared-policy top-level shared `policy` was removed in adm 0.2: move it into the `model` block (model-wide) or an `entity` block (single Entity) · run adm guide upgrade
+error .adm/model.adm:779:1 removed-shared-policy top-level shared `policy` was removed in adm 0.2: move it into the `model` block (model-wide) or an `entity` block (single Entity) · run adm guide upgrade
+error .adm/model.adm:785:1 removed-shared-policy top-level shared `policy` was removed in adm 0.2: move it into the `model` block (model-wide) or an `entity` block (single Entity) · run adm guide upgrade
+error .adm/model.adm:791:1 removed-shared-policy top-level shared `policy` was removed in adm 0.2: move it into the `model` block (model-wide) or an `entity` block (single Entity) · run adm guide upgrade
+error .adm/model.adm:797:1 removed-shared-policy top-level shared `policy` was removed in adm 0.2: move it into the `model` block (model-wide) or an `entity` block (single Entity) · run adm guide upgrade
+error .adm/model.adm:803:1 removed-shared-policy top-level shared `policy` was removed in adm 0.2: move it into the `model` block (model-wide) or an `entity` block (single Entity) · run adm guide upgrade
+error .adm/model.adm:809:1 removed-shared-policy top-level shared `policy` was removed in adm 0.2: move it into the `model` block (model-wide) or an `entity` block (single Entity) · run adm guide upgrade
+error .adm/model.adm:815:1 removed-shared-policy top-level shared `policy` was removed in adm 0.2: move it into the `model` block (model-wide) or an `entity` block (single Entity) · run adm guide upgrade
+error .adm/model.adm:821:1 removed-shared-policy top-level shared `policy` was removed in adm 0.2: move it into the `model` block (model-wide) or an `entity` block (single Entity) · run adm guide upgrade
+error .adm/model.adm:827:1 removed-shared-policy top-level shared `policy` was removed in adm 0.2: move it into the `model` block (model-wide) or an `entity` block (single Entity) · run adm guide upgrade
+error .adm/model.adm:833:1 removed-shared-policy top-level shared `policy` was removed in adm 0.2: move it into the `model` block (model-wide) or an `entity` block (single Entity) · run adm guide upgrade
+error .adm/model.adm:839:1 removed-shared-policy top-level shared `policy` was removed in adm 0.2: move it into the `model` block (model-wide) or an `entity` block (single Entity) · run adm guide upgrade
+error .adm/model.adm:845:1 removed-shared-policy top-level shared `policy` was removed in adm 0.2: move it into the `model` block (model-wide) or an `entity` block (single Entity) · run adm guide upgrade
+error .adm/model.adm:851:1 removed-shared-policy top-level shared `policy` was removed in adm 0.2: move it into the `model` block (model-wide) or an `entity` block (single Entity) · run adm guide upgrade
+error .adm/model.adm:857:1 removed-shared-policy top-level shared `policy` was removed in adm 0.2: move it into the `model` block (model-wide) or an `entity` block (single Entity) · run adm guide upgrade
+error .adm/model.adm:863:1 removed-shared-policy top-level shared `policy` was removed in adm 0.2: move it into the `model` block (model-wide) or an `entity` block (single Entity) · run adm guide upgrade
+error .adm/model.adm:869:1 removed-shared-policy top-level shared `policy` was removed in adm 0.2: move it into the `model` block (model-wide) or an `entity` block (single Entity) · run adm guide upgrade
+error .adm/model.adm:875:1 removed-shared-policy top-level shared `policy` was removed in adm 0.2: move it into the `model` block (model-wide) or an `entity` block (single Entity) · run adm guide upgrade
+error .adm/model.adm:881:1 removed-shared-policy top-level shared `policy` was removed in adm 0.2: move it into the `model` block (model-wide) or an `entity` block (single Entity) · run adm guide upgrade
+error .adm/model.adm:887:1 removed-shared-policy top-level shared `policy` was removed in adm 0.2: move it into the `model` block (model-wide) or an `entity` block (single Entity) · run adm guide upgrade
+error .adm/model.adm:893:1 removed-shared-policy top-level shared `policy` was removed in adm 0.2: move it into the `model` block (model-wide) or an `entity` block (single Entity) · run adm guide upgrade
+error .adm/model.adm:899:1 removed-shared-policy top-level shared `policy` was removed in adm 0.2: move it into the `model` block (model-wide) or an `entity` block (single Entity) · run adm guide upgrade
+error .adm/model.adm:905:1 removed-shared-policy top-level shared `policy` was removed in adm 0.2: move it into the `model` block (model-wide) or an `entity` block (single Entity) · run adm guide upgrade
+error .adm/model.adm:911:1 removed-shared-policy top-level shared `policy` was removed in adm 0.2: move it into the `model` block (model-wide) or an `entity` block (single Entity) · run adm guide upgrade
+error .adm/model.adm:917:1 removed-shared-policy top-level shared `policy` was removed in adm 0.2: move it into the `model` block (model-wide) or an `entity` block (single Entity) · run adm guide upgrade
+error .adm/model.adm:923:1 removed-shared-policy top-level shared `policy` was removed in adm 0.2: move it into the `model` block (model-wide) or an `entity` block (single Entity) · run adm guide upgrade
+error .adm/model.adm:929:1 removed-shared-policy top-level shared `policy` was removed in adm 0.2: move it into the `model` block (model-wide) or an `entity` block (single Entity) · run adm guide upgrade
+error .adm/model.adm:935:1 removed-shared-policy top-level shared `policy` was removed in adm 0.2: move it into the `model` block (model-wide) or an `entity` block (single Entity) · run adm guide upgrade
+error .adm/model.adm:941:1 removed-shared-policy top-level shared `policy` was removed in adm 0.2: move it into the `model` block (model-wide) or an `entity` block (single Entity) · run adm guide upgrade
+error .adm/model.adm:947:1 removed-shared-policy top-level shared `policy` was removed in adm 0.2: move it into the `model` block (model-wide) or an `entity` block (single Entity) · run adm guide upgrade
+error .adm/model.adm:953:1 removed-shared-policy top-level shared `policy` was removed in adm 0.2: move it into the `model` block (model-wide) or an `entity` block (single Entity) · run adm guide upgrade
+error .adm/model.adm:959:1 removed-shared-policy top-level shared `policy` was removed in adm 0.2: move it into the `model` block (model-wide) or an `entity` block (single Entity) · run adm guide upgrade
+error .adm/model.adm:965:1 removed-shared-policy top-level shared `policy` was removed in adm 0.2: move it into the `model` block (model-wide) or an `entity` block (single Entity) · run adm guide upgrade
+error .adm/model.adm:971:1 removed-shared-policy top-level shared `policy` was removed in adm 0.2: move it into the `model` block (model-wide) or an `entity` block (single Entity) · run adm guide upgrade
+error .adm/model.adm:977:1 removed-shared-policy top-level shared `policy` was removed in adm 0.2: move it into the `model` block (model-wide) or an `entity` block (single Entity) · run adm guide upgrade
+error .adm/model.adm:983:1 removed-shared-policy top-level shared `policy` was removed in adm 0.2: move it into the `model` block (model-wide) or an `entity` block (single Entity) · run adm guide upgrade
+error .adm/model.adm:989:1 removed-shared-policy top-level shared `policy` was removed in adm 0.2: move it into the `model` block (model-wide) or an `entity` block (single Entity) · run adm guide upgrade
+error .adm/model.adm:995:1 removed-shared-policy top-level shared `policy` was removed in adm 0.2: move it into the `model` block (model-wide) or an `entity` block (single Entity) · run adm guide upgrade
+error .adm/model.adm:1001:1 removed-shared-policy top-level shared `policy` was removed in adm 0.2: move it into the `model` block (model-wide) or an `entity` block (single Entity) · run adm guide upgrade
+error .adm/model.adm:1007:1 removed-shared-policy top-level shared `policy` was removed in adm 0.2: move it into the `model` block (model-wide) or an `entity` block (single Entity) · run adm guide upgrade
+error .adm/model.adm:1013:1 removed-shared-policy top-level shared `policy` was removed in adm 0.2: move it into the `model` block (model-wide) or an `entity` block (single Entity) · run adm guide upgrade
+error .adm/model.adm:1019:1 removed-shared-policy top-level shared `policy` was removed in adm 0.2: move it into the `model` block (model-wide) or an `entity` block (single Entity) · run adm guide upgrade
+error .adm/model.adm:1025:1 removed-shared-policy top-level shared `policy` was removed in adm 0.2: move it into the `model` block (model-wide) or an `entity` block (single Entity) · run adm guide upgrade
+error .adm/model.adm:1031:1 removed-shared-policy top-level shared `policy` was removed in adm 0.2: move it into the `model` block (model-wide) or an `entity` block (single Entity) · run adm guide upgrade
+error .adm/model.adm:1037:1 removed-shared-policy top-level shared `policy` was removed in adm 0.2: move it into the `model` block (model-wide) or an `entity` block (single Entity) · run adm guide upgrade
+error .adm/model.adm:1043:1 removed-shared-policy top-level shared `policy` was removed in adm 0.2: move it into the `model` block (model-wide) or an `entity` block (single Entity) · run adm guide upgrade
+error .adm/model.adm:1049:1 removed-shared-policy top-level shared `policy` was removed in adm 0.2: move it into the `model` block (model-wide) or an `entity` block (single Entity) · run adm guide upgrade
+error .adm/model.adm:1055:1 removed-shared-policy top-level shared `policy` was removed in adm 0.2: move it into the `model` block (model-wide) or an `entity` block (single Entity) · run adm guide upgrade
+error .adm/model.adm:1061:1 removed-shared-policy top-level shared `policy` was removed in adm 0.2: move it into the `model` block (model-wide) or an `entity` block (single Entity) · run adm guide upgrade
+error .adm/model.adm:1067:1 removed-shared-policy top-level shared `policy` was removed in adm 0.2: move it into the `model` block (model-wide) or an `entity` block (single Entity) · run adm guide upgrade
+error .adm/model.adm:1073:1 removed-shared-policy top-level shared `policy` was removed in adm 0.2: move it into the `model` block (model-wide) or an `entity` block (single Entity) · run adm guide upgrade
+error .adm/model.adm:1079:1 removed-shared-policy top-level shared `policy` was removed in adm 0.2: move it into the `model` block (model-wide) or an `entity` block (single Entity) · run adm guide upgrade
+error .adm/model.adm:1085:1 removed-shared-policy top-level shared `policy` was removed in adm 0.2: move it into the `model` block (model-wide) or an `entity` block (single Entity) · run adm guide upgrade
+error .adm/model.adm:1091:1 removed-shared-policy top-level shared `policy` was removed in adm 0.2: move it into the `model` block (model-wide) or an `entity` block (single Entity) · run adm guide upgrade
+error .adm/model.adm:1097:1 removed-shared-policy top-level shared `policy` was removed in adm 0.2: move it into the `model` block (model-wide) or an `entity` block (single Entity) · run adm guide upgrade
+error .adm/model.adm:1103:1 removed-shared-policy top-level shared `policy` was removed in adm 0.2: move it into the `model` block (model-wide) or an `entity` block (single Entity) · run adm guide upgrade
+error .adm/model.adm:1109:1 removed-shared-policy top-level shared `policy` was removed in adm 0.2: move it into the `model` block (model-wide) or an `entity` block (single Entity) · run adm guide upgrade
+error .adm/model.adm:1115:1 removed-shared-policy top-level shared `policy` was removed in adm 0.2: move it into the `model` block (model-wide) or an `entity` block (single Entity) · run adm guide upgrade
+error .adm/model.adm:1121:1 removed-shared-policy top-level shared `policy` was removed in adm 0.2: move it into the `model` block (model-wide) or an `entity` block (single Entity) · run adm guide upgrade
+error .adm/model.adm:1127:1 removed-shared-policy top-level shared `policy` was removed in adm 0.2: move it into the `model` block (model-wide) or an `entity` block (single Entity) · run adm guide upgrade
+error .adm/model.adm:1133:1 removed-shared-policy top-level shared `policy` was removed in adm 0.2: move it into the `model` block (model-wide) or an `entity` block (single Entity) · run adm guide upgrade
+error .adm/model.adm:1139:1 removed-shared-policy top-level shared `policy` was removed in adm 0.2: move it into the `model` block (model-wide) or an `entity` block (single Entity) · run adm guide upgrade
+error .adm/model.adm:1145:1 removed-shared-policy top-level shared `policy` was removed in adm 0.2: move it into the `model` block (model-wide) or an `entity` block (single Entity) · run adm guide upgrade
+error .adm/model.adm:1151:1 removed-shared-policy top-level shared `policy` was removed in adm 0.2: move it into the `model` block (model-wide) or an `entity` block (single Entity) · run adm guide upgrade
+error .adm/model.adm:1157:1 removed-shared-policy top-level shared `policy` was removed in adm 0.2: move it into the `model` block (model-wide) or an `entity` block (single Entity) · run adm guide upgrade
+error .adm/model.adm:1163:1 removed-shared-policy top-level shared `policy` was removed in adm 0.2: move it into the `model` block (model-wide) or an `entity` block (single Entity) · run adm guide upgrade
+error .adm/model.adm:1169:1 removed-shared-policy top-level shared `policy` was removed in adm 0.2: move it into the `model` block (model-wide) or an `entity` block (single Entity) · run adm guide upgrade
+error .adm/model.adm:1175:1 removed-shared-policy top-level shared `policy` was removed in adm 0.2: move it into the `model` block (model-wide) or an `entity` block (single Entity) · run adm guide upgrade
+error .adm/model.adm:1181:1 removed-shared-policy top-level shared `policy` was removed in adm 0.2: move it into the `model` block (model-wide) or an `entity` block (single Entity) · run adm guide upgrade
+error .adm/model.adm:1187:1 removed-shared-policy top-level shared `policy` was removed in adm 0.2: move it into the `model` block (model-wide) or an `entity` block (single Entity) · run adm guide upgrade
+error .adm/model.adm:1193:1 removed-shared-policy top-level shared `policy` was removed in adm 0.2: move it into the `model` block (model-wide) or an `entity` block (single Entity) · run adm guide upgrade
+error .adm/model.adm:1199:1 removed-shared-policy top-level shared `policy` was removed in adm 0.2: move it into the `model` block (model-wide) or an `entity` block (single Entity) · run adm guide upgrade
+error .adm/model.adm:1205:1 removed-shared-policy top-level shared `policy` was removed in adm 0.2: move it into the `model` block (model-wide) or an `entity` block (single Entity) · run adm guide upgrade
+error .adm/model.adm:1211:1 removed-shared-policy top-level shared `policy` was removed in adm 0.2: move it into the `model` block (model-wide) or an `entity` block (single Entity) · run adm guide upgrade
+error .adm/model.adm:1217:1 removed-shared-policy top-level shared `policy` was removed in adm 0.2: move it into the `model` block (model-wide) or an `entity` block (single Entity) · run adm guide upgrade
+error .adm/model.adm:1223:1 removed-shared-policy top-level shared `policy` was removed in adm 0.2: move it into the `model` block (model-wide) or an `entity` block (single Entity) · run adm guide upgrade
+error .adm/model.adm:1229:1 removed-shared-policy top-level shared `policy` was removed in adm 0.2: move it into the `model` block (model-wide) or an `entity` block (single Entity) · run adm guide upgrade
 → instance checks skipped: declaration errors
 → 205 errors, 0 warnings
 

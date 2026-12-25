@@ -1,0 +1,30 @@
+model trips (여행) {
+  summary 구버전 상류·공유 원칙 전환 진단을 시험한다.
+  upstream home ../home
+}
+
+policy Shared (공유 원칙) {
+  summary 파일 최상위 공유 원칙
+  rule """
+    } inside multiline text
+    """
+  rationale 까닭
+}
+
+use home.Contact
+
+use home.Email {
+  policy Local (로컬 원칙) {
+    summary 로컬
+    rule 규칙
+    rationale 까닭
+  }
+}
+
+entity Trip (여행) {
+  summary 여행 하나
+  identity 여행 하나
+  repository yaml
+  guide (안내인) ref home.Contact
+  use Shared
+}

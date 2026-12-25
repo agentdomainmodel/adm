@@ -14,12 +14,6 @@ use serde::Serialize;
 use std::collections::{BTreeMap, BTreeSet};
 
 fn file_entity<'m>(m: &'m Model, name: &str) -> Result<&'m ir::Entity, CmdError> {
-    if name.contains('.') {
-        return Err(CmdError::cannot_run(
-            "invalid-argument",
-            format!("`{name}` belongs to an upstream: export and import work on this model's Entities"),
-        ));
-    }
     let e = m.entity(name).ok_or_else(|| CmdError::cannot_run("invalid-argument", format!("no root Entity `{name}`")))?;
     if e.repository.as_ref().is_none_or(|r| r.medium == "external") {
         return Err(CmdError::cannot_run("external", format!("{name} is external: export through its own store")));
@@ -189,7 +183,7 @@ pub fn import(ctx: &Context, entity: &str, input: &str, label: &str, dry_run: bo
         diags.extend(it.diags);
         batch.push((id, data, line_no));
     }
-    // References: existing instances, the batch itself, upstreams; external targets by shape and kind only.
+    // References: existing instances and the batch itself; external targets by shape and kind only.
     let in_batch: BTreeSet<String> = batch.iter().map(|(id, _, _)| format!("{}/{id}", e.name)).collect();
     for (_, data, _) in &batch {
         for r in canon::refs(e, data) {
@@ -198,21 +192,14 @@ pub fn import(ctx: &Context, entity: &str, input: &str, label: &str, dry_run: bo
                 continue;
             }
             let at = r.at;
-            match world.target(&a) {
-                Target::Found(_) | Target::External | Target::Unchecked => {}
+            match world.target(&a)? {
+                Target::Found(_) | Target::External => {}
                 Target::Missing => diags.push(Diagnostic::error(
                     codes::REF_MISSING,
                     label,
                     at.line,
                     Some(at.col),
                     format!("`{}` points at {}, which does not exist", r.field_path, r.target),
-                )),
-                Target::Unavailable(why) => diags.push(Diagnostic::error(
-                    codes::UPSTREAM_UNAVAILABLE,
-                    label,
-                    at.line,
-                    Some(at.col),
-                    format!("`{}` → {} cannot be checked: {why}", r.field_path, r.target),
                 )),
             }
         }

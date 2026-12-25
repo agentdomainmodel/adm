@@ -20,30 +20,6 @@ pub struct Piece {
 pub enum MapKind {
     Entity,
     Service,
-    UseEntity,
-    UseService,
-}
-
-/// Why a used upstream element is shown without its data.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, JsonSchema)]
-#[serde(tag = "kind", rename_all = "snake_case")]
-pub enum MapNote {
-    /// The upstream cannot be opened.
-    UpstreamUnreadable { alias: String, message: String },
-    /// The upstream has declaration errors: its instances are not counted.
-    UpstreamDeclarationErrors { alias: String },
-    /// The upstream's index cannot be read: its instances are not counted.
-    IndexUnavailable { alias: String, message: String },
-}
-
-impl MapNote {
-    pub fn text(&self) -> String {
-        match self {
-            MapNote::UpstreamUnreadable { alias, message } => format!("upstream {alias} cannot be read: {message}"),
-            MapNote::UpstreamDeclarationErrors { alias } => format!("upstream {alias} has declaration errors: run adm check"),
-            MapNote::IndexUnavailable { alias, message } => format!("instance data of upstream {alias} cannot be read: {message}"),
-        }
-    }
 }
 
 /// How a Service on the brief map is performed (`spec/04` 1.2).
@@ -84,7 +60,7 @@ pub struct MapItem {
     pub summary: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub medium: Option<String>,
-    /// Instance place as shown in text (relative to the model root, or the upstream location).
+    /// Instance place as shown in text (relative to the model root).
     #[serde(skip_serializing_if = "Option::is_none")]
     pub place: Option<String>,
     /// Instance place resolved to an absolute path.
@@ -92,41 +68,15 @@ pub struct MapItem {
     pub path: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub count: Option<usize>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub upstream: Option<String>,
     /// How a Service is performed (skill, run or prose).
     #[serde(skip_serializing_if = "Option::is_none")]
     pub service: Option<ServiceBrief>,
-    /// Policies that apply to an Entity (shared ones it uses, then its own), by title: signposts
-    /// that `adm model` unfolds in full (`spec/04` 1.2).
+    /// Policies of an Entity, by title: signposts that `adm model` unfolds in full (`spec/04` 1.2).
     #[serde(skip_serializing_if = "Vec::is_empty", default)]
     pub policies: Vec<Titled>,
     /// Methods of an Entity, by title.
     #[serde(skip_serializing_if = "Vec::is_empty", default)]
     pub methods: Vec<Titled>,
-    /// Why something could not be shown.
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub note: Option<MapNote>,
-}
-
-#[derive(Debug, Clone, Serialize, JsonSchema)]
-pub struct BriefUpstream {
-    pub alias: String,
-    /// The `upstream` line as written, and where it is.
-    pub source: String,
-    pub span: ir::Span,
-    pub location: String,
-    pub path: String,
-    /// The upstream's `model` head line as written.
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub model_source: Option<String>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub summary: Option<String>,
-    /// The upstream's model-wide policies: they apply here too (`spec/01` 6).
-    pub policies: Vec<Piece>,
-    pub declaration_errors: usize,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub error: Option<String>,
 }
 
 #[derive(Debug, Clone, Serialize, JsonSchema)]
@@ -155,7 +105,6 @@ pub struct BriefReport {
     pub instance_data_skipped: bool,
     pub map: Vec<MapItem>,
     pub policies: Vec<Piece>,
-    pub upstreams: Vec<BriefUpstream>,
 }
 
 fn is_zero(n: &usize) -> bool {
@@ -209,7 +158,6 @@ pub fn run(ctx: &Context) -> Result<BriefReport, CmdError> {
         instance_data_skipped: false,
         map: vec![],
         policies: vec![],
-        upstreams: vec![],
     };
     let model = match Model::load(&ctx.root, &ctx.load) {
         Ok(m) => m,
@@ -253,11 +201,9 @@ pub fn run(ctx: &Context) -> Result<BriefReport, CmdError> {
                         (Some(w), true) => Some(w.own.count(&e.name).map_err(|x| CmdError::cannot_run("index-error", x.to_string()))?),
                         _ => None,
                     },
-                    upstream: None,
                     service: None,
-                    policies: titles(e.applied_policies.iter().chain(&e.policies)),
+                    policies: titles(e.policies.iter()),
                     methods: method_titles(e.methods.iter()),
-                    note: None,
                 });
             }
             ir::Element::Service(s) => r.map.push(MapItem {
@@ -271,99 +217,19 @@ pub fn run(ctx: &Context) -> Result<BriefReport, CmdError> {
                 place: None,
                 path: None,
                 count: None,
-                upstream: None,
-                service: Some(service_brief(&model, s)),
+                service: Some(service_brief(s)),
                 policies: vec![],
                 methods: vec![],
-                note: None,
             }),
-            ir::Element::Use(u) => r.map.push(use_item(&model, world.as_ref(), u)),
-            ir::Element::Policy(_) => {} // shared policies are not on the map (`spec/04` 1.2)
         }
     }
     r.policies = model.ir.model.policies.iter().map(|p| piece(&model, &p.span)).collect();
-    for (u, slot) in model.ir.model.upstreams.iter().zip(&model.upstreams) {
-        let mut b = BriefUpstream {
-            alias: u.alias.clone(),
-            source: head(&model, u.span.start_line),
-            span: line_span(&model, u.span.start_line),
-            location: u.location.clone(),
-            path: u.path.clone(),
-            model_source: None,
-            summary: None,
-            policies: vec![],
-            declaration_errors: 0,
-            error: None,
-        };
-        match &slot.model {
-            Ok(up) => {
-                b.model_source = Some(head(up, up.ir.model.span.start_line));
-                b.summary = Some(up.ir.model.summary.clone());
-                b.policies = up.ir.model.policies.iter().map(|p| piece(up, &p.span)).collect();
-                b.declaration_errors = up.error_count();
-            }
-            Err(e) => b.error = Some(e.to_string()),
-        }
-        r.upstreams.push(b);
-    }
     Ok(r)
 }
 
-fn use_item(model: &Model, world: Option<&World>, u: &ir::UseElement) -> MapItem {
-    let mut item = MapItem {
-        kind: if u.element == ir::UseKind::Service { MapKind::UseService } else { MapKind::UseEntity },
-        source: head(model, u.span.start_line),
-        span: line_span(model, u.span.start_line),
-        name: u.target.clone(),
-        title: u.title.clone().unwrap_or_default(),
-        summary: u.summary.clone(),
-        medium: None,
-        place: None,
-        path: None,
-        count: None,
-        upstream: Some(u.alias.clone()),
-        service: None,
-        policies: vec![],
-        methods: vec![],
-        note: None,
-    };
-    let up = match model.upstream(&u.alias).map(|s| &s.model) {
-        Some(Ok(m)) => m,
-        Some(Err(e)) => {
-            item.note = Some(MapNote::UpstreamUnreadable { alias: u.alias.clone(), message: e.to_string() });
-            return item;
-        }
-        None => return item,
-    };
-    if let Some(e) = up.entity(&u.name) {
-        // The upstream's own, then what this model adds in its `use` block (`spec/01` 6).
-        item.policies = titles(e.applied_policies.iter().chain(&e.policies).chain(&u.applied_policies).chain(&u.policies));
-        item.methods = method_titles(e.methods.iter().chain(&u.methods));
-        item.medium = e.repository.as_ref().map(|x| x.medium.clone());
-        if item.medium.as_deref().is_some_and(|m| m != "external") {
-            item.place = place_text(e).map(|p| format!("{}/{p}", u_location(model, &u.alias)));
-            item.path = e.repository.as_ref().and_then(|x| x.resolved_path.as_ref()).map(|p| up.abs(p).display().to_string());
-            if up.has_errors() {
-                item.note = Some(MapNote::UpstreamDeclarationErrors { alias: u.alias.clone() });
-            } else if let Some(w) = world {
-                match w.upstream_index(&u.alias).and_then(|ix| ix.count(&e.name).map_err(|x| x.to_string())) {
-                    Ok(n) => item.count = Some(n),
-                    Err(message) => item.note = Some(MapNote::IndexUnavailable { alias: u.alias.clone(), message }),
-                }
-            }
-        }
-    } else if let Some(s) = up.services().find(|s| s.name == u.name) {
-        item.service = Some(service_brief(up, s));
-    }
-    item
-}
-
-fn service_brief(owner: &Model, s: &ir::Service) -> ServiceBrief {
+fn service_brief(s: &ir::Service) -> ServiceBrief {
     if let Some(sk) = &s.skill {
-        ServiceBrief::Skill {
-            skill_md: format!("{}{}/SKILL.md", owner.prefix, sk.path.trim_end_matches('/')),
-            description: sk.description.clone(),
-        }
+        ServiceBrief::Skill { skill_md: format!("{}/SKILL.md", sk.path.trim_end_matches('/')), description: sk.description.clone() }
     } else if s.run.is_some() {
         ServiceBrief::Run { description: s.description.clone() }
     } else {
@@ -377,8 +243,4 @@ fn titles<'a>(policies: impl Iterator<Item = &'a ir::Policy>) -> Vec<Titled> {
 
 fn method_titles<'a>(methods: impl Iterator<Item = &'a ir::Method>) -> Vec<Titled> {
     methods.map(|m| Titled { name: m.name.clone(), title: m.title.clone() }).collect()
-}
-
-fn u_location(model: &Model, alias: &str) -> String {
-    model.upstream(alias).map(|s| s.location.trim_end_matches('/').to_string()).unwrap_or_default()
 }

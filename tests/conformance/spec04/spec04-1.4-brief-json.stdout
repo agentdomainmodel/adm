@@ -13,8 +13,8 @@
       "source": "entity Trip (여행)",
       "span": {
         "file": ".adm/model.adm",
-        "start_line": 18,
-        "end_line": 18
+        "start_line": 17,
+        "end_line": 17
       },
       "name": "Trip",
       "title": "여행",
@@ -29,8 +29,8 @@
       "source": "entity LodgingBooking (숙소 예약)",
       "span": {
         "file": ".adm/model.adm",
-        "start_line": 44,
-        "end_line": 44
+        "start_line": 43,
+        "end_line": 43
       },
       "name": "LodgingBooking",
       "title": "숙소 예약",
@@ -40,10 +40,6 @@
       "path": "[CWD]/adm_instances/LodgingBooking",
       "count": 1,
       "policies": [
-        {
-          "name": "BudgetFirst",
-          "title": "예산 우선"
-        },
         {
           "name": "FreeCancelOnly",
           "title": "무료 취소 원칙"
@@ -61,8 +57,8 @@
       "source": "entity MailLog (메일 기록)",
       "span": {
         "file": ".adm/model.adm",
-        "start_line": 83,
-        "end_line": 83
+        "start_line": 80,
+        "end_line": 80
       },
       "name": "MailLog",
       "title": "메일 기록",
@@ -77,8 +73,8 @@
       "source": "entity Decision (결정)",
       "span": {
         "file": ".adm/model.adm",
-        "start_line": 92,
-        "end_line": 92
+        "start_line": 89,
+        "end_line": 89
       },
       "name": "Decision",
       "title": "결정",
@@ -93,8 +89,8 @@
       "source": "entity ReplyTask (회신 할 일)",
       "span": {
         "file": ".adm/model.adm",
-        "start_line": 109,
-        "end_line": 109
+        "start_line": 106,
+        "end_line": 106
       },
       "name": "ReplyTask",
       "title": "회신 할 일",
@@ -105,55 +101,12 @@
       "count": 0
     },
     {
-      "kind": "use_entity",
-      "source": "use home.Email",
-      "span": {
-        "file": ".adm/model.adm",
-        "start_line": 117,
-        "end_line": 117
-      },
-      "name": "home.Email",
-      "title": "메일",
-      "summary": "사용자의 Gmail 메일 한 통",
-      "medium": "external",
-      "upstream": "home",
-      "policies": [
-        {
-          "name": "AskBeforeDelete",
-          "title": "지우기 전 확인"
-        }
-      ]
-    },
-    {
-      "kind": "use_entity",
-      "source": "use home.Contact",
-      "span": {
-        "file": ".adm/model.adm",
-        "start_line": 124,
-        "end_line": 124
-      },
-      "name": "home.Contact",
-      "title": "연락처",
-      "summary": "사용자가 연락하는 사람 하나",
-      "medium": "yaml",
-      "place": "home/adm_instances/Contact/",
-      "path": "[CWD]/home/adm_instances/Contact",
-      "count": 3,
-      "upstream": "home",
-      "policies": [
-        {
-          "name": "AskBeforeDelete",
-          "title": "지우기 전 확인"
-        }
-      ]
-    },
-    {
       "kind": "service",
       "source": "service plan-route (동선 짜기)",
       "span": {
         "file": ".adm/model.adm",
-        "start_line": 126,
-        "end_line": 126
+        "start_line": 114,
+        "end_line": 114
       },
       "name": "plan-route",
       "title": "동선 짜기",
@@ -162,23 +115,6 @@
         "skill_md": ".adm/skills/plan-route/SKILL.md",
         "description": "여행의 일차별 동선을 짠다."
       }
-    },
-    {
-      "kind": "use_service",
-      "source": "use home.backup",
-      "span": {
-        "file": ".adm/model.adm",
-        "start_line": 130,
-        "end_line": 130
-      },
-      "name": "home.backup",
-      "title": "백업",
-      "upstream": "home",
-      "service": {
-        "form": "skill",
-        "skill_md": "home/.adm/skills/backup/SKILL.md",
-        "description": "공유 자산을 백업한다."
-      }
     }
   ],
   "policies": [
@@ -186,35 +122,17 @@
       "source": "policy ConfirmBeforePay (결제 전 확인) {\n  summary 결제는 사용자 확인을 받은 뒤에 한다.\n  rule 5만 원 이상 결제는 금액과 항목을 보여 주고 승인을 받은 뒤 진행한다.\n  rationale 되돌리기 어려운 지출을 에이전트 혼자 확정하지 않기 위해서다.\n}",
       "span": {
         "file": ".adm/model.adm",
-        "start_line": 5,
-        "end_line": 9
+        "start_line": 4,
+        "end_line": 8
       }
-    }
-  ],
-  "upstreams": [
+    },
     {
-      "alias": "home",
-      "source": "upstream home home",
+      "source": "policy BudgetFirst (예산 우선) {\n  summary 여행 예산을 넘는 예약은 잡지 않는다.\n  rule 예약을 잡기 전에 여행 예산의 남은 금액을 확인하고, 넘으면 사용자와 먼저 맞춘다.\n  rationale 예약이 쌓인 뒤에 예산을 넘긴 것을 알면 취소 수수료가 든다.\n}",
       "span": {
         "file": ".adm/model.adm",
-        "start_line": 3,
-        "end_line": 3
-      },
-      "location": "home",
-      "path": "[CWD]/home",
-      "model_source": "model home (Home)",
-      "summary": "사용자 공통 정보와 공유 자산을 담는다.",
-      "policies": [
-        {
-          "source": "policy NoPlainSecret (비밀값 평문 금지) {\n  summary 비밀값을 평문으로 두지 않는다.\n  rule 비밀값은 금고에만 두고 파일·인스턴스에는 이름만 적는다.\n  rationale 평문 비밀값은 한 번 새면 되돌릴 수 없다.\n}",
-          "span": {
-            "file": "home/.adm/model.adm",
-            "start_line": 4,
-            "end_line": 8
-          }
-        }
-      ],
-      "declaration_errors": 0
+        "start_line": 10,
+        "end_line": 14
+      }
     }
   ]
 }

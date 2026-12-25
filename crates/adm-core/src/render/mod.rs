@@ -103,11 +103,9 @@ pub fn check(r: &CheckReport) -> String {
         for l in list {
             let field = if l.inside.is_empty() { l.field.clone() } else { format!("{} › {}", l.inside, field_in(&l.inside, &l.field)) };
             use crate::command::check::RefStatus;
-            let place = match (l.status, &l.location, &l.reason) {
-                (RefStatus::Found, Some(loc), _) => loc.text(),
-                (RefStatus::Unavailable, _, Some(why)) => why.clone(),
-                (RefStatus::External, ..) => "external store: adm read runs its op get".into(),
-                (RefStatus::Unchecked, ..) => "upstream of an upstream: not followed".into(),
+            let place = match (l.status, &l.location) {
+                (RefStatus::Found, Some(loc)) => loc.text(),
+                (RefStatus::External, _) => "external store: adm read runs its op get".into(),
                 _ => "not found".into(),
             };
             if label == "outgoing" {
@@ -274,7 +272,7 @@ pub fn init(r: &crate::command::init::InitReport) -> String {
     s
 }
 
-/// `adm brief` text: identity, map, model policies, upstreams (`spec/04` 1.2).
+/// `adm brief` text: identity, map, model policies (`spec/04` 1.2).
 pub fn brief(r: &crate::command::brief::BriefReport) -> String {
     let mut s = String::new();
     if let (Some(h), Some(sum)) = (&r.model_source, &r.summary) {
@@ -305,10 +303,6 @@ pub fn brief(r: &crate::command::brief::BriefReport) -> String {
     let _ = writeln!(s, "\n## Map");
     for m in &r.map {
         let mut top = format!("- {}", code(&m.source));
-        let used = matches!(m.kind, crate::command::brief::MapKind::UseEntity | crate::command::brief::MapKind::UseService);
-        if used && !m.title.is_empty() {
-            top.push_str(&format!(" ({})", m.title));
-        }
         if let Some(sum) = &m.summary {
             top.push_str(&format!(" {sum}"));
         }
@@ -350,12 +344,6 @@ pub fn brief(r: &crate::command::brief::BriefReport) -> String {
         if let Some(c) = m.count {
             parts.push(plural(c, "instance", "instances"));
         }
-        if let Some(u) = &m.upstream {
-            parts.push(format!("from upstream {u}"));
-        }
-        if let Some(n) = &m.note {
-            parts.push(n.text());
-        }
         if !parts.is_empty() {
             let _ = writeln!(s, "  → {}", parts.join(" · "));
         }
@@ -373,60 +361,26 @@ pub fn brief(r: &crate::command::brief::BriefReport) -> String {
             adm_block(&mut s, &p.source);
         }
     }
-    if !r.upstreams.is_empty() {
-        let _ = writeln!(s, "\n## Upstream");
-        for u in &r.upstreams {
-            let _ = writeln!(s, "### {}", code(&u.source));
-            if let (Some(h), Some(sum)) = (&u.model_source, &u.summary) {
-                let _ = writeln!(s, "{} {sum}", code(h));
-            }
-            if let Some(e) = &u.error {
-                let _ = writeln!(s, "→ upstream cannot be read: {e} · its model policies are not shown here");
-                continue;
-            }
-            let _ = writeln!(s, "→ explore: adm model {}.", u.alias);
-            if u.declaration_errors > 0 {
-                let _ = writeln!(
-                    s,
-                    "→ upstream has {} · run adm check",
-                    plural(u.declaration_errors, "declaration error", "declaration errors")
-                );
-            }
-            for p in &u.policies {
-                let _ = writeln!(s, "Model Policies (also applied here) · {}:{}", p.span.file, lines(p.span.start_line, p.span.end_line));
-                adm_block(&mut s, &p.source);
-            }
-        }
-    }
     s
 }
 
 /// `adm model` text (`spec/04` 2.1).
 pub fn model(r: &crate::command::modelview::ModelReport) -> String {
-    use crate::command::modelview::{DeclFrom, LatentUse, MethodView, ModelKind as K, OpCall, PolicyReach, RunsIn};
+    use crate::command::modelview::{MethodView, ModelKind as K, OpCall, PolicyReach};
     let mut s = String::new();
     let name = r.name.clone().unwrap_or_default();
     let title = r.title.clone().unwrap_or_default();
-    let alias = r.alias.clone().unwrap_or_default();
     let head = match r.kind {
-        K::Entity if r.alias.is_some() => Some(format!("{name} ({title}) · Aggregate root from upstream {alias}")),
         K::Entity => Some(format!("{name} ({title}) · Aggregate root")),
         K::Service => Some(format!("{name} ({title}) · Service")),
         K::Policy => Some(format!("{name} ({title}) · Policy")),
-        K::Upstream => Some(format!("upstream {alias} ({title}) · {}", r.location.clone().unwrap_or_default())),
         K::Redirect | K::None => None,
     };
     if let Some(h) = head {
         let _ = writeln!(s, "# {h}");
     }
-    match (&r.declared_in, &r.span) {
-        (Some(f), _) => {
-            let _ = writeln!(s, "→ declared in {f}");
-        }
-        (None, Some(sp)) => {
-            let _ = writeln!(s, "→ declared at {}:{}", sp.file, lines(sp.start_line, sp.end_line));
-        }
-        _ => {}
+    if let Some(sp) = &r.span {
+        let _ = writeln!(s, "→ declared at {}:{}", sp.file, lines(sp.start_line, sp.end_line));
     }
     if let Some(sum) = &r.summary {
         let _ = writeln!(s, "{sum}");
@@ -435,39 +389,11 @@ pub fn model(r: &crate::command::modelview::ModelReport) -> String {
         let _ = writeln!(s, "→ for the model map, run adm brief");
     }
     if r.kind == K::Redirect {
-        let q = |n: &str| if alias.is_empty() { n.to_string() } else { format!("{alias}.{n}") };
-        let to: Vec<String> = r.inside.iter().map(|e| format!("inside Aggregate {e}: adm model {}", q(e))).collect();
+        let to: Vec<String> = r.inside.iter().map(|e| format!("inside Aggregate {e}: adm model {e}")).collect();
         let _ = writeln!(s, "→ {name} is {}", to.join("; "));
-    }
-    if r.used == Some(false) {
-        let _ = writeln!(s, "→ not used in this model: add \"use {name}\" to use it");
-    }
-    if let Some(n) = r.declaration_errors {
-        let _ = writeln!(s, "→ upstream has {n} declaration errors: run adm check");
     }
     for n in &r.notes {
         let _ = writeln!(s, "→ {}", n.text());
-    }
-    if r.kind == K::Upstream {
-        let _ = writeln!(s, "\n## Map (latent unless used here)");
-        for i in &r.map {
-            let sum = i.summary.as_ref().map(|x| format!(" {x}")).unwrap_or_default();
-            let _ = writeln!(s, "- {}{sum}", code(&i.source));
-            let mut parts: Vec<String> = Vec::new();
-            if let Some(m) = &i.medium {
-                parts.push(m.clone());
-            }
-            if let Some(c) = i.count {
-                parts.push(plural(c, "instance", "instances"));
-            }
-            parts.push(match i.used {
-                LatentUse::Used => format!("used here as {alias}.{}", i.name),
-                LatentUse::NotUsed => "not used here".into(),
-                LatentUse::SharedPolicy => format!("shared Policy · apply with \"use {alias}.{}\" inside an Entity", i.name),
-            });
-            let _ = writeln!(s, "  → {}", parts.join(" · "));
-        }
-        return s;
     }
     if r.kind == K::Policy || r.kind == K::Service {
         for d in &r.declaration {
@@ -479,30 +405,11 @@ pub fn model(r: &crate::command::modelview::ModelReport) -> String {
                 let _ = writeln!(s, "  {d}");
             }
         }
-        if let Some(w) = &r.runs_in {
-            let where_str = match w {
-                RunsIn::ModelRoot => "the model root".to_string(),
-                RunsIn::UpstreamRoot { location } => format!("upstream root {location}"),
-            };
-            let _ = writeln!(s, "→ adm run {name} [args…] · runs in {where_str}");
+        if r.run.is_some() {
+            let _ = writeln!(s, "→ adm run {name} [args…] · runs in the model root");
         }
-        match &r.reach {
-            Some(PolicyReach::ModelWide) => {
-                let _ = writeln!(s, "→ model-wide Policy (declared in model block)");
-            }
-            Some(PolicyReach::UpstreamModelWide) => {
-                let _ = writeln!(s, "→ model-wide Policy of upstream {alias}: it applies here too");
-            }
-            Some(PolicyReach::AppliedTo { entities }) => {
-                let _ = writeln!(s, "→ applied to: {}", entities.join(", "));
-            }
-            Some(PolicyReach::AppliedHere { entities }) if entities.is_empty() => {
-                let _ = writeln!(s, "→ shared Policy · apply with \"use {name}\" inside an Entity");
-            }
-            Some(PolicyReach::AppliedHere { entities }) => {
-                let _ = writeln!(s, "→ applied here to: {}", entities.join(", "));
-            }
-            None => {}
+        if let Some(PolicyReach::ModelWide) = &r.reach {
+            let _ = writeln!(s, "→ model-wide Policy (declared in model block)");
         }
         return s;
     }
@@ -510,27 +417,8 @@ pub fn model(r: &crate::command::modelview::ModelReport) -> String {
         return s;
     }
     for d in &r.declaration {
-        let label = match &d.from {
-            DeclFrom::Own => None,
-            DeclFrom::Upstream { alias } => Some(format!("upstream {alias}")),
-            DeclFrom::AddedHere => Some("added here".to_string()),
-        };
-        match label {
-            None => {
-                let _ = writeln!(s, "\n## Declaration");
-            }
-            Some(l) => {
-                let _ = writeln!(s, "\n## Declaration ({l})\n{}:{}", d.span.file, lines(d.span.start_line, d.span.end_line));
-            }
-        }
+        let _ = writeln!(s, "\n## Declaration");
         adm_block(&mut s, &d.source);
-    }
-    if !r.applied_policies.is_empty() {
-        let _ = writeln!(s, "\n## Applied Policies");
-        for p in &r.applied_policies {
-            let _ = writeln!(s, "use {} → {}:{}", p.name, p.span.file, p.span.start_line);
-            adm_block(&mut s, &p.source);
-        }
     }
     let _ = writeln!(s, "\n## References (other Aggregates)");
     let _ = writeln!(s, "outgoing");
@@ -539,13 +427,12 @@ pub fn model(r: &crate::command::modelview::ModelReport) -> String {
         let _ = writeln!(s, "→ none");
     }
     for o in out {
-        let target = if o.resolved { o.target.clone() } else { format!("{} (upstream of {alias}, not resolved)", o.target) };
         match (&o.title, &o.summary) {
             (Some(t), Some(sum)) => {
-                let _ = writeln!(s, "- {} → {target} ({t}): {sum}", o.field);
+                let _ = writeln!(s, "- {} → {} ({t}): {sum}", o.field, o.target);
             }
             _ => {
-                let _ = writeln!(s, "- {} → {target}", o.field);
+                let _ = writeln!(s, "- {} → {}", o.field, o.target);
             }
         }
     }
@@ -567,12 +454,8 @@ pub fn model(r: &crate::command::modelview::ModelReport) -> String {
                         let _ = writeln!(s, "  {d}");
                     }
                 }
-                MethodView::Run { name: mn, runs_in } => {
-                    let where_str = match runs_in {
-                        RunsIn::ModelRoot => "the model root".to_string(),
-                        RunsIn::UpstreamRoot { location } => format!("upstream root {location}"),
-                    };
-                    let _ = writeln!(s, "- {mn} → adm run {name}.{mn} [args…] · runs in {where_str}");
+                MethodView::Run { name: mn } => {
+                    let _ = writeln!(s, "- {mn} → adm run {name}.{mn} [args…] · runs in the model root");
                 }
             }
         }
@@ -605,17 +488,10 @@ pub fn model(r: &crate::command::modelview::ModelReport) -> String {
                 OpCall::Skill => o.skill_md.clone().unwrap_or_default(),
                 OpCall::Agent => "performed by the agent".into(),
             };
-            match &o.runs_in {
-                Some(w) => {
-                    let w = match w {
-                        RunsIn::ModelRoot => "the model root".to_string(),
-                        RunsIn::UpstreamRoot { location } => format!("upstream root {location}"),
-                    };
-                    let _ = writeln!(s, "- {} → {call} · runs in {w}", o.name);
-                }
-                None => {
-                    let _ = writeln!(s, "- {} → {call}", o.name);
-                }
+            if matches!(o.call, OpCall::Read | OpCall::Run) {
+                let _ = writeln!(s, "- {} → {call} · runs in the model root", o.name);
+            } else {
+                let _ = writeln!(s, "- {} → {call}", o.name);
             }
             if let Some(d) = &o.description {
                 let _ = writeln!(s, "  {d}");
@@ -654,13 +530,7 @@ pub fn impact(r: &crate::command::impact::ImpactReport) -> String {
             let shown = if r.guard { l.addresses.len().min(crate::command::impact::GUARD) } else { l.addresses.len() };
             let _ = writeln!(s, "→ {} {}", l.total, l.list.text(l.total));
             for a in &l.addresses[..shown] {
-                // Upstream ref lists show the field without the place inside, as before.
-                let detail = match &l.list {
-                    crate::command::impact::ListKind::UpstreamRefs { .. } => {
-                        crate::command::impact::AddressLine { inside: String::new(), ..a.clone() }.detail()
-                    }
-                    _ => a.detail(),
-                };
+                let detail = a.detail();
                 let detail = if detail.is_empty() { String::new() } else { format!(" › {detail}") };
                 let _ = writeln!(s, "- {}{detail} · {}", a.address, a.location.text());
             }
@@ -724,7 +594,6 @@ mod tests {
             instance_data_skipped: false,
             map: vec![],
             policies: vec![],
-            upstreams: vec![],
         };
         assert!(!brief(&r).contains("adm guide upgrade"));
         assert!(!serde_json::to_string(&r).expect("json").contains("deprecation_warnings"));

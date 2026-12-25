@@ -4,11 +4,11 @@
 → 0 errors, 0 warnings
 
 ## Invariants
-.adm/model.adm:139
+.adm/model.adm:129
 ```adm
 invariant 가장 최근 판에는 archive가 없고, 그 밖의 모든 판에는 archive가 있다.
 ```
-.adm/model.adm:140
+.adm/model.adm:130
 ```adm
 invariant status가 active인 세트에는 판이 하나 이상 있다.
 ```

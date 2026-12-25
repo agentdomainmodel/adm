@@ -1,15 +1,11 @@
 model layered (계층) {
-  summary 세 계층의 순서와 상류 격리를 시험한다.
-  upstream bad bad
+  summary 세 계층의 검사 순서를 시험한다.
 }
-
-use bad.Thing
 
 entity Trip (여행) {
   summary 여행 하나
   identity 여행 하나
   repository yaml
   name (이름) text required
-  thing (물건) ref bad.Thing
   next (다음 여행) ref Trip
 }
