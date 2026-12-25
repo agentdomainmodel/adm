@@ -2,10 +2,14 @@
 //!
 //! `spec … where` and `adm search --where` share this code. The index only narrows candidates.
 
-use crate::model::ir;
+use crate::model::{
+    ir,
+    path::{QueryResolved, QueryStep},
+};
 use crate::syntax::ast::CmpOp;
 use crate::value::canon::{CEnt, CField, CVal};
 use crate::value::scalar;
+use serde_json::Value;
 use std::cmp::Ordering;
 
 /// One condition: `<path> <op> [<value>]`.
@@ -55,10 +59,10 @@ struct Ctx {
 }
 
 /// Judge an instance against conditions that all must hold (AND).
-pub fn judge(decl: &ir::Entity, e: &CEnt, conds: &[Cond]) -> Judgment {
+pub fn judge(decl: &ir::Entity, id: &str, e: &CEnt, conds: &[Cond]) -> Judgment {
     let mut ctx = Ctx { incomparable: false };
     let mut witness = Vec::new();
-    let matched = eval_entity(&mut ctx, decl, e, conds, "", &mut witness);
+    let matched = eval_entity(&mut ctx, decl, id, e, conds, "", &mut witness);
     Judgment { matched, incomparable: ctx.incomparable && !matched, witness: if matched { witness } else { Vec::new() } }
 }
 
@@ -74,9 +78,24 @@ fn group_by_head(conds: &[Cond]) -> Vec<(String, Vec<Cond>)> {
     out
 }
 
-fn eval_entity(ctx: &mut Ctx, decl: &ir::Entity, e: &CEnt, conds: &[Cond], place: &str, witness: &mut Vec<String>) -> bool {
+fn eval_entity(ctx: &mut Ctx, decl: &ir::Entity, id: &str, e: &CEnt, conds: &[Cond], place: &str, witness: &mut Vec<String>) -> bool {
     for (head, group) in group_by_head(conds) {
-        if let Some(kind) = decl.entities.iter().find(|c| c.name == head) {
+        if head == "id" {
+            for c in &group {
+                if c.path.len() != 1 {
+                    return false;
+                }
+                let want = c.value.as_deref().unwrap_or_default();
+                let ok = match c.op {
+                    CmpOp::Eq => id == want,
+                    CmpOp::Ne => id != want,
+                    _ => false,
+                };
+                if !ok {
+                    return false;
+                }
+            }
+        } else if let Some(kind) = decl.entities.iter().find(|c| c.name == head) {
             let items = e.kind(&head).map(|k| k.items.as_slice()).unwrap_or_default();
             let (here, inner): (Vec<Cond>, Vec<Cond>) = group.into_iter().partition(|c| c.path.len() == 1);
             for c in &here {
@@ -97,7 +116,7 @@ fn eval_entity(ctx: &mut Ctx, decl: &ir::Entity, e: &CEnt, conds: &[Cond], place
             for it in items {
                 let p = join(place, &format!("{head}/{}", it.id));
                 let mut w = Vec::new();
-                if eval_entity(ctx, kind, &it.ent, &rest, &p, &mut w) {
+                if eval_entity(ctx, kind, &it.id, &it.ent, &rest, &p, &mut w) {
                     found = true;
                     if w.is_empty() {
                         witness.push(p);
@@ -155,7 +174,18 @@ fn eval_field(ctx: &mut Ctx, f: &ir::Field, v: Option<&CVal>, conds: &[Cond], pl
                 CmpOp::Exists | CmpOp::Absent => {}
                 CmpOp::Ne => {
                     let val = c.value.as_deref().unwrap_or_default();
-                    if items.iter().any(|it| scalar_eq(ctx, f, it, val)) {
+                    let mut saw_incomparable = false;
+                    for it in &items {
+                        let mut local = Ctx { incomparable: false };
+                        if scalar_eq(&mut local, f, it, val) {
+                            return false;
+                        }
+                        if local.incomparable {
+                            saw_incomparable = true;
+                        }
+                    }
+                    if saw_incomparable {
+                        ctx.incomparable = true;
                         return false;
                     }
                 }
@@ -201,11 +231,9 @@ fn eval_field(ctx: &mut Ctx, f: &ir::Field, v: Option<&CVal>, conds: &[Cond], pl
     let rest: Vec<Cond> = inner.iter().map(|c| c.rest()).collect();
     match f.kind.as_str() {
         "group" => {
-            let vals: &[CField] = match v {
-                Some(CVal::Group(fields)) => fields,
-                _ => &[],
-            };
-            eval_fields(ctx, &f.fields, vals, &rest, place, witness)
+            // Container-existence premise (`0.2.0`): an absent group never matches sub-field conditions.
+            let Some(CVal::Group(fields)) = v else { return false };
+            eval_fields(ctx, &f.fields, fields, &rest, place, witness)
         }
         "choice" => eval_option_paths(ctx, f, v, &rest, place, witness),
         _ => false,
@@ -232,15 +260,16 @@ fn eval_element(ctx: &mut Ctx, f: &ir::Field, v: &CVal, conds: &[Cond], place: &
 }
 
 /// `payment.card.last4 = 0482`: paths through an option's sub-fields.
+/// Container-existence premise (`0.2.0`): an absent choice or a different chosen branch never matches.
 fn eval_option_paths(ctx: &mut Ctx, f: &ir::Field, v: Option<&CVal>, conds: &[Cond], place: &str, witness: &mut Vec<String>) -> bool {
+    let Some(CVal::Choice { option, fields }) = v else { return false };
     for (opt_key, group) in group_by_head(conds) {
         let Some(opt) = f.options.iter().find(|o| o.key == opt_key) else { return false };
-        let vals: &[CField] = match v {
-            Some(CVal::Choice { option, fields }) if *option == opt_key => fields,
-            _ => &[],
-        };
+        if *option != opt_key {
+            return false;
+        }
         let rest: Vec<Cond> = group.iter().map(Cond::rest).collect();
-        if !eval_fields(ctx, &opt.fields, vals, &rest, place, witness) {
+        if !eval_fields(ctx, &opt.fields, fields, &rest, place, witness) {
             return false;
         }
     }
@@ -305,6 +334,106 @@ pub fn same_branch(a: &str, b: &str) -> bool {
 
 pub fn values_at(e: &CEnt, path: &str) -> Vec<(String, String)> {
     crate::value::canon::leaves(e).into_iter().filter(|l| l.field_path == path).map(|l| (l.child_path, l.text)).collect()
+}
+
+/// Like [`values_at`], but also handles `id` and `<Child>.id` for `--where` evidence.
+pub fn values_at_with_id(decl: &ir::Entity, id: &str, e: &CEnt, path: &str) -> Vec<(String, String)> {
+    if matches!(crate::model::path::resolve_query(decl, path).map(|r| r.target), Ok(crate::model::path::QueryTarget::Id)) {
+        if path == "id" {
+            return vec![(String::new(), id.to_string())];
+        }
+        if let Some(prefix) = path.strip_suffix(".id") {
+            let kinds: Vec<&str> = prefix.split('.').collect();
+            let mut out = Vec::new();
+            collect_child_ids(e, &kinds, "", &mut out);
+            return out;
+        }
+    }
+    values_at(e, path)
+}
+
+fn collect_child_ids(e: &CEnt, kinds: &[&str], place: &str, out: &mut Vec<(String, String)>) {
+    let Some((&head, rest)) = kinds.split_first() else { return };
+    let Some(kind) = e.kind(head) else { return };
+    for item in &kind.items {
+        let p = join(place, &format!("{head}/{}", item.id));
+        if rest.is_empty() {
+            out.push((p, item.id.clone()));
+        } else {
+            collect_child_ids(&item.ent, rest, &p, out);
+        }
+    }
+}
+
+/// Project a resolved scalar (or `id`) path across an entire instance for `--show`.
+/// Preserves native JSON types; paths crossing a child Entity or `many` field return an array (or `null` when empty).
+pub fn project(id: &str, e: &CEnt, resolved: &QueryResolved) -> Value {
+    let mut collected = Vec::new();
+    project_entity(id, e, &resolved.steps, &mut collected);
+    if resolved.is_many() {
+        if collected.is_empty() { Value::Null } else { Value::Array(collected) }
+    } else {
+        collected.into_iter().next().unwrap_or(Value::Null)
+    }
+}
+
+fn project_entity(id: &str, e: &CEnt, steps: &[QueryStep], out: &mut Vec<Value>) {
+    let Some((step, rest)) = steps.split_first() else { return };
+    match step {
+        QueryStep::Id => {
+            if rest.is_empty() {
+                out.push(Value::String(id.to_string()));
+            }
+        }
+        QueryStep::Entity(child_decl) => {
+            let Some(kind) = e.kind(&child_decl.name) else { return };
+            for item in &kind.items {
+                project_entity(&item.id, &item.ent, rest, out);
+            }
+        }
+        QueryStep::Field(f) => {
+            if let Some(cf) = e.field(&f.key) {
+                project_val(&cf.val, rest, out);
+            }
+        }
+        QueryStep::Option(_) => {}
+    }
+}
+
+fn project_fields(fields: &[CField], steps: &[QueryStep], out: &mut Vec<Value>) {
+    let Some((QueryStep::Field(f), rest)) = steps.split_first() else { return };
+    if let Some(cf) = fields.iter().find(|cf| cf.key == f.key) {
+        project_val(&cf.val, rest, out);
+    }
+}
+
+fn project_val(v: &CVal, rest: &[QueryStep], out: &mut Vec<Value>) {
+    if let CVal::List(items) = v {
+        for it in items {
+            project_val(&it.val, rest, out);
+        }
+        return;
+    }
+    if rest.is_empty() {
+        match v {
+            CVal::Text(s) | CVal::Date(s) | CVal::Ref(s) => out.push(Value::String(s.clone())),
+            CVal::Number(n) => out.push(scalar::number_json(*n)),
+            CVal::Choice { option, .. } => out.push(Value::String(option.clone())),
+            CVal::Group(_) | CVal::List(_) => {}
+        }
+        return;
+    }
+    match v {
+        CVal::Group(fields) => project_fields(fields, rest, out),
+        CVal::Choice { option, fields } => {
+            if let Some((QueryStep::Option(opt), after_opt)) = rest.split_first()
+                && *option == opt.key
+            {
+                project_fields(fields, after_opt, out);
+            }
+        }
+        _ => {}
+    }
 }
 
 #[cfg(test)]

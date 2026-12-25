@@ -119,14 +119,20 @@ enum Cmd {
         /// Search with a Specification's where: `[<Entity>.]<Spec>`
         #[arg(long)]
         spec: Option<String>,
-        /// Regular expression over every value and id (case-insensitive)
+        /// Regular expression over every value and id (case-insensitive by default)
         #[arg(long)]
         pattern: Option<String>,
         #[arg(long)]
         case_sensitive: bool,
-        /// Limit --pattern to one field path
-        #[arg(long)]
-        field: Option<String>,
+        /// Accepted as a no-op for grep habit (case-insensitive is already the default)
+        #[arg(short = 'i', hide = true, conflicts_with = "case_sensitive")]
+        ignore_case: bool,
+        /// Limit --pattern to one field path (or id)
+        #[arg(long = "in", value_name = "PATH")]
+        in_field: Option<String>,
+        /// Include a field path's value in each match; repeat for several
+        #[arg(long = "show", value_name = "PATH")]
+        show: Vec<String>,
         /// Instances that point at this address
         #[arg(long)]
         ref_to: Option<String>,
@@ -316,7 +322,9 @@ fn run(cmd: &Cmd, ctx: &Context) -> Result<Outcome, CmdError> {
             spec,
             pattern,
             case_sensitive,
-            field,
+            ignore_case: _,
+            in_field,
+            show,
             ref_to,
             related_to,
             values,
@@ -333,7 +341,8 @@ fn run(cmd: &Cmd, ctx: &Context) -> Result<Outcome, CmdError> {
                 spec: spec.clone(),
                 pattern: pattern.clone(),
                 case_sensitive: *case_sensitive,
-                field: field.clone(),
+                in_field: in_field.clone(),
+                show: show.clone(),
                 ref_to: ref_to.clone(),
                 related_to: related_to.clone(),
                 values: values.clone(),

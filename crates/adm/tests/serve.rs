@@ -132,9 +132,22 @@ fn a_host_session() {
     assert_eq!(r2["result"]["data"]["text"], "둘째 모델");
     assert_eq!(r1["result"]["anchor"], "explicit");
     // Writes between requests show up without a watcher.
-    std::fs::write(one.join("adm_instances/Note/b.yaml"), "text: 새 메모\n").expect("write");
-    let found = h.call("search", json!({ "root": one, "pattern": "새 메모" }));
+    let long_multiline = format!("첫째 줄\n{}", "가".repeat(140));
+    std::fs::write(one.join("adm_instances/Note/b.yaml"), format!("text: |-\n  첫째 줄\n  {}\n", "가".repeat(140))).expect("write");
+    let found = h.call("search", json!({ "root": one, "pattern": "첫째 줄", "in": "text", "show": ["id", "text"] }));
     assert_eq!(found["result"]["total"], 1);
+    assert_eq!(
+        found["result"]["results"][0]["shown"],
+        json!([{ "path": "id", "value": "b" }, { "path": "text", "value": long_multiline }])
+    );
+    let by_id = h.call("search", json!({ "root": one, "where": ["id = a"], "show": "text" }));
+    assert_eq!(by_id["result"]["total"], 1);
+    assert_eq!(by_id["result"]["results"][0]["shown"], json!([{ "path": "text", "value": "첫째 모델" }]));
+    let escaped_or = h.call("search", json!({ "root": one, "pattern": "첫째\\|새" }));
+    assert_eq!(escaped_or["result"]["total"], 0);
+    assert_eq!(escaped_or["result"]["notes"], json!([{ "kind": "pattern_escaped_or" }]));
+    assert_eq!(h.call("search", json!({ "root": one, "in": "text" }))["error"]["code"], -32602);
+    assert_eq!(h.call("search", json!({ "root": one, "show": ["text"], "count": true }))["error"]["code"], -32602);
     // The same data as the CLI's --json.
     for (method, args) in [("brief", vec!["brief"]), ("check", vec!["check"]), ("ir", vec!["ir"])] {
         let served = h.call(method, json!({ "root": two }));

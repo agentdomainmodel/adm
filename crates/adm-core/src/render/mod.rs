@@ -223,8 +223,45 @@ pub fn search(r: &crate::command::search::SearchReport) -> String {
                 let _ = writeln!(s, "  {field}: {}", e.text);
             }
         }
+        if let Some(shown) = &h.shown {
+            for sh in shown {
+                let covered =
+                    h.evidence.iter().any(|e| e.inside.is_empty() && e.field == sh.path && (e.text != "(absent)" || sh.value.is_null()));
+                if covered {
+                    continue;
+                }
+                let _ = writeln!(s, "  {}: {}", sh.path, format_shown(&sh.value));
+            }
+        }
     }
     s
+}
+
+const SHOWN_MAX_CHARS: usize = 120;
+
+fn shown_scalar(v: &serde_json::Value) -> String {
+    match v {
+        serde_json::Value::String(s) => s.replace("\r\n", " ").replace(['\n', '\r'], " "),
+        serde_json::Value::Number(n) => n.to_string(),
+        serde_json::Value::Bool(b) => b.to_string(),
+        serde_json::Value::Null => "(absent)".into(),
+        other => other.to_string(),
+    }
+}
+
+fn format_shown(v: &serde_json::Value) -> String {
+    let raw = match v {
+        serde_json::Value::Null => return "(absent)".into(),
+        serde_json::Value::Array(items) => items.iter().map(shown_scalar).collect::<Vec<_>>().join(", "),
+        other => shown_scalar(other),
+    };
+    if raw.chars().count() > SHOWN_MAX_CHARS {
+        let mut cut: String = raw.chars().take(SHOWN_MAX_CHARS).collect();
+        cut.push('…');
+        cut
+    } else {
+        raw
+    }
 }
 
 fn notes(s: &mut String, r: &crate::command::search::SearchReport) {
@@ -729,5 +766,13 @@ mod tests {
         assert_eq!(shell_arg("Issue/org/repo#42"), "\"Issue/org/repo#42\"");
         assert_eq!(shell_arg("a$b`c\"d\\e"), "\"a\\$b\\`c\\\"d\\\\e\"");
         assert_eq!(shell_arg("Page/a?x=1&y=2"), "\"Page/a?x=1&y=2\"");
+    }
+
+    #[test]
+    fn pattern_escaped_or_note_text_is_exact() {
+        assert_eq!(
+            crate::command::Note::PatternEscapedOr.text(),
+            "pattern contains `\\|` (matches literal `|`): for OR, use `|` without backslash"
+        );
     }
 }

@@ -137,7 +137,7 @@ $ adm search --pattern "osaka weather" --case-sensitive
 → 0 matches
 → 1 not indexed (parse errors) · run adm check
 
-$ adm search --pattern 김하 --field travelers.name --sort id
+$ adm search --pattern 김하 --in travelers.name --sort id
 → model root [CWD] (found from cwd)
 → 2 matches
 → 1 not indexed (parse errors) · run adm check
@@ -167,9 +167,13 @@ Booking/namba-hotel · adm_instances/Booking.jsonl:1
 Note/weather · adm_instances/Note/weather.md
   about: Trip/osaka-2026
 
-$ adm search Trip --pattern 한 --field nope
+$ adm search Trip --pattern 한 --in nope
 ? 2
-error invalid-argument --field: no Entity searched has the field path `nope`
+error invalid-argument --in: no Entity searched has the field path `nope`
+
+$ adm search Trip --in name
+? 2
+error invalid-argument --in requires --pattern
 
 $ adm search Trip --values Day
 ? 2

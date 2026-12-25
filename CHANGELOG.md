@@ -25,6 +25,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 - Added global `--root <PATH>` to every model-targeting CLI command (precedence `--root` > `ADM_ROOT` > `cwd` upward search, `anchor: "explicit"`, symmetric with `adm serve`'s `root`; rejected with `invalid-argument` on `prompt`, `guide`, `init`, and `serve`).
 - Added model-root `.admaware` awareness lists (`<model-path> <Entity | Entity/id>`, blank/`#` lines, quoted paths with spaces, relative/absolute/`~` resolution) and the `## Awareness` section in `adm brief` (showing a 2-line `→ none` hint when empty, source-model grouping with `adm --root <path> model/read` hints when present, never exposing source `Model Policies` or `policies`/`methods`, and degrading gracefully on unreadable targets/models).
 - Added warning-only `.admaware` diagnostics in full `adm check` (exit code `0`, excluded from single-instance `adm check <Entity>/<id>`): `awareness-syntax`, `awareness-model-invalid`, `awareness-target-invalid`, and `awareness-duplicate`.
+- **Breaking (`0.2`)**: Unified `where` (`adm search --where` and `spec where`) on a container-existence premise across all nested structures (`group`, `choice` branches, `many` structs, and child `Entity`): if an enclosing container is absent or a different `choice` branch is selected, sub-path conditions evaluate to `false` (including `absent` and `!=`), while open-slot `!=` still includes empty values and `many` scalar `!=` stays `¬∃`.
+- Fixed `date many !=` with mixed/incomparable offsets to remain unmatched and increment `skipped` instead of false-matching (unless another element is definitely equal).
+- **Breaking (`0.2`)**: Renamed `adm search --field` to `--in` (and rejected `--in` without `--pattern` with `invalid-argument`).
+- Added repeatable `adm search --show <path>` scalar/`id`/`<Child>.id` projection (mutually exclusive with `--count` and `--values`, omitted for Entities that do not declare the path, collapsing newlines and truncating >120 chars with `…` in text while keeping full typed JSON values).
+- Added `id` and `<Child>.id` support (`=` and `!=` only) to `--where` and `spec where`, operator-spacing hints for missing spaces around `--where` operators, a `Note::PatternEscapedOr` hint when `--pattern` contains `\|` and returns 0 matches, and hidden CLI `-i` acceptance (conflicting with `--case-sensitive`).
 
 ### Agents & Model Upgrades
 - Separated static session-start base rules (`adm prompt`) from dynamic model maps (`adm brief`) and on-demand reference guides (`adm guide modeling` / `adm guide upgrade`), preventing agents from re-opening base rules mid-session.
@@ -32,6 +37,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 - `adm guide upgrade --from <version>` now filters and renders model-affecting transitions from a single structured source of truth (`UPGRADE_MILESTONES`), reporting `no model-affecting transitions` when a version range has no model impact.
 - **Track 2 (Meaning-changing, in progress for `0.2.0`)**: Models using `upstream`, `use`, top-level shared `policy`, or cross-model `ref` now fail `adm check` with explicit `removed-*` transition diagnostics directing agents to `adm guide upgrade` (full `0.2.0` Track 2 milestone and guide text land in Slice 8).
 - Agents can now read other models symmetrically via `adm --root <path>` and keep read-only cross-model visibility in `.admaware`, surfaced under `## Awareness` in `adm brief` without pulling in the source model's policies or methods.
+- **Track 2 (Meaning-changing, in progress for `0.2.0`)**: Existing `spec where` conditions on sub-paths of optional `group` or `choice` branches using `absent` or `!=` now require the enclosing container/branch to exist, and CLI/host callers using `--field` must switch to `--in` (covered in Slice 8's `0.2.0` upgrade milestone and guide).
 
 ### Hosts & Providers (Machine Contract)
 - **Versions (`0.2` development cycle)**:
@@ -43,7 +49,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
   - Added `guide` (no `root` required, 1:1 with `adm guide --json`) to `initialize.methods`. Calling `guide({ topic: "upgrade", from })` returns structured `upgrade` metadata (`impact`: `none` | `meaning_preserving` | `meaning_changing`, `milestones[]` with `version`, `track`, `summary`, `diagnostic_codes`) alongside the guide text, and rejects invalid SemVer or downgrade ranges with `-32602` (`invalid-argument`).
   - Removed `with_rules` from `brief` params. Hosts and plugins injecting session context should call `prompt` and `brief` separately.
   - Rejected empty `root: ""` with `-32602` (`invalid-argument`) on `init` and model-targeting methods, matching CLI `--root ""`.
+  - Renamed `search` param `field` to `in` (requiring `pattern`) and added repeatable `show` (string or string array, mutually exclusive with `count`/`values`).
 - **JSON Schemas (`schemas/*.json`)**:
+  - Added optional `shown` (`Shown[]` with `{ path, value }`) to `Hit` in `schemas/search.json`, and added `pattern_escaped_or` to shared `Note` (`check.json`, `impact.json`, `import.json`, `model.json`, `search.json`).
   - Removed `agents_block`, `rules`, and `AgentsBlock` from `schemas/brief.json` (`BriefReport`).
   - Added `awareness` (`AwarenessModel[]` / `AwarenessTarget` / `AwarenessTargetKind`), optional `awareness_warnings` (omitted when `0`), and optional `awareness_error` to `schemas/brief.json` (`BriefReport`).
   - Added `schemas/prompt.json` (`PromptReport`), `schemas/init.json` (`InitReport`, `InitStatus`), and `schemas/guide.json` (`GuideReport`, `UpgradeInfo`, `UpgradeMilestone`, `UpgradeImpact`, `UpgradeTrack`).

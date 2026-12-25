@@ -1,0 +1,11 @@
+name: 제주 여행
+status: planning
+dates:
+  - 2026-05-04T10:00+09:00
+payment: cash
+payments:
+  - cash
+Day:
+  day-1:
+    date: 2026-05-05
+    plan: 한라산

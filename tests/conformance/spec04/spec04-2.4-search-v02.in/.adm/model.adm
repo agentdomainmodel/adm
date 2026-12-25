@@ -1,0 +1,55 @@
+model trips (여행) {
+  summary 여행과 메모를 다룬다.
+}
+
+entity Trip (여행) {
+  summary 여행 하나
+  identity 여행 하나
+  repository yaml
+  name (이름) text required
+  status (상태) choice {
+    planning (계획 중)
+    done (끝남)
+  }
+  budget (예산) number
+  tags (꼬리표) text many
+  dates (날짜들) date many
+  summary_note (긴 메모) text
+  contact (연락처) group {
+    email (이메일) text
+    phone (전화) text
+  }
+  payment (결제) choice {
+    card (카드) {
+      last4 (끝네자리) text
+    }
+    cash (현금)
+  }
+  payments (결제 목록) choice many {
+    card (카드) {
+      amount (금액) number
+    }
+    cash (현금)
+  }
+  entity Day (일차) {
+    summary 하루
+    identity 하루
+    date (날짜) date
+    plan (계획) text
+  }
+  spec HasDay2 (2일차 포함) {
+    criteria day-2 일차가 있는 여행.
+    where {
+      Day.id = day-2
+    }
+  }
+}
+
+entity Note (메모) {
+  summary 메모 하나
+  identity 메모 하나
+  repository markdown {
+    body text
+  }
+  text (글) text
+}

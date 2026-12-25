@@ -1,0 +1,12 @@
+name: 부산 여행
+status: done
+budget: 500000
+dates:
+  - 2026-05-03T10:00
+  - 2026-05-03T10:00+09:00
+contact:
+  email: busan@example.com
+  phone: 010-2222
+payment:
+  card:
+    last4: "0482"

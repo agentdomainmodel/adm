@@ -295,6 +295,19 @@
           "required": [
             "kind"
           ]
+        },
+        {
+          "description": "`--pattern` contained `\\|` and matched 0 instances (regex OR is `|`, not grep's `\\|`).",
+          "type": "object",
+          "properties": {
+            "kind": {
+              "type": "string",
+              "const": "pattern_escaped_or"
+            }
+          },
+          "required": [
+            "kind"
+          ]
         }
       ]
     }

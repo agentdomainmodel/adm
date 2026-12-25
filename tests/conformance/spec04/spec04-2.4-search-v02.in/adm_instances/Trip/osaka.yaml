@@ -1,0 +1,23 @@
+name: 오사카 여행
+status: planning
+budget: 2000000
+tags: [가족, 봄]
+dates:
+  - 2026-05-03T10:00
+  - 2026-05-04T10:00+09:00
+summary_note: |-
+  첫째 줄은 간사이 공항에서 난바까지 이동하는 일정을 적습니다.
+  둘째 줄은 도톤보리와 구로몬 시장에서 저녁을 먹고 숙소에 체크인하는 아주 긴 설명으로 120자를 훌쩍 넘기도록 길게 작성한 테스트 문장입니다. 여기 뒤는 잘려야 합니다.
+contact:
+  phone: 010-1111
+payment: card
+payments:
+  - card:
+      amount: 50000
+  - cash
+Day:
+  day-1:
+    date: 2026-05-03
+    plan: 도착
+  day-2:
+    date: 2026-05-04

@@ -58,6 +58,8 @@ pub enum Note {
     OldFilesRemain { place: String, single_file: bool },
     /// One or more `deprecated-*` declaration warnings appeared: point the agent at `adm guide upgrade`.
     DeprecatedDeclarations,
+    /// `--pattern` contained `\|` and matched 0 instances (regex OR is `|`, not grep's `\|`).
+    PatternEscapedOr,
 }
 
 impl Note {
@@ -75,6 +77,7 @@ impl Note {
             Note::OldFilesRemain { place, single_file: false } => format!("old files remain: {place} · remove them, then run adm check"),
             Note::OldFilesRemain { place, single_file: true } => format!("old files remain: {place} · remove it, then run adm check"),
             Note::DeprecatedDeclarations => "deprecated declarations found · run adm guide upgrade".into(),
+            Note::PatternEscapedOr => "pattern contains `\\|` (matches literal `|`): for OR, use `|` without backslash".into(),
         }
     }
 }

@@ -974,6 +974,14 @@ pub fn parse_condition(line: &str, line_no: u32) -> Result<Condition, (Pos, Stri
     let pos = c.here();
     let path = c.word();
     if !is_path(&path.value) {
+        if let Some(i) = path.value.find(['=', '!', '<', '>'])
+            && is_path(&path.value[..i])
+        {
+            return Err((
+                path.pos,
+                format!("invalid field path `{}`: put spaces around the operator (e.g. `{} = value`)", path.value, &path.value[..i]),
+            ));
+        }
         return Err((path.pos, format!("invalid field path `{}`", path.value)));
     }
     if c.ws() == 0 {

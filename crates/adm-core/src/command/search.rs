@@ -42,7 +42,8 @@ pub struct SearchArgs {
     pub spec: Option<String>,
     pub pattern: Option<String>,
     pub case_sensitive: bool,
-    pub field: Option<String>,
+    pub in_field: Option<String>,
+    pub show: Vec<String>,
     pub ref_to: Option<String>,
     pub related_to: Option<String>,
     pub values: Option<String>,
@@ -62,6 +63,13 @@ pub struct Evidence {
     pub text: String,
 }
 
+/// A projected value requested with `--show`.
+#[derive(Debug, Clone, Serialize, JsonSchema)]
+pub struct Shown {
+    pub path: String,
+    pub value: serde_json::Value,
+}
+
 #[derive(Debug, Clone, Serialize, JsonSchema)]
 pub struct Hit {
     pub address: String,
@@ -70,6 +78,9 @@ pub struct Hit {
     pub inside: String,
     pub location: super::Location,
     pub evidence: Vec<Evidence>,
+    /// Values requested with `--show` (omitted when `--show` is not given).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub shown: Option<Vec<Shown>>,
     #[serde(skip)]
     order: (i64, i64, usize),
 }
@@ -190,6 +201,12 @@ pub fn run(ctx: &Context, args: &SearchArgs) -> Result<SearchReport, CmdError> {
     if args.values.is_some() && args.count {
         return Err(arg_error("--values and --count cannot be used together"));
     }
+    if !args.show.is_empty() && (args.count || args.values.is_some()) {
+        return Err(arg_error("--show cannot be used with --count or --values"));
+    }
+    if args.in_field.is_some() && args.pattern.is_none() {
+        return Err(arg_error("--in requires --pattern"));
+    }
     let model = ctx.open_strict()?;
     let world = World::open(&model)?;
     search(ctx, &world, args)
@@ -228,11 +245,12 @@ pub fn search(ctx: &Context, world: &World, args: &SearchArgs) -> Result<SearchR
         }
     }
     let mut targets = targets(world, &names, &mut notes)?;
+    let initial_decls: Vec<&ir::Entity> = targets.iter().map(|t| t.decl).collect();
     // A condition path must exist in some target and its value must fit some target; Entities without
     // the path, or that cannot take the value (another choice, another type), never match (`spec/04` 2.4, `D116`).
     let fits = |decl: &ir::Entity, c: &Cond| -> Option<Result<(), String>> {
         let p = c.path.join(".");
-        path::resolve(decl, &p).ok()?;
+        path::resolve_query(decl, &p).ok()?;
         Some(path::check_condition(decl, &p, c.op, c.value.as_deref()))
     };
     for c in &conds {
@@ -245,7 +263,9 @@ pub fn search(ctx: &Context, world: &World, args: &SearchArgs) -> Result<SearchR
         }
     }
     targets.retain(|t| conds.iter().all(|c| matches!(fits(t.decl, c), Some(Ok(())))));
-    // --values and --field name a field that holds values in some target (`spec/04` 2.4).
+    let active_decls: Vec<&ir::Entity> = targets.iter().map(|t| t.decl).collect();
+    let check_decls: &[&ir::Entity] = if active_decls.is_empty() { &initial_decls } else { &active_decls };
+    // --values and --in name a field that holds values in some target (`spec/04` 2.4).
     let value_field = |decl: &ir::Entity, p: &str| -> Option<Result<(), String>> {
         let r = path::resolve(decl, p).ok()?;
         Some(match r.target {
@@ -259,12 +279,12 @@ pub fn search(ctx: &Context, world: &World, args: &SearchArgs) -> Result<SearchR
             )),
         })
     };
-    for (flag, given) in [("--values", &args.values), ("--field", &args.field)] {
+    for (flag, given) in [("--values", &args.values), ("--in", &args.in_field)] {
         let Some(v) = given else { continue };
-        if flag == "--field" && v == "id" {
+        if flag == "--in" && v == "id" {
             continue;
         }
-        let answers: Vec<Result<(), String>> = targets.iter().filter_map(|t| value_field(t.decl, v)).collect();
+        let answers: Vec<Result<(), String>> = check_decls.iter().filter_map(|d| value_field(d, v)).collect();
         if answers.is_empty() {
             return Err(arg_error(format!("{flag}: no Entity searched has the field path `{v}`")));
         }
@@ -272,6 +292,42 @@ pub fn search(ctx: &Context, world: &World, args: &SearchArgs) -> Result<SearchR
             && let Some(Err(m)) = answers.into_iter().next()
         {
             return Err(arg_error(format!("{flag}: {m}")));
+        }
+    }
+    // --show names scalar (or id / <Child>.id) paths in at least one target; deduplicate preserving order.
+    let show_field = |decl: &ir::Entity, p: &str| -> Option<Result<(), String>> {
+        match path::resolve_query(decl, p) {
+            Ok(r) => Some(match r.target {
+                path::QueryTarget::Id => Ok(()),
+                path::QueryTarget::Field(f) if f.kind != "group" => Ok(()),
+                path::QueryTarget::Field(f) => Err(format!(
+                    "`{p}` is a group: name one of its sub-fields (`{p}.{}`)",
+                    f.fields.first().map_or("…", |x| x.key.as_str())
+                )),
+                path::QueryTarget::Entity(e) => Err(format!(
+                    "`{p}` is an Entity, not a field: name one of its fields (`{p}.{}`)",
+                    e.fields.first().map_or("…", |x| x.key.as_str())
+                )),
+            }),
+            Err(m) if m.contains("ends at an option") => Some(Err(m)),
+            Err(_) => None,
+        }
+    };
+    let mut show_paths: Vec<String> = Vec::new();
+    for s in &args.show {
+        if !show_paths.contains(s) {
+            show_paths.push(s.clone());
+        }
+    }
+    for s in &show_paths {
+        let answers: Vec<Result<(), String>> = check_decls.iter().filter_map(|d| show_field(d, s)).collect();
+        if answers.is_empty() {
+            return Err(arg_error(format!("--show: no Entity searched has the field path `{s}`")));
+        }
+        if !answers.iter().any(Result::is_ok)
+            && let Some(Err(m)) = answers.into_iter().next()
+        {
+            return Err(arg_error(format!("--show: {m}")));
         }
     }
     let regex = match &args.pattern {
@@ -318,16 +374,16 @@ pub fn search(ctx: &Context, world: &World, args: &SearchArgs) -> Result<SearchR
                 let mut evidence: Vec<Evidence> = ref_evidence.get(&address).cloned().unwrap_or_default();
                 let mut inside = String::new();
                 if !conds.is_empty() {
-                    let j = query::judge(decl, &ent, &conds);
+                    let j = query::judge(decl, &row.id, &ent, &conds);
                     if !j.matched {
                         return Ok((None, j.incomparable, vec![]));
                     }
                     inside = j.witness.first().cloned().unwrap_or_default();
-                    evidence.extend(where_evidence(&ent, &conds, &j.witness));
+                    evidence.extend(where_evidence(decl, &row.id, &ent, &conds, &j.witness));
                 }
                 let mut relevance = 0;
                 if let Some(re) = &regex {
-                    let found = pattern_matches(&ent, &row.id, re, args.field.as_deref());
+                    let found = pattern_matches(&ent, &row.id, re, args.in_field.as_deref());
                     if found.is_empty() {
                         return Ok((None, false, vec![]));
                     }
@@ -341,8 +397,19 @@ pub fn search(ctx: &Context, world: &World, args: &SearchArgs) -> Result<SearchR
                     Some(v) => query::values_at(&ent, v).into_iter().map(|(_, t)| t).collect(),
                     None => vec![],
                 };
+                let shown = (!show_paths.is_empty()).then(|| {
+                    show_paths
+                        .iter()
+                        .filter_map(|p| {
+                            let r = path::resolve_query(decl, p).ok()?;
+                            let scalar = matches!(r.target, path::QueryTarget::Id)
+                                || matches!(r.target, path::QueryTarget::Field(f) if f.kind != "group");
+                            scalar.then(|| Shown { path: p.clone(), value: query::project(&row.id, &ent, &r) })
+                        })
+                        .collect()
+                });
                 let order = (row.mtime_ms.unwrap_or(i64::MIN), row.line.map_or(i64::MIN, i64::from), relevance);
-                Ok((Some(Hit { address, inside, location: row.place(), evidence, order }), false, vals))
+                Ok((Some(Hit { address, inside, location: row.place(), evidence, shown, order }), false, vals))
             })
             .collect::<Result<_, crate::index::IndexError>>()
             .map_err(ix_err)?;
@@ -366,6 +433,9 @@ pub fn search(ctx: &Context, world: &World, args: &SearchArgs) -> Result<SearchR
         }),
     }
     let total = hits.len();
+    if total == 0 && args.pattern.as_deref().is_some_and(has_escaped_pipe) {
+        notes.push(super::Note::PatternEscapedOr);
+    }
     let mut report = SearchReport {
         root: ctx.root_str(),
         anchor: ctx.anchor,
@@ -420,6 +490,10 @@ fn candidates(
         narrow(allowed.iter().filter_map(|a| a.strip_prefix(&prefix).map(str::to_string)).collect());
     }
     for c in conds {
+        if c.path.len() == 1 && c.path[0] == "id" && c.op == CmpOp::Eq {
+            narrow(BTreeSet::from([c.value.clone().unwrap_or_default()]));
+            continue;
+        }
         let p = c.path.join(".");
         let Ok(r) = path::resolve(t.decl, &p) else { continue };
         let path::Target::Field(f) = r.target else { continue };
@@ -493,7 +567,7 @@ pub fn literals(pattern: &str, case_insensitive: bool) -> Option<Vec<String>> {
 }
 
 /// Values of the condition fields, at the matched element when there is one.
-fn where_evidence(ent: &CEnt, conds: &[Cond], witness: &[String]) -> Vec<Evidence> {
+fn where_evidence(decl: &ir::Entity, id: &str, ent: &CEnt, conds: &[Cond], witness: &[String]) -> Vec<Evidence> {
     let mut out: Vec<Evidence> = Vec::new();
     let mut seen = BTreeSet::new();
     for c in conds {
@@ -501,7 +575,7 @@ fn where_evidence(ent: &CEnt, conds: &[Cond], witness: &[String]) -> Vec<Evidenc
         if !seen.insert(p.clone()) {
             continue;
         }
-        let vals = query::values_at(ent, &p);
+        let vals = query::values_at_with_id(decl, id, ent, &p);
         let at_witness: Vec<&(String, String)> = vals
             .iter()
             .filter(|(place, _)| witness.is_empty() || place.is_empty() || witness.iter().any(|w| query::same_branch(w, place)))
@@ -515,6 +589,22 @@ fn where_evidence(ent: &CEnt, conds: &[Cond], witness: &[String]) -> Vec<Evidenc
         }
     }
     out
+}
+
+/// True when `pattern` contains an unescaped `\|` (odd count of backslashes before `|`).
+fn has_escaped_pipe(pattern: &str) -> bool {
+    let mut backslashes = 0usize;
+    for c in pattern.chars() {
+        if c == '\\' {
+            backslashes += 1;
+        } else {
+            if c == '|' && backslashes % 2 == 1 {
+                return true;
+            }
+            backslashes = 0;
+        }
+    }
+    false
 }
 
 /// Leaves (and the id) a pattern finds, in written order.
@@ -562,4 +652,18 @@ fn related(world: &World, a: &Address, both: bool, notes: &mut Vec<super::Note>)
         }
     }
     Ok(out)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::has_escaped_pipe;
+
+    #[test]
+    fn escaped_pipe_detection() {
+        assert!(has_escaped_pipe(r"a\|b"));
+        assert!(has_escaped_pipe(r"a\\\|b"));
+        assert!(!has_escaped_pipe("a|b"));
+        assert!(!has_escaped_pipe(r"a\\|b"));
+        assert!(!has_escaped_pipe("plain"));
+    }
 }

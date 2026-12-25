@@ -119,6 +119,16 @@
           "items": {
             "$ref": "#/$defs/Evidence"
           }
+        },
+        "shown": {
+          "description": "Values requested with `--show` (omitted when `--show` is not given).",
+          "type": [
+            "array",
+            "null"
+          ],
+          "items": {
+            "$ref": "#/$defs/Shown"
+          }
         }
       },
       "required": [
@@ -173,6 +183,20 @@
       "required": [
         "field",
         "text"
+      ]
+    },
+    "Shown": {
+      "description": "A projected value requested with `--show`.",
+      "type": "object",
+      "properties": {
+        "path": {
+          "type": "string"
+        },
+        "value": true
+      },
+      "required": [
+        "path",
+        "value"
       ]
     },
     "ValueCount": {
@@ -351,6 +375,19 @@
             "kind": {
               "type": "string",
               "const": "deprecated_declarations"
+            }
+          },
+          "required": [
+            "kind"
+          ]
+        },
+        {
+          "description": "`--pattern` contained `\\|` and matched 0 instances (regex OR is `|`, not grep's `\\|`).",
+          "type": "object",
+          "properties": {
+            "kind": {
+              "type": "string",
+              "const": "pattern_escaped_or"
             }
           },
           "required": [
