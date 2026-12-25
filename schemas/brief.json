@@ -55,6 +55,13 @@
       "description": "Instance counts are left out because the declarations do not hold (`spec/03` 0).",
       "type": "boolean"
     },
+    "notes": {
+      "description": "Computed facts, such as unreadable places skipped while counting instances.",
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/Note"
+      }
+    },
     "map": {
       "type": "array",
       "items": {
@@ -95,6 +102,7 @@
     "model_declared",
     "declaration_errors",
     "instance_data_skipped",
+    "notes",
     "map",
     "policies",
     "awareness"
@@ -166,6 +174,260 @@
       "enum": [
         "error",
         "warning"
+      ]
+    },
+    "Note": {
+      "description": "A computed fact a report adds to its result: the state behind a `→` line of the text output.",
+      "oneOf": [
+        {
+          "description": "Declaration errors: instance checks did not run (`spec/03` 0).",
+          "type": "object",
+          "properties": {
+            "kind": {
+              "type": "string",
+              "const": "instance_checks_skipped"
+            }
+          },
+          "required": [
+            "kind"
+          ]
+        },
+        {
+          "description": "The declaration file holds nothing yet: there is nothing to check.",
+          "type": "object",
+          "properties": {
+            "kind": {
+              "type": "string",
+              "const": "no_model_declared"
+            }
+          },
+          "required": [
+            "kind"
+          ]
+        },
+        {
+          "description": "Declaration errors: values computed from instances are left out (`spec/03` 0).",
+          "type": "object",
+          "properties": {
+            "kind": {
+              "type": "string",
+              "const": "instance_data_skipped"
+            }
+          },
+          "required": [
+            "kind"
+          ]
+        },
+        {
+          "description": "References from this `external` Entity are not in the index.",
+          "type": "object",
+          "properties": {
+            "kind": {
+              "type": "string",
+              "const": "external_incoming_not_indexed"
+            },
+            "entity": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind",
+            "entity"
+          ]
+        },
+        {
+          "description": "The target is `external`: its outgoing references are not known.",
+          "type": "object",
+          "properties": {
+            "kind": {
+              "type": "string",
+              "const": "external_outgoing_unknown"
+            },
+            "entity": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind",
+            "entity"
+          ]
+        },
+        {
+          "description": "Instance data could not be read from an index (counts, references); the message says why.",
+          "type": "object",
+          "properties": {
+            "kind": {
+              "type": "string",
+              "const": "index_unavailable"
+            },
+            "message": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind",
+            "message"
+          ]
+        },
+        {
+          "description": "A `SKILL.md` could not be read: its mentions are not shown.",
+          "type": "object",
+          "properties": {
+            "kind": {
+              "type": "string",
+              "const": "skill_unreadable"
+            },
+            "path": {
+              "type": "string"
+            },
+            "message": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind",
+            "path",
+            "message"
+          ]
+        },
+        {
+          "description": "An `external` Entity named in a search: adm does not read its store.",
+          "type": "object",
+          "properties": {
+            "kind": {
+              "type": "string",
+              "const": "external_not_searched"
+            },
+            "entity": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind",
+            "entity"
+          ]
+        },
+        {
+          "description": "Outgoing references to an `external` Entity were omitted from `--related-to` search results.",
+          "type": "object",
+          "properties": {
+            "kind": {
+              "type": "string",
+              "const": "external_outgoing_not_listed"
+            },
+            "entity": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind",
+            "entity"
+          ]
+        },
+        {
+          "description": "Files, folders, or `jsonl` lines that could not be read or parsed were skipped.",
+          "type": "object",
+          "properties": {
+            "kind": {
+              "type": "string",
+              "const": "unreadable_places"
+            },
+            "count": {
+              "type": "integer",
+              "format": "uint",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "kind",
+            "count"
+          ]
+        },
+        {
+          "description": "Instances with invalid field values on a queried or referenced path were skipped.",
+          "type": "object",
+          "properties": {
+            "kind": {
+              "type": "string",
+              "const": "invalid_values"
+            },
+            "count": {
+              "type": "integer",
+              "format": "uint",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "kind",
+            "count"
+          ]
+        },
+        {
+          "description": "Instances left unmatched because a date comparison mixed offsets.",
+          "type": "object",
+          "properties": {
+            "kind": {
+              "type": "string",
+              "const": "incomparable_dates"
+            },
+            "count": {
+              "type": "integer",
+              "format": "uint",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "kind",
+            "count"
+          ]
+        },
+        {
+          "description": "Files of another medium left in the Entity's default place after a medium change (`spec/04` 3.2).",
+          "type": "object",
+          "properties": {
+            "kind": {
+              "type": "string",
+              "const": "old_files_remain"
+            },
+            "place": {
+              "type": "string"
+            },
+            "single_file": {
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "kind",
+            "place",
+            "single_file"
+          ]
+        },
+        {
+          "description": "One or more `deprecated-*` declaration warnings appeared: point the agent at `adm guide upgrade`.",
+          "type": "object",
+          "properties": {
+            "kind": {
+              "type": "string",
+              "const": "deprecated_declarations"
+            }
+          },
+          "required": [
+            "kind"
+          ]
+        },
+        {
+          "description": "`--pattern` contained `\\|` and matched 0 instances (regex OR is `|`, not grep's `\\|`).",
+          "type": "object",
+          "properties": {
+            "kind": {
+              "type": "string",
+              "const": "pattern_escaped_or"
+            }
+          },
+          "required": [
+            "kind"
+          ]
+        }
       ]
     },
     "MapItem": {

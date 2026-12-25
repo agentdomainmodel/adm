@@ -78,6 +78,8 @@ pub enum RefStatus {
     Missing,
     /// An external store: `adm read` runs its `op get`.
     External,
+    /// The target Entity's place could not be read: existence cannot be confirmed.
+    Unreadable,
 }
 
 #[derive(Debug, Clone, Serialize, JsonSchema)]
@@ -140,19 +142,24 @@ pub fn run(ctx: &Context, args: &CheckArgs) -> Result<CheckReport, CmdError> {
                 jsonl_ids.insert(e.name.clone(), world.own.ids(&e.name).map_err(ix_err)?);
             }
             report.diagnostics.extend(closed::check(&model, &|e| jsonl_ids.get(e).cloned().unwrap_or_default()));
-            let mut layer3 = world.own.problems().map_err(|e| CmdError::cannot_run("index-error", e.to_string()))?;
-            layer3.extend(ref_problems(&world)?);
+            let mut layer3 = world.own.problems().map_err(ix_err)?;
+            let mut suppressed = SuppressedUnreadable::default();
+            layer3.extend(ref_problems(&world, &mut suppressed)?);
             if args.check_external {
-                layer3.extend(external_problems(&world)?);
+                layer3.extend(external_problems(&world, &mut suppressed)?);
             }
             diag::sort(&mut layer3);
             report.diagnostics.extend(layer3);
+            let count = suppressed.count(&world.own).map_err(ix_err)?;
+            if count > 0 {
+                report.notes.push(super::Note::UnreadablePlaces { count });
+            }
             report.diagnostics.extend(crate::awareness::evaluate(&ctx.root, &ctx.load).diagnostics);
         }
         Some(target) => {
             // Declaration problems stay visible only when they are errors of the own model.
             report.diagnostics.retain(|d| d.is_error());
-            let one = single(&world, target)?;
+            let one = single(&world, target, args.check_external)?;
             report.diagnostics.extend(one.0);
             report.instance = Some(one.1);
         }
@@ -160,13 +167,43 @@ pub fn run(ctx: &Context, args: &CheckArgs) -> Result<CheckReport, CmdError> {
     Ok(finish(report))
 }
 
+/// Distinct unreadable places that actually blocked reference verification (preventing unrelated sibling
+/// parse errors from inflating the `UnreadablePlaces` count).
+#[derive(Default)]
+struct SuppressedUnreadable {
+    place_paths: std::collections::BTreeSet<String>,
+    jsonl_entities: std::collections::BTreeSet<String>,
+}
+
+impl SuppressedUnreadable {
+    fn record(&mut self, place: crate::index::UnreadablePlace, is_jsonl_lines: bool) {
+        if is_jsonl_lines {
+            self.jsonl_entities.insert(place.entity);
+        } else {
+            self.place_paths.insert(place.path);
+        }
+    }
+
+    fn count(&self, index: &crate::index::Index) -> Result<usize, crate::index::IndexError> {
+        let jsonl: Vec<String> = self.jsonl_entities.iter().cloned().collect();
+        Ok(self.place_paths.len() + index.file_unindexed_count(&jsonl)?)
+    }
+}
+
 /// Reference problems of every indexed instance: a join for file targets.
-fn ref_problems(world: &World) -> Result<Vec<Diagnostic>, CmdError> {
+/// Suppresses `ref-missing` when the target Entity's place has unreadable data that makes existence uncertain.
+fn ref_problems(world: &World, suppressed: &mut SuppressedUnreadable) -> Result<Vec<Diagnostic>, CmdError> {
     let ix_err = |e: crate::index::IndexError| CmdError::cannot_run("index-error", e.to_string());
     let mut out = Vec::new();
-    let external = |name: &str| world.model.entity(name).is_none_or(|e| e.repository.as_ref().is_some_and(|r| r.medium == "external"));
     for r in world.own.dangling_local().map_err(ix_err)? {
-        if external(&r.to.entity) {
+        let Some(target_decl) = world.model.entity(&r.to.entity) else {
+            continue;
+        };
+        if target_decl.repository.as_ref().is_some_and(|x| x.medium == "external") {
+            continue;
+        }
+        if let Some((u, is_jsonl_lines)) = world.own.unreadable_blocking_target(target_decl, &r.to.id).map_err(ix_err)? {
+            suppressed.record(u, is_jsonl_lines);
             continue;
         }
         out.push(Diagnostic::error(
@@ -180,8 +217,42 @@ fn ref_problems(world: &World) -> Result<Vec<Diagnostic>, CmdError> {
     Ok(out)
 }
 
+/// Check local file `ref`s returned inside an external `op get` payload (1-hop: external-to-external refs are not followed).
+fn check_external_payload_refs(
+    world: &World,
+    decl: &ir::Entity,
+    address: &str,
+    data: &canon::CEnt,
+    out: &mut Vec<Diagnostic>,
+    suppressed: &mut SuppressedUnreadable,
+) -> Result<(), CmdError> {
+    let ix_err = |e: crate::index::IndexError| CmdError::cannot_run("index-error", e.to_string());
+    let label = format!("op get {address}");
+    for r in canon::refs(decl, data) {
+        let Some(a) = Address::parse(&r.target) else { continue };
+        let Ok(target_decl) = world.entity_of(&a) else { continue };
+        if target_decl.repository.as_ref().is_some_and(|x| x.medium == "external") {
+            continue; // 1-hop limit: do not recursively invoke op get for external targets
+        }
+        if matches!(world.target(&a)?, Target::Missing) {
+            if let Some((u, is_jsonl_lines)) = world.own.unreadable_blocking_target(target_decl, &a.id).map_err(ix_err)? {
+                suppressed.record(u, is_jsonl_lines);
+            } else {
+                out.push(Diagnostic::error(
+                    codes::REF_MISSING,
+                    label.clone(),
+                    r.at.line,
+                    Some(r.at.col),
+                    format!("`{}` points at {}, which does not exist", r.field_path, r.target),
+                ));
+            }
+        }
+    }
+    Ok(())
+}
+
 /// `--check-external`: run `op get` once per external address the instances point at (`spec/03` 4.3).
-fn external_problems(world: &World) -> Result<Vec<Diagnostic>, CmdError> {
+fn external_problems(world: &World, suppressed: &mut SuppressedUnreadable) -> Result<Vec<Diagnostic>, CmdError> {
     use crate::instance::external::{Got, get};
     use std::collections::BTreeMap;
     let mut out = Vec::new();
@@ -198,9 +269,12 @@ fn external_problems(world: &World) -> Result<Vec<Diagnostic>, CmdError> {
         let got = seen.entry(address.clone()).or_insert_with(|| get(world.model, decl, &address, &r.to.id, false));
         let at = |code: &str, msg: String| Diagnostic::error(code, r.path.clone(), r.line, Some(r.col), msg);
         match got {
-            Got::Found { problems, .. } => {
+            Got::Found { data, problems, .. } => {
                 if fresh {
                     out.extend(problems.iter().cloned());
+                    if let Some(ent) = data {
+                        check_external_payload_refs(world, decl, &address, ent, &mut out, suppressed)?;
+                    }
                 }
             }
             Got::Missing => out.push(at(codes::REF_MISSING, format!("`{}` points at {address}: op get returned null", r.field_path))),
@@ -221,12 +295,14 @@ fn external_problems(world: &World) -> Result<Vec<Diagnostic>, CmdError> {
     Ok(out)
 }
 
-fn single(world: &World, target: &str) -> Result<(Vec<Diagnostic>, InstanceCheck), CmdError> {
+fn single(world: &World, target: &str, check_external: bool) -> Result<(Vec<Diagnostic>, InstanceCheck), CmdError> {
+    let ix_err = |e: crate::index::IndexError| CmdError::cannot_run("index-error", e.to_string());
     let model = world.model;
     let loc = locate(model, target)?;
     let decl = loc.entity;
     let address = loc.addr.to_string();
-    let (data, mut diags, (location, command), file) = if decl.repository.as_ref().is_some_and(|r| r.medium == "external") {
+    let source_is_external = decl.repository.as_ref().is_some_and(|r| r.medium == "external");
+    let (data, mut diags, (location, command), file) = if source_is_external {
         use crate::instance::external::{Got, get, get_command};
         let label = format!("op get {address}");
         let shown = (None, get_command(decl, &loc.addr.id));
@@ -250,27 +326,105 @@ fn single(world: &World, target: &str) -> Result<(Vec<Diagnostic>, InstanceCheck
             }
         }
     } else {
-        let found = world.find(&loc.addr)?.ok_or_else(|| not_found(&loc.addr))?;
+        let found = match world.find(&loc.addr)? {
+            Some(row) => row,
+            None => {
+                if let Some((u, is_jsonl_lines)) = world.own.unreadable_blocking_target(decl, &loc.addr.id).map_err(ix_err)? {
+                    let msg = if is_jsonl_lines {
+                        format!("cannot confirm {}: `{}` has unreadable lines · run adm check", loc.addr, u.path)
+                    } else {
+                        format!("cannot read {}: `{}` ({}) · run adm check", loc.addr, u.path, u.message)
+                    };
+                    return Err(CmdError::result(codes::PARSE_ERROR, msg));
+                }
+                return Err(not_found(&loc.addr));
+            }
+        };
         let read = instance::read_row(model, decl, &found);
         let Some(inst) = read.instances.into_iter().next() else { return Err(not_found(&loc.addr)) };
+        let mut d = read.diags;
+        if decl.repository.as_ref().is_some_and(|r| r.medium == "jsonl") {
+            d.extend(world.own.duplicate_id_problems(&found.path, &loc.addr.id).map_err(ix_err)?);
+        }
         let location = super::Location { file: inst.file.clone(), line: inst.line, column: None };
-        (inst.data, read.diags, (Some(location), None), inst.file)
+        (inst.data, d, (Some(location), None), inst.file)
     };
     let mut outgoing = Vec::new();
+    let mut suppressed = SuppressedUnreadable::default();
+    let mut ext_seen: std::collections::BTreeMap<String, crate::instance::external::Got> = std::collections::BTreeMap::new();
+    let mut ext_agent_noted: std::collections::BTreeSet<String> = std::collections::BTreeSet::new();
     for r in canon::refs(decl, &data) {
         let at = r.at;
-        let (location, status) = match Address::parse(&r.target).map(|a| world.target(&a)).transpose()? {
+        let parsed = Address::parse(&r.target);
+        let (location, status) = match parsed.as_ref().map(|a| world.target(a)).transpose()? {
             Some(Target::Found(l)) => (Some(l), RefStatus::Found),
-            Some(Target::External) => (None, RefStatus::External),
+            Some(Target::External) => {
+                // 1-hop limit: if the checked target itself was fetched via `op get`, do not recurse into
+                // further external targets.
+                if check_external
+                    && !source_is_external
+                    && let Some(a) = &parsed
+                    && let Ok(ext_decl) = world.entity_of(a)
+                {
+                    use crate::instance::external::{Got, get};
+                    let ext_addr = a.to_string();
+                    let fresh = !ext_seen.contains_key(&ext_addr);
+                    let got = ext_seen.entry(ext_addr.clone()).or_insert_with(|| get(model, ext_decl, &ext_addr, &a.id, false));
+                    let err_at = |code: &str, msg: String| Diagnostic::error(code, file.clone(), at.line, Some(at.col), msg);
+                    match got {
+                        Got::Found { data: ext_data, problems, .. } => {
+                            if fresh {
+                                diags.extend(problems.iter().cloned());
+                                if let Some(ent) = ext_data {
+                                    check_external_payload_refs(world, ext_decl, &ext_addr, ent, &mut diags, &mut suppressed)?;
+                                }
+                            }
+                            (None, RefStatus::External)
+                        }
+                        Got::Missing => {
+                            diags
+                                .push(err_at(codes::REF_MISSING, format!("`{}` points at {ext_addr}: op get returned null", r.field_path)));
+                            (None, RefStatus::Missing)
+                        }
+                        Got::Failed(why) => {
+                            diags.push(err_at(codes::EXTERNAL_GET_FAILED, format!("`{}` → {ext_addr}: {why}", r.field_path)));
+                            (None, RefStatus::External)
+                        }
+                        Got::Agent(_) | Got::Skill { .. } => {
+                            if ext_agent_noted.insert(a.entity.clone()) {
+                                diags.push(Diagnostic::warning(
+                                    codes::EXTERNAL_GET_SKIPPED,
+                                    file.clone(),
+                                    at.line,
+                                    Some(at.col),
+                                    format!("{}: op get is performed by the agent: references to it are not checked by adm", a.entity),
+                                ));
+                            }
+                            (None, RefStatus::External)
+                        }
+                    }
+                } else {
+                    (None, RefStatus::External)
+                }
+            }
             Some(Target::Missing) => {
-                diags.push(Diagnostic::error(
-                    codes::REF_MISSING,
-                    file.clone(),
-                    at.line,
-                    Some(at.col),
-                    format!("`{}` points at {}, which does not exist", r.field_path, r.target),
-                ));
-                (None, RefStatus::Missing)
+                let blocked = match parsed.as_ref().and_then(|a| world.entity_of(a).ok().map(|td| (a, td))) {
+                    Some((a, td)) => world.own.unreadable_blocking_target(td, &a.id).map_err(ix_err)?,
+                    None => None,
+                };
+                if let Some((u, is_jsonl_lines)) = blocked {
+                    suppressed.record(u, is_jsonl_lines);
+                    (None, RefStatus::Unreadable)
+                } else {
+                    diags.push(Diagnostic::error(
+                        codes::REF_MISSING,
+                        file.clone(),
+                        at.line,
+                        Some(at.col),
+                        format!("`{}` points at {}, which does not exist", r.field_path, r.target),
+                    ));
+                    (None, RefStatus::Missing)
+                }
             }
             None => (None, RefStatus::Missing),
         };
@@ -280,11 +434,14 @@ fn single(world: &World, target: &str) -> Result<(Vec<Diagnostic>, InstanceCheck
     // Incoming: references written in this model's instances.
     let wanted = address.clone();
     let mut incoming = Vec::new();
-    for r in world.own.refs_to(&loc.addr).map_err(|e| CmdError::cannot_run("index-error", e.to_string()))? {
-        let row = world.own.get(&r.from_entity, &r.from_id).map_err(|e| CmdError::cannot_run("index-error", e.to_string()))?;
+    let mut incoming_addrs = std::collections::BTreeSet::new();
+    for r in world.own.refs_to(&loc.addr).map_err(ix_err)? {
+        let row = world.own.get(&r.from_entity, &r.from_id).map_err(ix_err)?;
         let location = super::Location::line(r.path.clone(), row.as_ref().and_then(|row| row.line).unwrap_or(r.line));
+        let from_addr = format!("{}/{}", r.from_entity, r.from_id);
+        incoming_addrs.insert(from_addr.clone());
         incoming.push(RefLine {
-            address: format!("{}/{}", r.from_entity, r.from_id),
+            address: from_addr,
             field: r.field_path,
             inside: r.from_path,
             location: Some(location),
@@ -292,10 +449,39 @@ fn single(world: &World, target: &str) -> Result<(Vec<Diagnostic>, InstanceCheck
         });
     }
     let mut notes = Vec::new();
+    let mut incoming_unreadable_entities: std::collections::BTreeSet<String> = std::collections::BTreeSet::new();
+    let mut invalid_incoming = 0usize;
     for e in model.root_entities() {
-        if e.repository.as_ref().is_some_and(|r| r.medium == "external") && targets_of(e).contains(&loc.addr.entity) {
-            notes.push(super::Note::ExternalIncomingNotIndexed { entity: e.name.clone() });
+        if !targets_of(e).contains(&loc.addr.entity) {
+            continue;
         }
+        if e.repository.as_ref().is_some_and(|r| r.medium == "external") {
+            notes.push(super::Note::ExternalIncomingNotIndexed { entity: e.name.clone() });
+        } else {
+            incoming_unreadable_entities.insert(e.name.clone());
+            let rpaths = canon::ref_field_paths_to(e, &loc.addr.entity);
+            if !rpaths.is_empty() {
+                for id in world.own.ids_with_invalid_affecting_any(&e.name, &rpaths).map_err(ix_err)? {
+                    if !incoming_addrs.contains(&format!("{}/{id}", e.name)) {
+                        invalid_incoming += 1;
+                    }
+                }
+            }
+        }
+    }
+    // Combine distinct unreadable places from incoming-referencing entities and outgoing blocked targets.
+    for e in &incoming_unreadable_entities {
+        for u in world.own.unreadable_places_of(e).map_err(ix_err)? {
+            suppressed.record(u, false);
+        }
+        suppressed.jsonl_entities.insert(e.clone());
+    }
+    let unreadable = suppressed.count(&world.own).map_err(ix_err)?;
+    if unreadable > 0 {
+        notes.push(super::Note::UnreadablePlaces { count: unreadable });
+    }
+    if invalid_incoming > 0 {
+        notes.push(super::Note::InvalidValues { count: invalid_incoming });
     }
     let invariants = model
         .entity_ast(&decl.name)

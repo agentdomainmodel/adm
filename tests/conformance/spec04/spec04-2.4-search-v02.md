@@ -42,7 +42,7 @@ $ adm search Trip --where "payments.card.amount absent" --sort id
 $ adm search Trip --where "dates != 2026-05-03T10:00+09:00" --sort id
 → model root [CWD] (found from cwd)
 → 1 match
-→ 1 instances skipped (date offset mismatch)
+→ 1 instance skipped (mixed date offsets)
 Trip/jeju · adm_instances/Trip/jeju.yaml
   dates: 2026-05-04T10:00+09:00
 
@@ -173,8 +173,6 @@ $ adm search --where "id = osaka" --show id --show status --show status --show b
       ]
     }
   ],
-  "not_indexed": 0,
-  "skipped": 0,
   "notes": []
 }
 
@@ -201,8 +199,6 @@ $ adm search Trip --pattern "오사카\|제주" --json
   "total": 0,
   "offset": 0,
   "results": [],
-  "not_indexed": 0,
-  "skipped": 0,
   "notes": [
     {
       "kind": "pattern_escaped_or"

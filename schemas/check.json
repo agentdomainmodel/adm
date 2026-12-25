@@ -259,6 +259,80 @@
           ]
         },
         {
+          "description": "Outgoing references to an `external` Entity were omitted from `--related-to` search results.",
+          "type": "object",
+          "properties": {
+            "kind": {
+              "type": "string",
+              "const": "external_outgoing_not_listed"
+            },
+            "entity": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind",
+            "entity"
+          ]
+        },
+        {
+          "description": "Files, folders, or `jsonl` lines that could not be read or parsed were skipped.",
+          "type": "object",
+          "properties": {
+            "kind": {
+              "type": "string",
+              "const": "unreadable_places"
+            },
+            "count": {
+              "type": "integer",
+              "format": "uint",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "kind",
+            "count"
+          ]
+        },
+        {
+          "description": "Instances with invalid field values on a queried or referenced path were skipped.",
+          "type": "object",
+          "properties": {
+            "kind": {
+              "type": "string",
+              "const": "invalid_values"
+            },
+            "count": {
+              "type": "integer",
+              "format": "uint",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "kind",
+            "count"
+          ]
+        },
+        {
+          "description": "Instances left unmatched because a date comparison mixed offsets.",
+          "type": "object",
+          "properties": {
+            "kind": {
+              "type": "string",
+              "const": "incomparable_dates"
+            },
+            "count": {
+              "type": "integer",
+              "format": "uint",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "kind",
+            "count"
+          ]
+        },
+        {
           "description": "Files of another medium left in the Entity's default place after a medium change (`spec/04` 3.2).",
           "type": "object",
           "properties": {
@@ -492,6 +566,11 @@
           "description": "An external store: `adm read` runs its `op get`.",
           "type": "string",
           "const": "external"
+        },
+        {
+          "description": "The target Entity's place could not be read: existence cannot be confirmed.",
+          "type": "string",
+          "const": "unreadable"
         }
       ]
     }

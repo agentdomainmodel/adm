@@ -18,5 +18,6 @@ error adm_instances/Note/link.yaml:1 undeclared-entry `link.yaml` is a symbolic 
 $ adm search --count
 → model root [CWD] (found from cwd)
 → 1 match
+→ 2 unreadable places skipped · run adm check
 
 `````

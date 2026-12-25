@@ -7,7 +7,7 @@ use crate::model::{
     path::{QueryResolved, QueryStep},
 };
 use crate::syntax::ast::CmpOp;
-use crate::value::canon::{CEnt, CField, CVal};
+use crate::value::canon::{CEnt, CField, CVal, InvalidSlot, invalid_affects_at};
 use crate::value::scalar;
 use serde_json::Value;
 use std::cmp::Ordering;
@@ -47,6 +47,8 @@ impl Cond {
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct Judgment {
     pub matched: bool,
+    /// A queried path had an invalid written value that was omitted from canonical form: the instance does not match.
+    pub invalid: bool,
     /// A date comparison could not be made (offset and local date-time): the instance does not match.
     pub incomparable: bool,
     /// The places of the elements that satisfied structured conditions (`Day/day-1`), one per group of
@@ -54,16 +56,38 @@ pub struct Judgment {
     pub witness: Vec<String>,
 }
 
-struct Ctx {
+struct Ctx<'a> {
+    invalid: bool,
     incomparable: bool,
+    slots: &'a [InvalidSlot],
+}
+
+impl<'a> Ctx<'a> {
+    fn child(&self) -> Self {
+        Ctx { invalid: false, incomparable: false, slots: self.slots }
+    }
 }
 
 /// Judge an instance against conditions that all must hold (AND).
 pub fn judge(decl: &ir::Entity, id: &str, e: &CEnt, conds: &[Cond]) -> Judgment {
-    let mut ctx = Ctx { incomparable: false };
+    judge_with_invalid(decl, id, e, &[], conds)
+}
+
+/// Like [`judge`], accounting for declared slots whose written values were invalid and dropped.
+pub fn judge_with_invalid(decl: &ir::Entity, id: &str, e: &CEnt, invalid_slots: &[InvalidSlot], conds: &[Cond]) -> Judgment {
+    let mut ctx = Ctx { invalid: false, incomparable: false, slots: invalid_slots };
     let mut witness = Vec::new();
-    let matched = eval_entity(&mut ctx, decl, id, e, conds, "", &mut witness);
-    Judgment { matched, incomparable: ctx.incomparable && !matched, witness: if matched { witness } else { Vec::new() } }
+    let matched = eval_entity(&mut ctx, decl, id, e, conds, "", "", &mut witness);
+    Judgment {
+        matched,
+        invalid: ctx.invalid && !matched,
+        incomparable: ctx.incomparable && !matched,
+        witness: if matched { witness } else { Vec::new() },
+    }
+}
+
+fn join_dot(a: &str, b: &str) -> String {
+    if a.is_empty() { b.to_string() } else { format!("{a}.{b}") }
 }
 
 fn group_by_head(conds: &[Cond]) -> Vec<(String, Vec<Cond>)> {
@@ -78,64 +102,146 @@ fn group_by_head(conds: &[Cond]) -> Vec<(String, Vec<Cond>)> {
     out
 }
 
-fn eval_entity(ctx: &mut Ctx, decl: &ir::Entity, id: &str, e: &CEnt, conds: &[Cond], place: &str, witness: &mut Vec<String>) -> bool {
+#[allow(clippy::too_many_arguments)]
+fn eval_entity(
+    ctx: &mut Ctx,
+    decl: &ir::Entity,
+    id: &str,
+    e: &CEnt,
+    conds: &[Cond],
+    kind_prefix: &str,
+    place: &str,
+    witness: &mut Vec<String>,
+) -> bool {
+    let mut any_invalid = false;
+    let mut any_incomparable = false;
     for (head, group) in group_by_head(conds) {
-        if head == "id" {
+        let mut sub = ctx.child();
+        let ok = if head == "id" {
+            let mut all_ok = true;
             for c in &group {
                 if c.path.len() != 1 {
-                    return false;
+                    all_ok = false;
+                    break;
                 }
                 let want = c.value.as_deref().unwrap_or_default();
-                let ok = match c.op {
+                let m = match c.op {
                     CmpOp::Eq => id == want,
                     CmpOp::Ne => id != want,
                     _ => false,
                 };
-                if !ok {
-                    return false;
-                }
-            }
-        } else if let Some(kind) = decl.entities.iter().find(|c| c.name == head) {
-            let items = e.kind(&head).map(|k| k.items.as_slice()).unwrap_or_default();
-            let (here, inner): (Vec<Cond>, Vec<Cond>) = group.into_iter().partition(|c| c.path.len() == 1);
-            for c in &here {
-                let ok = match c.op {
-                    CmpOp::Exists => !items.is_empty(),
-                    CmpOp::Absent => items.is_empty(),
-                    _ => false,
-                };
-                if !ok {
-                    return false;
-                }
-            }
-            if inner.is_empty() {
-                continue;
-            }
-            let rest: Vec<Cond> = inner.iter().map(Cond::rest).collect();
-            let mut found = false;
-            for it in items {
-                let p = join(place, &format!("{head}/{}", it.id));
-                let mut w = Vec::new();
-                if eval_entity(ctx, kind, &it.id, &it.ent, &rest, &p, &mut w) {
-                    found = true;
-                    if w.is_empty() {
-                        witness.push(p);
-                    } else {
-                        witness.extend(w);
-                    }
+                if !m {
+                    all_ok = false;
                     break;
                 }
             }
-            if !found {
-                return false;
-            }
+            all_ok
+        } else if let Some(kind) = decl.entities.iter().find(|c| c.name == head) {
+            let child_kind_path = join_dot(kind_prefix, &head);
+            eval_child_kind(
+                &mut sub,
+                kind,
+                e.kind(&head).map(|k| k.items.as_slice()).unwrap_or_default(),
+                &group,
+                &child_kind_path,
+                place,
+                witness,
+            )
         } else if let Some(f) = decl.fields.iter().find(|f| f.key == head) {
-            if !eval_field(ctx, f, e.field(&head).map(|c| &c.val), &group, place, witness) {
-                return false;
-            }
+            let field_path = join_dot(kind_prefix, &head);
+            eval_field(&mut sub, f, e.field(&head).map(|c| &c.val), &group, &field_path, place, witness)
         } else {
-            return false; // not declared here: never matches (`spec/04` 2.4)
+            false // not declared here: never matches (`spec/04` 2.4)
+        };
+        if !ok {
+            if !sub.invalid && !sub.incomparable {
+                return false; // definitively false: overrides any uncertain sibling
+            }
+            any_invalid |= sub.invalid;
+            any_incomparable |= sub.incomparable;
         }
+    }
+    if any_invalid || any_incomparable {
+        ctx.invalid |= any_invalid;
+        ctx.incomparable |= any_incomparable;
+        return false;
+    }
+    true
+}
+
+fn eval_child_kind(
+    ctx: &mut Ctx,
+    kind: &ir::Entity,
+    items: &[crate::value::canon::CChild],
+    group: &[Cond],
+    child_kind_path: &str,
+    place: &str,
+    witness: &mut Vec<String>,
+) -> bool {
+    let kind_invalid = invalid_affects_at(ctx.slots, place, child_kind_path);
+    let (here, inner): (Vec<&Cond>, Vec<&Cond>) = group.iter().partition(|c| c.path.len() == 1);
+    let mut any_invalid = false;
+    for c in &here {
+        match c.op {
+            CmpOp::Exists => {
+                if items.is_empty() {
+                    if kind_invalid {
+                        any_invalid = true;
+                    } else {
+                        return false;
+                    }
+                }
+            }
+            CmpOp::Absent => {
+                if !items.is_empty() {
+                    return false;
+                }
+                if kind_invalid {
+                    any_invalid = true;
+                }
+            }
+            _ => return false,
+        }
+    }
+    if inner.is_empty() {
+        if any_invalid {
+            ctx.invalid = true;
+            return false;
+        }
+        return true;
+    }
+    let rest: Vec<Cond> = inner.iter().map(|c| c.rest()).collect();
+    let mut found = false;
+    let mut inner_invalid = false;
+    let mut inner_incomparable = false;
+    for it in items {
+        let p = join(place, &format!("{}/{}", kind.name, it.id));
+        let mut w = Vec::new();
+        let mut sub = ctx.child();
+        if eval_entity(&mut sub, kind, &it.id, &it.ent, &rest, child_kind_path, &p, &mut w) {
+            found = true;
+            if w.is_empty() {
+                witness.push(p);
+            } else {
+                witness.extend(w);
+            }
+            break;
+        }
+        inner_invalid |= sub.invalid;
+        inner_incomparable |= sub.incomparable;
+    }
+    if !found {
+        if inner_invalid || kind_invalid || any_invalid {
+            ctx.invalid = true;
+        }
+        if inner_incomparable {
+            ctx.incomparable = true;
+        }
+        return false;
+    }
+    if any_invalid {
+        ctx.invalid = true;
+        return false;
     }
     true
 }
@@ -144,19 +250,49 @@ fn join(a: &str, b: &str) -> String {
     if a.is_empty() { b.to_string() } else { format!("{a}/{b}") }
 }
 
-fn eval_fields(ctx: &mut Ctx, decls: &[ir::Field], vals: &[CField], conds: &[Cond], place: &str, witness: &mut Vec<String>) -> bool {
+fn eval_fields(
+    ctx: &mut Ctx,
+    decls: &[ir::Field],
+    vals: &[CField],
+    conds: &[Cond],
+    kind_prefix: &str,
+    place: &str,
+    witness: &mut Vec<String>,
+) -> bool {
+    let mut any_invalid = false;
+    let mut any_incomparable = false;
     for (head, group) in group_by_head(conds) {
         let Some(f) = decls.iter().find(|f| f.key == head) else { return false };
         let v = vals.iter().find(|c| c.key == head).map(|c| &c.val);
-        if !eval_field(ctx, f, v, &group, place, witness) {
-            return false;
+        let field_path = join_dot(kind_prefix, &head);
+        let mut sub = ctx.child();
+        if !eval_field(&mut sub, f, v, &group, &field_path, place, witness) {
+            if !sub.invalid && !sub.incomparable {
+                return false;
+            }
+            any_invalid |= sub.invalid;
+            any_incomparable |= sub.incomparable;
         }
+    }
+    if any_invalid || any_incomparable {
+        ctx.invalid |= any_invalid;
+        ctx.incomparable |= any_incomparable;
+        return false;
     }
     true
 }
 
 /// Conditions whose path starts at field `f` (with value `v`, `None` when absent).
-fn eval_field(ctx: &mut Ctx, f: &ir::Field, v: Option<&CVal>, conds: &[Cond], place: &str, witness: &mut Vec<String>) -> bool {
+fn eval_field(
+    ctx: &mut Ctx,
+    f: &ir::Field,
+    v: Option<&CVal>,
+    conds: &[Cond],
+    field_path: &str,
+    place: &str,
+    witness: &mut Vec<String>,
+) -> bool {
+    let slot_invalid = invalid_affects_at(ctx.slots, place, field_path);
     let structured = f.kind == "group" || (f.kind == "choice" && f.options.iter().any(|o| !o.fields.is_empty()));
     if f.many {
         let items: Vec<&CVal> = match v {
@@ -167,121 +303,284 @@ fn eval_field(ctx: &mut Ctx, f: &ir::Field, v: Option<&CVal>, conds: &[Cond], pl
         // Presence of the whole list, and `!=` meaning "not in the list".
         let mut per_element: Vec<Cond> = inner.iter().map(|c| (*c).clone()).collect();
         let mut ranges: Vec<&Cond> = Vec::new();
+        let mut any_invalid = false;
+        let mut any_incomparable = false;
         for c in here {
             match c.op {
-                CmpOp::Exists if items.is_empty() => return false,
-                CmpOp::Absent if !items.is_empty() => return false,
-                CmpOp::Exists | CmpOp::Absent => {}
+                CmpOp::Exists => {
+                    if items.is_empty() {
+                        if slot_invalid {
+                            any_invalid = true;
+                        } else {
+                            return false;
+                        }
+                    }
+                }
+                CmpOp::Absent => {
+                    if !items.is_empty() {
+                        return false;
+                    }
+                    if slot_invalid {
+                        any_invalid = true;
+                    }
+                }
                 CmpOp::Ne => {
                     let val = c.value.as_deref().unwrap_or_default();
                     let mut saw_incomparable = false;
                     for it in &items {
-                        let mut local = Ctx { incomparable: false };
+                        let mut local = ctx.child();
                         if scalar_eq(&mut local, f, it, val) {
-                            return false;
+                            return false; // definitely present: `!=` is definitively false
                         }
                         if local.incomparable {
                             saw_incomparable = true;
                         }
                     }
-                    if saw_incomparable {
-                        ctx.incomparable = true;
-                        return false;
+                    if slot_invalid {
+                        any_invalid = true;
+                    } else if saw_incomparable {
+                        any_incomparable = true;
                     }
                 }
                 CmpOp::Eq if !structured => {
                     let val = c.value.as_deref().unwrap_or_default();
-                    if !items.iter().any(|it| scalar_eq(ctx, f, it, val)) {
-                        return false;
+                    let mut matched_one = false;
+                    let mut saw_incomparable = false;
+                    for it in &items {
+                        let mut local = ctx.child();
+                        if scalar_eq(&mut local, f, it, val) {
+                            matched_one = true;
+                            break;
+                        }
+                        saw_incomparable |= local.incomparable;
+                    }
+                    if !matched_one {
+                        if slot_invalid {
+                            any_invalid = true;
+                        } else if saw_incomparable {
+                            any_incomparable = true;
+                        } else {
+                            return false;
+                        }
                     }
                 }
                 CmpOp::Eq => per_element.push(c.clone()),
                 _ => ranges.push(c),
             }
         }
-        if !ranges.is_empty() && !items.iter().any(|it| ranges.iter().all(|c| compare(ctx, f, Some(it), c))) {
-            return false;
-        }
-        if per_element.is_empty() {
-            return true;
-        }
-        for (i, it) in items.iter().enumerate() {
-            let p = join(place, &format!("{}[{i}]", f.key));
-            let mut w = Vec::new();
-            if eval_element(ctx, f, it, &per_element, &p, &mut w) {
-                if w.is_empty() {
-                    witness.push(p);
-                } else {
-                    witness.extend(w);
+        if !ranges.is_empty() {
+            let mut matched_one = false;
+            let mut saw_incomparable = false;
+            for it in &items {
+                let mut item_ok = true;
+                let mut item_incomparable = false;
+                for c in &ranges {
+                    let mut local = ctx.child();
+                    if !compare(&mut local, f, Some(it), c, false) {
+                        item_ok = false;
+                        if local.incomparable {
+                            item_incomparable = true;
+                        } else {
+                            item_incomparable = false;
+                            break;
+                        }
+                    }
                 }
-                return true;
+                if item_ok {
+                    matched_one = true;
+                    break;
+                }
+                if item_incomparable {
+                    saw_incomparable = true;
+                }
+            }
+            if !matched_one {
+                if slot_invalid {
+                    any_invalid = true;
+                } else if saw_incomparable {
+                    any_incomparable = true;
+                } else {
+                    return false;
+                }
             }
         }
-        return false;
-    }
-    let (here, inner): (Vec<&Cond>, Vec<&Cond>) = conds.iter().partition(|c| c.path.len() == 1);
-    for c in here {
-        if !compare(ctx, f, v, c) {
+        if !per_element.is_empty() {
+            let mut matched_elem = false;
+            let mut elem_invalid = false;
+            let mut elem_incomparable = false;
+            for (i, it) in items.iter().enumerate() {
+                let p = join(place, &format!("{}[{i}]", f.key));
+                let mut w = Vec::new();
+                let mut sub = ctx.child();
+                if eval_element(&mut sub, f, it, &per_element, field_path, &p, &mut w) {
+                    if w.is_empty() {
+                        witness.push(p);
+                    } else {
+                        witness.extend(w);
+                    }
+                    matched_elem = true;
+                    break;
+                }
+                elem_invalid |= sub.invalid;
+                elem_incomparable |= sub.incomparable;
+            }
+            if !matched_elem {
+                if elem_invalid || slot_invalid {
+                    any_invalid = true;
+                } else if elem_incomparable {
+                    any_incomparable = true;
+                } else {
+                    return false;
+                }
+            }
+        }
+        if any_invalid || any_incomparable {
+            ctx.invalid |= any_invalid;
+            ctx.incomparable |= any_incomparable;
             return false;
         }
-    }
-    if inner.is_empty() {
         return true;
     }
-    let rest: Vec<Cond> = inner.iter().map(|c| c.rest()).collect();
-    match f.kind.as_str() {
-        "group" => {
-            // Container-existence premise (`0.2.0`): an absent group never matches sub-field conditions.
-            let Some(CVal::Group(fields)) = v else { return false };
-            eval_fields(ctx, &f.fields, fields, &rest, place, witness)
+    let (here, inner): (Vec<&Cond>, Vec<&Cond>) = conds.iter().partition(|c| c.path.len() == 1);
+    let mut any_invalid = false;
+    let mut any_incomparable = false;
+    for c in here {
+        let mut sub = ctx.child();
+        if !compare(&mut sub, f, v, c, slot_invalid) {
+            if !sub.invalid && !sub.incomparable {
+                return false;
+            }
+            any_invalid |= sub.invalid;
+            any_incomparable |= sub.incomparable;
         }
-        "choice" => eval_option_paths(ctx, f, v, &rest, place, witness),
-        _ => false,
     }
+    if !inner.is_empty() {
+        let rest: Vec<Cond> = inner.iter().map(|c| c.rest()).collect();
+        let mut sub = ctx.child();
+        let ok = match f.kind.as_str() {
+            "group" => match v {
+                Some(CVal::Group(fields)) => eval_fields(&mut sub, &f.fields, fields, &rest, field_path, place, witness),
+                // Container-existence premise (`0.2.0`): an absent group never matches sub-field conditions.
+                _ => {
+                    if slot_invalid {
+                        sub.invalid = true;
+                    }
+                    false
+                }
+            },
+            "choice" => eval_option_paths(&mut sub, f, v, &rest, field_path, place, slot_invalid, witness),
+            _ => false,
+        };
+        if !ok {
+            if !sub.invalid && !sub.incomparable {
+                return false;
+            }
+            any_invalid |= sub.invalid;
+            any_incomparable |= sub.incomparable;
+        }
+    }
+    if any_invalid || any_incomparable {
+        ctx.invalid |= any_invalid;
+        ctx.incomparable |= any_incomparable;
+        return false;
+    }
+    true
 }
 
 /// Conditions inside one element of a structured `many` field.
-fn eval_element(ctx: &mut Ctx, f: &ir::Field, v: &CVal, conds: &[Cond], place: &str, witness: &mut Vec<String>) -> bool {
+fn eval_element(ctx: &mut Ctx, f: &ir::Field, v: &CVal, conds: &[Cond], field_path: &str, place: &str, witness: &mut Vec<String>) -> bool {
     let (here, inner): (Vec<&Cond>, Vec<&Cond>) = conds.iter().partition(|c| c.path.len() == 1);
+    let mut any_invalid = false;
+    let mut any_incomparable = false;
     for c in here {
-        if !compare(ctx, f, Some(v), c) {
-            return false;
+        let mut sub = ctx.child();
+        if !compare(&mut sub, f, Some(v), c, false) {
+            if !sub.invalid && !sub.incomparable {
+                return false;
+            }
+            any_invalid |= sub.invalid;
+            any_incomparable |= sub.incomparable;
         }
     }
     let rest: Vec<Cond> = inner.iter().map(|c| c.rest()).collect();
-    if rest.is_empty() {
-        return true;
+    if !rest.is_empty() {
+        let mut sub = ctx.child();
+        let ok = match v {
+            CVal::Group(fields) => eval_fields(&mut sub, &f.fields, fields, &rest, field_path, place, witness),
+            CVal::Choice { .. } => eval_option_paths(&mut sub, f, Some(v), &rest, field_path, place, false, witness),
+            _ => false,
+        };
+        if !ok {
+            if !sub.invalid && !sub.incomparable {
+                return false;
+            }
+            any_invalid |= sub.invalid;
+            any_incomparable |= sub.incomparable;
+        }
     }
-    match v {
-        CVal::Group(fields) => eval_fields(ctx, &f.fields, fields, &rest, place, witness),
-        CVal::Choice { .. } => eval_option_paths(ctx, f, Some(v), &rest, place, witness),
-        _ => false,
+    if any_invalid || any_incomparable {
+        ctx.invalid |= any_invalid;
+        ctx.incomparable |= any_incomparable;
+        return false;
     }
+    true
 }
 
 /// `payment.card.last4 = 0482`: paths through an option's sub-fields.
 /// Container-existence premise (`0.2.0`): an absent choice or a different chosen branch never matches.
-fn eval_option_paths(ctx: &mut Ctx, f: &ir::Field, v: Option<&CVal>, conds: &[Cond], place: &str, witness: &mut Vec<String>) -> bool {
-    let Some(CVal::Choice { option, fields }) = v else { return false };
+#[allow(clippy::too_many_arguments)]
+fn eval_option_paths(
+    ctx: &mut Ctx,
+    f: &ir::Field,
+    v: Option<&CVal>,
+    conds: &[Cond],
+    field_path: &str,
+    place: &str,
+    slot_invalid: bool,
+    witness: &mut Vec<String>,
+) -> bool {
+    let Some(CVal::Choice { option, fields }) = v else {
+        if slot_invalid {
+            ctx.invalid = true;
+        }
+        return false;
+    };
+    let mut any_invalid = false;
+    let mut any_incomparable = false;
     for (opt_key, group) in group_by_head(conds) {
         let Some(opt) = f.options.iter().find(|o| o.key == opt_key) else { return false };
         if *option != opt_key {
             return false;
         }
         let rest: Vec<Cond> = group.iter().map(Cond::rest).collect();
-        if !eval_fields(ctx, &opt.fields, fields, &rest, place, witness) {
-            return false;
+        let opt_path = format!("{field_path}.{opt_key}");
+        let mut sub = ctx.child();
+        if !eval_fields(&mut sub, &opt.fields, fields, &rest, &opt_path, place, witness) {
+            if !sub.invalid && !sub.incomparable {
+                return false;
+            }
+            any_invalid |= sub.invalid;
+            any_incomparable |= sub.incomparable;
         }
+    }
+    if any_invalid || any_incomparable {
+        ctx.invalid |= any_invalid;
+        ctx.incomparable |= any_incomparable;
+        return false;
     }
     true
 }
 
 fn scalar_eq(ctx: &mut Ctx, f: &ir::Field, v: &CVal, want: &str) -> bool {
-    compare(ctx, f, Some(v), &Cond { path: vec![], op: CmpOp::Eq, value: Some(want.to_string()) })
+    compare(ctx, f, Some(v), &Cond { path: vec![], op: CmpOp::Eq, value: Some(want.to_string()) }, false)
 }
 
 /// One comparison on a scalar (or the chosen option of a choice).
-fn compare(ctx: &mut Ctx, f: &ir::Field, v: Option<&CVal>, c: &Cond) -> bool {
+fn compare(ctx: &mut Ctx, f: &ir::Field, v: Option<&CVal>, c: &Cond, slot_invalid: bool) -> bool {
+    if v.is_none() && slot_invalid {
+        ctx.invalid = true;
+        return false;
+    }
     let present = v.is_some();
     match c.op {
         CmpOp::Exists => return present,
@@ -313,7 +612,7 @@ fn compare(ctx: &mut Ctx, f: &ir::Field, v: Option<&CVal>, c: &Cond) -> bool {
     let Some(o) = ord else {
         return false;
     };
-    match c.op {
+    let matched = match c.op {
         CmpOp::Eq => o == Ordering::Equal,
         CmpOp::Ne => o != Ordering::Equal,
         CmpOp::Gt => o == Ordering::Greater,
@@ -321,7 +620,12 @@ fn compare(ctx: &mut Ctx, f: &ir::Field, v: Option<&CVal>, c: &Cond) -> bool {
         CmpOp::Lt => o == Ordering::Less,
         CmpOp::Le => o != Ordering::Greater,
         CmpOp::Exists | CmpOp::Absent => false,
+    };
+    if slot_invalid && ((c.op == CmpOp::Ne && matched) || (c.op != CmpOp::Ne && !matched)) {
+        ctx.invalid = true;
+        return false;
     }
+    matched
 }
 
 /// The value at a kind path in an instance, for evidence lines: `(place, text)` pairs in written order.

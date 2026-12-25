@@ -1,0 +1,52 @@
+model unverified (미확인 계약) {
+  summary 읽지 못한 곳과 형 오류, 외부 참조 경계를 검증하는 모델.
+}
+
+entity Trip (여행) {
+  summary 여행 하나
+  identity 여행 하나가 한 건이다.
+  repository yaml
+  status (상태) choice {
+    planning (계획 중)
+    done (완료)
+  }
+  budget (예산) number
+  ticket (외부 티켓) ref Ticket
+}
+
+entity Booking (예약) {
+  summary 여행 예약 하나
+  identity 예약 하나가 한 건이다.
+  repository yaml
+  trip (여행) ref Trip
+  note (메모) text
+}
+
+entity Log (기록) {
+  summary 로그 한 줄
+  identity 로그 한 줄이 한 건이다.
+  repository jsonl
+  msg (내용) text
+}
+
+entity Place (장소) {
+  summary 장소 하나
+  identity 장소 하나가 한 건이다.
+  repository yaml
+  name (이름) text
+}
+
+entity Ticket (외부 티켓) {
+  summary 외부 시스템의 티켓 하나
+  identity 외부 티켓 하나가 한 건이다.
+  repository external {
+    id 외부 티켓 id.
+    op get (티켓 읽기) {
+      run sh .adm/scripts/get-ticket.sh
+      description 티켓 하나를 JSON으로 돌려준다.
+    }
+  }
+  title (제목) text required
+  place (장소) ref Place
+  parent (상위 티켓) ref Ticket
+}

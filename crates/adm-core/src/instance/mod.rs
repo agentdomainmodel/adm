@@ -4,7 +4,7 @@ use crate::diag::{Diagnostic, codes};
 use crate::layout;
 use crate::media::{json, markdown, yaml};
 use crate::model::{Model, ir};
-use crate::value::canon::{CEnt, Interp};
+use crate::value::canon::{CEnt, Interp, InvalidSlot};
 use crate::value::raw::{At, Raw};
 use std::collections::BTreeMap;
 use std::path::Path;
@@ -24,6 +24,8 @@ pub struct Instance {
     /// Modification time in milliseconds (`yaml`·`markdown` only, `spec/02` 4.2).
     pub mtime_ms: Option<i64>,
     pub data: CEnt,
+    /// Declared slots whose written values were invalid and dropped from `data`.
+    pub invalid_slots: Vec<InvalidSlot>,
     /// The file or line had format problems.
     pub broken: bool,
     /// The file could not be parsed at all: it is not indexed for search (`spec/03` 2.3).
@@ -86,6 +88,7 @@ pub fn read_card(m: &Model, e: &ir::Entity, rel: &str) -> Read {
             offset: None,
             mtime_ms: meta.as_ref().and_then(mtime_ms),
             data: CEnt::default(),
+            invalid_slots: vec![],
             broken: true,
             unparsed: true,
         });
@@ -110,7 +113,7 @@ pub fn read_card(m: &Model, e: &ir::Entity, rel: &str) -> Read {
         ));
     }
     let before = out.diags.len();
-    let (data, unparsed) = card_from_text(e, &src, &file, &mut out.diags);
+    let (data, invalid_slots, unparsed) = card_from_text_with_invalid(e, &src, &file, &mut out.diags);
     let broken = out.diags.len() > before || !layout::is_instance_name(&id);
     out.instances.push(Instance {
         entity: e.name.clone(),
@@ -121,6 +124,7 @@ pub fn read_card(m: &Model, e: &ir::Entity, rel: &str) -> Read {
         offset: None,
         mtime_ms: meta.as_ref().and_then(mtime_ms),
         data,
+        invalid_slots,
         broken,
         unparsed,
     });
@@ -130,16 +134,28 @@ pub fn read_card(m: &Model, e: &ir::Entity, rel: &str) -> Read {
 /// Read the text of a `yaml` or `markdown` instance through its declaration. Returns the canonical form
 /// and whether the text could not be parsed at all.
 pub fn card_from_text(e: &ir::Entity, src: &str, file: &str, diags: &mut Vec<Diagnostic>) -> (CEnt, bool) {
+    let (data, _, unparsed) = card_from_text_with_invalid(e, src, file, diags);
+    (data, unparsed)
+}
+
+/// Like [`card_from_text`], also returning declared slots whose written values were invalid and omitted.
+pub fn card_from_text_with_invalid(e: &ir::Entity, src: &str, file: &str, diags: &mut Vec<Diagnostic>) -> (CEnt, Vec<InvalidSlot>, bool) {
     let medium = e.repository.as_ref().map(|r| r.medium.as_str()).unwrap_or("yaml");
-    let raw = if medium == "markdown" { markdown_raw(e, src, file, diags) } else { yaml_raw(src, 0, file, diags) };
+    let mut pre_invalid = Vec::new();
+    let raw = if medium == "markdown" { markdown_raw(e, src, file, diags, &mut pre_invalid) } else { yaml_raw(src, 0, file, diags) };
     match raw {
         Some(raw) => {
             let mut it = Interp::new(file);
             let data = it.entity(e, &raw, At { line: 1, col: 1 });
             diags.extend(it.diags);
-            (data, false)
+            for slot in pre_invalid {
+                if !it.invalid_slots.contains(&slot) {
+                    it.invalid_slots.push(slot);
+                }
+            }
+            (data, it.invalid_slots, false)
         }
-        None => (CEnt::default(), true),
+        None => (CEnt::default(), vec![], true),
     }
 }
 
@@ -155,7 +171,7 @@ fn yaml_raw(src: &str, line_offset: u32, file: &str, diags: &mut Vec<Diagnostic>
 }
 
 /// Frontmatter plus `##` body sections as one raw map (`spec/02` 3.2, 4.1).
-fn markdown_raw(e: &ir::Entity, src: &str, file: &str, diags: &mut Vec<Diagnostic>) -> Option<Raw> {
+fn markdown_raw(e: &ir::Entity, src: &str, file: &str, diags: &mut Vec<Diagnostic>, invalid: &mut Vec<InvalidSlot>) -> Option<Raw> {
     let split = match markdown::split(src) {
         Ok(s) => s,
         Err((line, msg)) => {
@@ -183,6 +199,7 @@ fn markdown_raw(e: &ir::Entity, src: &str, file: &str, diags: &mut Vec<Diagnosti
                 codes::MARKDOWN_STRUCTURE,
                 format!("`{k}` is a body field: write it as a `## {k}` section, not in the frontmatter"),
             ));
+            invalid.push(InvalidSlot { child_path: String::new(), field_path: k.clone() });
         }
     }
     entries.retain(|(k, _, _)| !body.contains(k));
@@ -201,10 +218,14 @@ fn markdown_raw(e: &ir::Entity, src: &str, file: &str, diags: &mut Vec<Diagnosti
                 codes::MARKDOWN_STRUCTURE,
                 format!("`## {}` is not a body section of {} (body: {declared})", s.key, e.name),
             ));
+            if e.fields.iter().any(|f| f.key == s.key) {
+                invalid.push(InvalidSlot { child_path: String::new(), field_path: s.key.clone() });
+            }
             continue;
         }
         if seen.contains(&s.key) {
             diags.push(parse_error(file, at, codes::MARKDOWN_STRUCTURE, format!("`## {}` appears twice", s.key)));
+            invalid.push(InvalidSlot { child_path: String::new(), field_path: s.key.clone() });
             continue;
         }
         seen.push(s.key.clone());
@@ -335,26 +356,79 @@ pub fn jsonl_line(
         offset: None,
         mtime_ms: None,
         data,
+        invalid_slots: it.invalid_slots,
         broken: diags.len() > start,
         unparsed: false,
     })
 }
 
+/// Result of scanning a `yaml`·`markdown` instance folder: readable files and unreadable places.
+#[derive(Debug, Default)]
+pub struct CardScan {
+    pub files: Vec<String>,
+    /// `(path, reason)` pairs for folders, symlinked places, or symlinked/unreadable entries that could not be read.
+    pub unreadable: Vec<(String, String)>,
+}
+
+/// Scan a `yaml`·`markdown` place, reporting both readable instance files and any unreadable/refused places (`D117`, `D118`).
+pub fn scan_cards(m: &Model, place: &str, ext: &str) -> CardScan {
+    let mut out = CardScan::default();
+    if let Some(link) = crate::layout::closed::symlink_along(&m.root, place) {
+        out.unreadable.push((link, "a symbolic link: adm does not follow links in closed places".into()));
+        return out;
+    }
+    let rd = match std::fs::read_dir(m.root.join(place)) {
+        Ok(rd) => rd,
+        Err(e) if crate::layout::absent(&e) => return out,
+        Err(e) => {
+            out.unreadable.push((place.to_string(), format!("cannot read the folder: {e}")));
+            return out;
+        }
+    };
+    let suffix = format!(".{ext}");
+    let is_card_name = |n: &str| n.strip_suffix(&suffix).is_some_and(|stem| !stem.is_empty() && !stem.starts_with('.'));
+    for entry in rd {
+        let d = match entry {
+            Ok(d) => d,
+            Err(e) => {
+                out.unreadable.push((place.to_string(), format!("cannot read the folder: {e}")));
+                continue;
+            }
+        };
+        let raw_name = d.file_name();
+        let name = raw_name.to_string_lossy();
+        if crate::layout::closed::is_meta(&name) {
+            continue;
+        }
+        let ft = match d.file_type().or_else(|_| std::fs::symlink_metadata(d.path()).map(|md| md.file_type())) {
+            Ok(ft) => ft,
+            Err(e) => {
+                out.unreadable.push((format!("{place}/{name}"), format!("cannot read entry: {e}")));
+                continue;
+            }
+        };
+        if ft.is_symlink() {
+            if is_card_name(&name) {
+                out.unreadable.push((format!("{place}/{name}"), "a symbolic link: adm does not follow links in closed places".into()));
+            }
+            continue;
+        }
+        if ft.is_file()
+            && let Some(s) = raw_name.to_str()
+            && is_card_name(s)
+        {
+            out.files.push(format!("{place}/{s}"));
+        }
+    }
+    out.files.sort();
+    out.unreadable.sort();
+    out.unreadable.dedup();
+    out
+}
+
 /// Instance file names in a `yaml`·`markdown` place, sorted.
 pub fn card_files(m: &Model, place: &str, ext: &str) -> Vec<String> {
-    if crate::layout::closed::symlink_along(&m.root, place).is_some() {
-        return vec![];
-    }
-    let Ok(rd) = std::fs::read_dir(m.root.join(place)) else { return vec![] };
-    let mut out: Vec<String> = rd
-        .flatten()
-        .filter(|d| d.file_type().is_ok_and(|t| t.is_file()))
-        .filter_map(|d| d.file_name().to_str().map(str::to_string))
-        .filter(|n| n.strip_suffix(&format!(".{ext}")).is_some_and(|stem| !stem.is_empty() && !stem.starts_with('.')))
-        .map(|n| format!("{place}/{n}"))
-        .collect();
-    out.sort();
-    out
+    scan_cards(m, place, ext).files
 }
 
 /// Read every instance of a root Entity with a file medium.

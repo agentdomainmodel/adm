@@ -54,6 +54,14 @@ pub enum Note {
     SkillUnreadable { path: String, message: String },
     /// An `external` Entity named in a search: adm does not read its store.
     ExternalNotSearched { entity: String },
+    /// Outgoing references to an `external` Entity were omitted from `--related-to` search results.
+    ExternalOutgoingNotListed { entity: String },
+    /// Files, folders, or `jsonl` lines that could not be read or parsed were skipped.
+    UnreadablePlaces { count: usize },
+    /// Instances with invalid field values on a queried or referenced path were skipped.
+    InvalidValues { count: usize },
+    /// Instances left unmatched because a date comparison mixed offsets.
+    IncomparableDates { count: usize },
     /// Files of another medium left in the Entity's default place after a medium change (`spec/04` 3.2).
     OldFilesRemain { place: String, single_file: bool },
     /// One or more `deprecated-*` declaration warnings appeared: point the agent at `adm guide upgrade`.
@@ -74,6 +82,18 @@ impl Note {
             Note::IndexUnavailable { message } => format!("instance data cannot be read: {message}"),
             Note::SkillUnreadable { path, message } => format!("{path} cannot be read: {message} · its mentions are not shown"),
             Note::ExternalNotSearched { entity } => format!("{entity} is external: use its Repository ops (adm model {entity})"),
+            Note::ExternalOutgoingNotListed { entity } => {
+                format!("outgoing refs to external Entity {entity} are not listed (external stores are not searched)")
+            }
+            Note::UnreadablePlaces { count } => {
+                format!("{} skipped · run adm check", super::plural(*count, "unreadable place", "unreadable places"))
+            }
+            Note::InvalidValues { count } => {
+                format!("{} skipped (invalid values) · run adm check", super::plural(*count, "instance", "instances"))
+            }
+            Note::IncomparableDates { count } => {
+                format!("{} skipped (mixed date offsets)", super::plural(*count, "instance", "instances"))
+            }
             Note::OldFilesRemain { place, single_file: false } => format!("old files remain: {place} · remove them, then run adm check"),
             Note::OldFilesRemain { place, single_file: true } => format!("old files remain: {place} · remove it, then run adm check"),
             Note::DeprecatedDeclarations => "deprecated declarations found · run adm guide upgrade".into(),

@@ -87,6 +87,7 @@ $ adm brief --json
   "model_declared": true,
   "declaration_errors": 0,
   "instance_data_skipped": false,
+  "notes": [],
   "map": [
     {
       "kind": "entity",

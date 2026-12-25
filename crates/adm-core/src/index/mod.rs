@@ -8,7 +8,7 @@ use crate::instance::{self, Instance};
 use crate::layout::Address;
 use crate::media::json;
 use crate::model::{Model, ir};
-use crate::value::canon::{self, CEnt, Interp};
+use crate::value::canon::{self, CEnt, Interp, InvalidSlot};
 use crate::value::raw::At;
 use rayon::prelude::*;
 use rusqlite::{Connection, OptionalExtension, params};
@@ -16,7 +16,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
 
 /// Bump when the tables or what goes in them change: every index rebuilds itself.
-pub const FORMAT_VERSION: &str = "8";
+pub const FORMAT_VERSION: &str = "9";
 
 #[derive(Debug, thiserror::Error)]
 #[error("index: {message}")]
@@ -58,6 +58,10 @@ CREATE TABLE IF NOT EXISTS refs(from_entity TEXT NOT NULL, from_id TEXT NOT NULL
   line INTEGER NOT NULL, col INTEGER NOT NULL, path TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS problems(path TEXT NOT NULL, line INTEGER NOT NULL, col INTEGER, severity TEXT NOT NULL,
   code TEXT NOT NULL, message TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS unreadable_places(entity TEXT NOT NULL, path TEXT NOT NULL, message TEXT NOT NULL,
+  PRIMARY KEY(entity, path));
+CREATE TABLE IF NOT EXISTS invalid_values(entity TEXT NOT NULL, id TEXT NOT NULL, child_path TEXT NOT NULL,
+  field_path TEXT NOT NULL, path TEXT NOT NULL);
 CREATE VIRTUAL TABLE IF NOT EXISTS fts USING fts5(tokens, entity UNINDEXED, id UNINDEXED, tokenize='ascii');
 ";
 
@@ -71,12 +75,17 @@ CREATE INDEX IF NOT EXISTS refs_to ON refs(to_entity, to_id);
 CREATE INDEX IF NOT EXISTS refs_from ON refs(from_entity, from_id);
 CREATE INDEX IF NOT EXISTS refs_path ON refs(path);
 CREATE INDEX IF NOT EXISTS problems_path ON problems(path);
+CREATE INDEX IF NOT EXISTS invalid_values_entity_field ON invalid_values(entity, field_path);
+CREATE INDEX IF NOT EXISTS invalid_values_entity_id ON invalid_values(entity, id);
+CREATE INDEX IF NOT EXISTS invalid_values_path ON invalid_values(path);
 ";
 
 const DROP_INDEXES: &str = "
 DROP INDEX IF EXISTS instances_path; DROP INDEX IF EXISTS field_values_lookup; DROP INDEX IF EXISTS field_values_id;
 DROP INDEX IF EXISTS field_values_num; DROP INDEX IF EXISTS refs_to; DROP INDEX IF EXISTS refs_from;
 DROP INDEX IF EXISTS refs_path; DROP INDEX IF EXISTS problems_path;
+DROP INDEX IF EXISTS invalid_values_entity_field; DROP INDEX IF EXISTS invalid_values_entity_id;
+DROP INDEX IF EXISTS invalid_values_path;
 ";
 
 /// Lowercase letter by letter, without the context rules of whole strings (a word-final `Σ` stays `σ`), and
@@ -160,16 +169,30 @@ struct Tracked {
     stat: Stat,
 }
 
-/// The current instance files: one level per place (`spec/03` 1.1).
-fn scan(m: &Model) -> Vec<Tracked> {
+/// One place (folder or symlinked path) that could not be scanned for an Entity.
+#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord)]
+pub struct UnreadablePlace {
+    pub entity: String,
+    pub path: String,
+    pub message: String,
+}
+
+/// The current instance files and unreadable places: one level per place (`spec/03` 1.1).
+fn scan(m: &Model) -> (Vec<Tracked>, Vec<UnreadablePlace>) {
     let mut out = Vec::new();
+    let mut unreadable = Vec::new();
     for e in m.root_entities() {
         let Some(r) = &e.repository else { continue };
         let Some(place) = &r.resolved_path else { continue };
         match r.medium.as_str() {
             "jsonl" => {
                 // A symbolic link is refused by `adm check` and never read (`spec/02` 1.3, `D118`).
-                if crate::layout::closed::symlink_along(&m.root, place).is_some() {
+                if let Some(link) = crate::layout::closed::symlink_along(&m.root, place) {
+                    unreadable.push(UnreadablePlace {
+                        entity: e.name.clone(),
+                        path: link,
+                        message: "a symbolic link: adm does not follow links in closed places".into(),
+                    });
                     continue;
                 }
                 if let Some(st) = stat(&m.root.join(place)) {
@@ -177,7 +200,11 @@ fn scan(m: &Model) -> Vec<Tracked> {
                 }
             }
             "yaml" | "markdown" => {
-                for rel in instance::card_files(m, place, instance::extension(&r.medium)) {
+                let scanned = instance::scan_cards(m, place, instance::extension(&r.medium));
+                for (path, message) in scanned.unreadable {
+                    unreadable.push(UnreadablePlace { entity: e.name.clone(), path, message });
+                }
+                for rel in scanned.files {
                     if let Some(st) = stat(&m.root.join(&rel)) {
                         out.push(Tracked { rel, entity: e.name.clone(), medium: r.medium.clone(), stat: st });
                     }
@@ -186,7 +213,22 @@ fn scan(m: &Model) -> Vec<Tracked> {
             _ => {}
         }
     }
-    out
+    unreadable.sort();
+    unreadable.dedup_by(|a, b| a.entity == b.entity && a.path == b.path);
+    (out, unreadable)
+}
+
+struct SyncPlan<'t> {
+    full: bool,
+    changed: Vec<&'t Tracked>,
+    removed: Vec<String>,
+    unreadable_changed: bool,
+}
+
+impl SyncPlan<'_> {
+    fn is_noop(&self) -> bool {
+        !self.full && self.changed.is_empty() && self.removed.is_empty() && !self.unreadable_changed
+    }
 }
 
 /// What parsing one file gives the index.
@@ -328,7 +370,8 @@ impl Index {
                     // Another format: drop everything; the tables are rebuilt from the files (`spec/03` 0).
                     tx.execute_batch(
                         "DROP TABLE IF EXISTS files; DROP TABLE IF EXISTS instances; DROP TABLE IF EXISTS field_values;
-                         DROP TABLE IF EXISTS refs; DROP TABLE IF EXISTS problems; DROP TABLE IF EXISTS fts; DELETE FROM meta;",
+                         DROP TABLE IF EXISTS refs; DROP TABLE IF EXISTS problems; DROP TABLE IF EXISTS unreadable_places;
+                         DROP TABLE IF EXISTS invalid_values; DROP TABLE IF EXISTS fts; DELETE FROM meta;",
                     )?;
                 }
                 tx.execute_batch(SCHEMA)?;
@@ -348,7 +391,12 @@ impl Index {
 
     /// Stat comparison: re-read added and changed files, drop removed ones (`spec/03` 1.2).
     /// What changed since the index was last brought up to date.
-    fn plan<'t>(conn: &Connection, m: &Model, current: &'t [Tracked]) -> Result<(bool, Vec<&'t Tracked>, Vec<String>), IndexError> {
+    fn plan<'t>(
+        conn: &Connection,
+        m: &Model,
+        current: &'t [Tracked],
+        current_unreadable: &[UnreadablePlace],
+    ) -> Result<SyncPlan<'t>, IndexError> {
         let meta = |k: &str| -> Result<Option<String>, IndexError> {
             Ok(conn.query_row("SELECT value FROM meta WHERE key=?", [k], |r| r.get(0)).optional()?)
         };
@@ -357,6 +405,7 @@ impl Index {
             || meta("model_fingerprint")?.as_deref() != Some(m.fingerprint.as_str());
         let mut stored: BTreeMap<String, Stat> = BTreeMap::new();
         let mut racy: BTreeSet<String> = BTreeSet::new();
+        let mut unreadable_changed = full;
         if !full {
             let mut st = conn.prepare("SELECT path, mtime_ns, size, ino, indexed_ns FROM files")?;
             let rows = st.query_map([], |r| {
@@ -372,43 +421,59 @@ impl Index {
                 }
                 stored.insert(p, s);
             }
+            let mut ust = conn.prepare("SELECT entity, path, message FROM unreadable_places ORDER BY entity, path")?;
+            let stored_unreadable: Vec<UnreadablePlace> = ust
+                .query_map([], |r| Ok(UnreadablePlace { entity: r.get(0)?, path: r.get(1)?, message: r.get(2)? }))?
+                .collect::<Result<_, _>>()?;
+            unreadable_changed = stored_unreadable != current_unreadable;
         }
         let changed: Vec<&Tracked> = current.iter().filter(|t| stored.get(&t.rel) != Some(&t.stat) || racy.contains(&t.rel)).collect();
         let present: BTreeSet<&str> = current.iter().map(|t| t.rel.as_str()).collect();
         let removed: Vec<String> = stored.keys().filter(|p| !present.contains(p.as_str())).cloned().collect();
-        Ok((full, changed, removed))
+        Ok(SyncPlan { full, changed, removed, unreadable_changed })
     }
 
     /// Stat comparison: re-read added and changed files, drop removed ones (`spec/03` 1.2).
     /// The decision is made again under the write lock, so concurrent callers never apply stale plans.
     fn sync(&mut self, m: &Model) -> Result<(), IndexError> {
-        let current = scan(m);
-        let (full, changed, removed) = Self::plan(&self.conn, m, &current)?;
-        if !full && changed.is_empty() && removed.is_empty() {
+        let (current, current_unreadable) = scan(m);
+        let first = Self::plan(&self.conn, m, &current, &current_unreadable)?;
+        if first.is_noop() {
             return Ok(());
         }
-        if full {
+        if first.full {
             // A pure cache: a lost write only means a rebuild on the next call (`spec/03` 0).
             self.conn.execute_batch("PRAGMA synchronous=OFF;")?;
         }
         let tx = self.conn.transaction_with_behavior(rusqlite::TransactionBehavior::Immediate)?;
-        let (full, changed, removed) = Self::plan(&tx, m, &current)?;
-        if !full && changed.is_empty() && removed.is_empty() {
+        let plan = Self::plan(&tx, m, &current, &current_unreadable)?;
+        if plan.is_noop() {
             tx.commit()?;
             return Ok(());
         }
+        let SyncPlan { full, changed, removed, unreadable_changed } = plan;
         let parsed: Vec<Parsed> = changed.par_iter().map(|t| parse_file(m, t)).collect();
         self.reparsed = parsed.len();
         if full {
             tx.execute_batch(DROP_INDEXES)?;
             tx.execute_batch(
                 "DELETE FROM meta; DELETE FROM files; DELETE FROM instances; DELETE FROM field_values;
-                 DELETE FROM refs; DELETE FROM problems; DELETE FROM fts;",
+                 DELETE FROM refs; DELETE FROM problems; DELETE FROM unreadable_places;
+                 DELETE FROM invalid_values; DELETE FROM fts;",
             )?;
             tx.execute(
                 "INSERT INTO meta(key, value) VALUES ('format_version', ?), ('adm_version', ?), ('model_fingerprint', ?)",
                 params![FORMAT_VERSION, crate::VERSION, m.fingerprint],
             )?;
+        }
+        if full || unreadable_changed {
+            if !full {
+                tx.execute("DELETE FROM unreadable_places", [])?;
+            }
+            let mut ins_unreadable = tx.prepare("INSERT OR REPLACE INTO unreadable_places VALUES (?, ?, ?)")?;
+            for u in &current_unreadable {
+                ins_unreadable.execute(params![u.entity, u.path, u.message])?;
+            }
         }
         {
             let mut del_files = tx.prepare("DELETE FROM files WHERE path=?")?;
@@ -416,6 +481,7 @@ impl Index {
             let mut del_vals = tx.prepare("DELETE FROM field_values WHERE entity=? AND id=?")?;
             let mut del_refs = tx.prepare("DELETE FROM refs WHERE path=?")?;
             let mut del_probs = tx.prepare("DELETE FROM problems WHERE path=?")?;
+            let mut del_inv = tx.prepare("DELETE FROM invalid_values WHERE path=?")?;
             let mut sel_fts = tx.prepare("SELECT entity, id FROM instances WHERE path=?")?;
             let mut del_fts = tx.prepare("DELETE FROM fts WHERE entity=? AND id=?")?;
             let gone = removed.iter().chain(changed.iter().map(|t| &t.rel));
@@ -429,12 +495,14 @@ impl Index {
                 del_inst.execute([p])?;
                 del_refs.execute([p])?;
                 del_probs.execute([p])?;
+                del_inv.execute([p])?;
             }
             let mut ins_file = tx.prepare("INSERT OR REPLACE INTO files VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)")?;
             let mut ins_inst = tx.prepare("INSERT OR IGNORE INTO instances VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)")?;
             let mut ins_val = tx.prepare("INSERT INTO field_values VALUES (?, ?, ?, ?, ?, ?, ?)")?;
             let mut ins_ref = tx.prepare("INSERT INTO refs VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)")?;
             let mut ins_prob = tx.prepare("INSERT INTO problems VALUES (?, ?, ?, ?, ?, ?)")?;
+            let mut ins_inv = tx.prepare("INSERT INTO invalid_values VALUES (?, ?, ?, ?, ?)")?;
             let mut ins_fts = tx.prepare("INSERT INTO fts(tokens, entity, id) VALUES (?, ?, ?)")?;
             for p in &parsed {
                 let t = &p.file;
@@ -457,6 +525,9 @@ impl Index {
                     let data = i.data.to_json().to_string();
                     let (off, len) = i.offset.map_or((None, None), |(o, l)| (Some(o as i64), Some(l as i64)));
                     ins_inst.execute(params![i.entity, i.id, t.rel, i.line, off, len, i.mtime_ms, i.broken, data, i.unparsed])?;
+                    for slot in &i.invalid_slots {
+                        ins_inv.execute(params![i.entity, i.id, slot.child_path, slot.field_path, t.rel])?;
+                    }
                     let mut text = i.id.clone();
                     for l in canon::leaves(&i.data) {
                         // Lookups read only short texts, numbers and dates: long texts go to FTS alone.
@@ -550,7 +621,7 @@ impl Index {
     }
 
     pub fn count(&self, entity: &str) -> Result<usize, IndexError> {
-        Ok(self.conn.query_row("SELECT count(*) FROM instances WHERE entity=?", [entity], |r| r.get::<_, i64>(0))? as usize)
+        Ok(self.conn.query_row("SELECT count(*) FROM instances WHERE entity=? AND unparsed=0", [entity], |r| r.get::<_, i64>(0))? as usize)
     }
 
     /// Stored format problems of every file (layer 3).
@@ -589,15 +660,161 @@ impl Index {
         Ok(rows.collect::<Result<_, _>>()?)
     }
 
-    /// How many instance files could not be read whole (parse errors, `spec/03` 2.3).
-    /// Files and `jsonl` lines that could not be indexed (`spec/03` 2.3): each counts once.
-    pub fn not_indexed(&self, entities: &[String]) -> Result<usize, IndexError> {
-        let mut n = 0;
+    /// Files, folders, symlinked places, and `jsonl` lines that could not be read or parsed for `entities`.
+    /// Distinct place paths are counted once even when shared across multiple entities (e.g. symlinked `adm_instances`).
+    pub fn unreadable_count(&self, entities: &[String]) -> Result<usize, IndexError> {
+        let mut seen = BTreeSet::new();
+        let mut places = BTreeSet::new();
+        let mut file_unindexed = 0usize;
+        let mut st_files = self.conn.prepare("SELECT coalesce(sum(unindexed), 0) FROM files WHERE entity=?")?;
+        let mut st_places = self.conn.prepare("SELECT path FROM unreadable_places WHERE entity=?")?;
+        for e in entities {
+            if !seen.insert(e.as_str()) {
+                continue;
+            }
+            file_unindexed += st_files.query_row([e], |r| r.get::<_, i64>(0))? as usize;
+            let rows = st_places.query_map([e], |r| r.get::<_, String>(0))?;
+            for path in rows {
+                places.insert(path?);
+            }
+        }
+        Ok(file_unindexed + places.len())
+    }
+
+    /// Count unindexed `files` entries (unparsed cards / unreadable `jsonl` lines) for a set of entities.
+    pub fn file_unindexed_count(&self, entities: &[String]) -> Result<usize, IndexError> {
+        let mut seen = BTreeSet::new();
+        let mut n = 0usize;
         let mut st = self.conn.prepare("SELECT coalesce(sum(unindexed), 0) FROM files WHERE entity=?")?;
         for e in entities {
+            if !seen.insert(e.as_str()) {
+                continue;
+            }
             n += st.query_row([e], |r| r.get::<_, i64>(0))? as usize;
         }
         Ok(n)
+    }
+
+    /// Place-level unreadable entries (folders, symlinked places/files) for one Entity.
+    pub fn unreadable_places_of(&self, entity: &str) -> Result<Vec<UnreadablePlace>, IndexError> {
+        let mut st = self.conn.prepare("SELECT entity, path, message FROM unreadable_places WHERE entity=? ORDER BY path")?;
+        let rows = st.query_map([entity], |r| Ok(UnreadablePlace { entity: r.get(0)?, path: r.get(1)?, message: r.get(2)? }))?;
+        Ok(rows.collect::<Result<_, _>>()?)
+    }
+
+    /// If a missing target `<decl>/<id>` cannot be declared absent due to an unreadable place, returns
+    /// the exact blocking place and whether it came from unreadable `jsonl` lines (`true`) rather than
+    /// a path in `unreadable_places` (`false`).
+    pub fn unreadable_blocking_target(&self, decl: &ir::Entity, id: &str) -> Result<Option<(UnreadablePlace, bool)>, IndexError> {
+        let Some(r) = &decl.repository else { return Ok(None) };
+        let Some(place) = &r.resolved_path else { return Ok(None) };
+        let places = self.unreadable_places_of(&decl.name)?;
+        if r.medium == "jsonl" {
+            if let Some(u) = places.into_iter().next() {
+                return Ok(Some((u, false)));
+            }
+            let unindexed = self.file_unindexed_count(std::slice::from_ref(&decl.name))?;
+            if unindexed > 0 {
+                return Ok(Some((
+                    UnreadablePlace { entity: decl.name.clone(), path: place.clone(), message: "file has unreadable lines".into() },
+                    true,
+                )));
+            }
+            return Ok(None);
+        }
+        if places.is_empty() {
+            return Ok(None);
+        }
+        let ext = instance::extension(&r.medium);
+        let specific_target = format!("{place}/{id}.{ext}");
+        let card_prefix = format!("{place}/");
+        if let Some(exact) = places.iter().find(|u| u.path == specific_target) {
+            return Ok(Some((exact.clone(), false)));
+        }
+        for u in places {
+            // Any unreadable place that is not a distinct sibling card file (e.g. the folder itself or an ancestor symlink).
+            let is_other_card =
+                u.path.strip_prefix(&card_prefix).is_some_and(|rest| !rest.contains('/') && rest.ends_with(&format!(".{ext}")));
+            if !is_other_card {
+                return Ok(Some((u, false)));
+            }
+        }
+        Ok(None)
+    }
+
+    /// Whether a missing target `<decl>/<id>` cannot be declared absent because its Entity's place has unreadable data.
+    pub fn target_existence_uncertain(&self, decl: &ir::Entity, id: &str) -> Result<bool, IndexError> {
+        Ok(self.unreadable_blocking_target(decl, id)?.is_some())
+    }
+
+    /// Declared slots with invalid values in one instance.
+    pub fn invalid_slots_of(&self, entity: &str, id: &str) -> Result<Vec<InvalidSlot>, IndexError> {
+        let mut st = self.conn.prepare("SELECT child_path, field_path FROM invalid_values WHERE entity=? AND id=?")?;
+        let rows = st.query_map(params![entity, id], |r| Ok(InvalidSlot { child_path: r.get(0)?, field_path: r.get(1)? }))?;
+        Ok(rows.collect::<Result<_, _>>()?)
+    }
+
+    /// Instances of `entity` that have an invalid slot covering `field_path`.
+    pub fn ids_with_invalid_affecting(&self, entity: &str, field_path: &str) -> Result<BTreeSet<String>, IndexError> {
+        self.ids_with_invalid_affecting_any(entity, &[field_path.to_string()])
+    }
+
+    /// Instances of `entity` that have an invalid slot covering any path in `field_paths`.
+    pub fn ids_with_invalid_affecting_any(&self, entity: &str, field_paths: &[String]) -> Result<BTreeSet<String>, IndexError> {
+        let mut prefixes: BTreeSet<String> = BTreeSet::new();
+        prefixes.insert(String::new());
+        for fp in field_paths {
+            prefixes.insert(fp.clone());
+            let mut cur = fp.as_str();
+            while let Some((head, _)) = cur.rsplit_once('.') {
+                prefixes.insert(head.to_string());
+                cur = head;
+            }
+        }
+        let list: Vec<String> = prefixes.into_iter().collect();
+        let mut out = BTreeSet::new();
+        for chunk in list.chunks(400) {
+            let marks = vec!["?"; chunk.len()].join(",");
+            let mut st =
+                self.conn.prepare_cached(&format!("SELECT DISTINCT id FROM invalid_values WHERE entity=? AND field_path IN ({marks})"))?;
+            let mut args: Vec<&dyn rusqlite::ToSql> = vec![&entity];
+            args.extend(chunk.iter().map(|s| s as &dyn rusqlite::ToSql));
+            for id in st.query_map(args.as_slice(), |r| r.get::<_, String>(0))? {
+                out.insert(id?);
+            }
+        }
+        Ok(out)
+    }
+
+    /// Instances of `entity` that have any invalid slot.
+    pub fn ids_with_any_invalid(&self, entity: &str) -> Result<BTreeSet<String>, IndexError> {
+        let mut st = self.conn.prepare("SELECT DISTINCT id FROM invalid_values WHERE entity=?")?;
+        Ok(st.query_map([entity], |r| r.get(0))?.collect::<Result<_, _>>()?)
+    }
+
+    /// Stored `id-duplicate` diagnostics for a specific `id` in a `jsonl` file.
+    pub fn duplicate_id_problems(&self, path: &str, id: &str) -> Result<Vec<Diagnostic>, IndexError> {
+        let prefix = format!("id `{id}` is already used on line ");
+        let mut st = self.conn.prepare("SELECT path, line, col, severity, code, message FROM problems WHERE path=? AND code=?")?;
+        let rows = st.query_map(params![path, crate::diag::codes::ID_DUPLICATE], |r| {
+            let sev: String = r.get(3)?;
+            Ok(Diagnostic {
+                severity: if sev == "warning" { Severity::Warning } else { Severity::Error },
+                code: r.get(4)?,
+                file: r.get(0)?,
+                line: r.get(1)?,
+                col: r.get(2)?,
+                message: r.get(5)?,
+            })
+        })?;
+        let mut out = Vec::new();
+        for d in rows {
+            let d = d?;
+            if d.message.strip_prefix(&prefix).is_some_and(|t| !t.is_empty() && t.bytes().all(|b| b.is_ascii_digit())) {
+                out.push(d);
+            }
+        }
+        Ok(out)
     }
 
     fn ref_row(r: &rusqlite::Row) -> rusqlite::Result<RefRow> {

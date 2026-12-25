@@ -325,6 +325,33 @@ pub fn run(ctx: &Context, target: &str, all: bool) -> Result<ImpactReport, CmdEr
         Ok(references(rows, entity.to_string()))
     };
     let mut lists: Vec<AddressList> = Vec::new();
+    let mut unreadable_entities: BTreeSet<String> = BTreeSet::new();
+    let mut invalid_count = 0usize;
+    let collect_incoming_unverified = |w: &World,
+                                       target_entity: &str,
+                                       listed_addrs: &BTreeSet<String>,
+                                       unreadable_entities: &mut BTreeSet<String>,
+                                       invalid_count: &mut usize|
+     -> Result<(), CmdError> {
+        for other in model.root_entities() {
+            if other.repository.as_ref().is_none_or(|x| x.medium == "external") {
+                continue;
+            }
+            if !super::check::targets_of(other).contains(&target_entity.to_string()) {
+                continue;
+            }
+            unreadable_entities.insert(other.name.clone());
+            let rpaths = crate::value::canon::ref_field_paths_to(other, target_entity);
+            if !rpaths.is_empty() {
+                for id in w.own.ids_with_invalid_affecting_any(&other.name, &rpaths).map_err(ix_err)? {
+                    if !listed_addrs.contains(&format!("{}/{id}", other.name)) {
+                        *invalid_count += 1;
+                    }
+                }
+            }
+        }
+        Ok(())
+    };
     match &t {
         Target::Entity(e) => {
             r.kind = ImpactKind::Entity;
@@ -334,11 +361,13 @@ pub fn run(ctx: &Context, target: &str, all: bool) -> Result<ImpactReport, CmdEr
             r.candidates = text_candidates(&model, &mut r.notes, &e.name, &e.title);
             if let Some(w) = &world {
                 if e.repository.as_ref().is_some_and(|x| x.medium != "external") {
+                    unreadable_entities.insert(e.name.clone());
                     let mut lines: Vec<AddressLine> = w
                         .own
                         .rows(&e.name)
                         .map_err(ix_err)?
                         .into_iter()
+                        .filter(|row| !row.unparsed)
                         .map(|row| AddressLine {
                             address: format!("{}/{}", row.entity, row.id),
                             inside: String::new(),
@@ -351,7 +380,10 @@ pub fn run(ctx: &Context, target: &str, all: bool) -> Result<ImpactReport, CmdEr
                     lines.sort_by(|a, b| a.address.cmp(&b.address));
                     lists.push(AddressList { list: ListKind::Instances { entity: e.name.clone() }, total: lines.len(), addresses: lines });
                 }
-                lists.push(refs_to_entity(w, &e.name)?);
+                let refs = refs_to_entity(w, &e.name)?;
+                let listed: BTreeSet<String> = refs.addresses.iter().map(|a| a.address.clone()).collect();
+                collect_incoming_unverified(w, &e.name, &listed, &mut unreadable_entities, &mut invalid_count)?;
+                lists.push(refs);
             }
         }
         Target::Inside { root, path } => {
@@ -365,7 +397,12 @@ pub fn run(ctx: &Context, target: &str, all: bool) -> Result<ImpactReport, CmdEr
             r.declarations = structural(&model, &|w| w == leaf || w.starts_with(&format!("{}.", path.join("."))));
             r.candidates = text_candidates(&model, &mut r.notes, &leaf, &r.title);
             if let Some(w) = &world {
-                lists.push(holders(w, root, &path.join("."), None)?);
+                if root.repository.as_ref().is_some_and(|x| x.medium != "external") {
+                    unreadable_entities.insert(root.name.clone());
+                }
+                let (list, inv) = holders(w, root, &path.join("."), None)?;
+                invalid_count += inv;
+                lists.push(list);
             }
         }
         Target::Field { root, path } => {
@@ -380,7 +417,12 @@ pub fn run(ctx: &Context, target: &str, all: bool) -> Result<ImpactReport, CmdEr
             r.declarations = structural(&model, &|w| w == leaf || w == p || w.starts_with(&format!("{p}.")));
             r.candidates = text_candidates(&model, &mut r.notes, &leaf, &r.title);
             if let Some(w) = &world {
-                lists.push(holders(w, root, path, None)?);
+                if root.repository.as_ref().is_some_and(|x| x.medium != "external") {
+                    unreadable_entities.insert(root.name.clone());
+                }
+                let (list, inv) = holders(w, root, path, None)?;
+                invalid_count += inv;
+                lists.push(list);
             }
         }
         Target::Option { root, field, option } => {
@@ -408,7 +450,12 @@ pub fn run(ctx: &Context, target: &str, all: bool) -> Result<ImpactReport, CmdEr
             r.declarations.sort_by_key(|m| m.line);
             r.candidates = text_candidates(&model, &mut r.notes, option, &r.title);
             if let Some(w) = &world {
-                lists.push(holders(w, root, field, Some(option))?);
+                if root.repository.as_ref().is_some_and(|x| x.medium != "external") {
+                    unreadable_entities.insert(root.name.clone());
+                }
+                let (list, inv) = holders(w, root, field, Some(option))?;
+                invalid_count += inv;
+                lists.push(list);
             }
         }
         Target::Policy(p) => {
@@ -433,13 +480,28 @@ pub fn run(ctx: &Context, target: &str, all: bool) -> Result<ImpactReport, CmdEr
             let key = addr.to_string();
             r.candidates = text_candidates(&model, &mut r.notes, &key, "");
             if let Some(w) = &world {
-                lists.push(references(w.own.refs_to(addr).map_err(ix_err)?, key));
+                let refs = references(w.own.refs_to(addr).map_err(ix_err)?, key);
+                let listed: BTreeSet<String> = refs.addresses.iter().map(|a| a.address.clone()).collect();
+                collect_incoming_unverified(w, &addr.entity, &listed, &mut unreadable_entities, &mut invalid_count)?;
+                lists.push(refs);
                 for e in model.root_entities() {
                     if e.repository.as_ref().is_some_and(|x| x.medium == "external") && super::check::targets_of(e).contains(&addr.entity) {
                         r.notes.push(super::Note::ExternalIncomingNotIndexed { entity: e.name.clone() });
                     }
                 }
             }
+        }
+    }
+    if let Some(w) = &world {
+        if !unreadable_entities.is_empty() {
+            let names: Vec<String> = unreadable_entities.into_iter().collect();
+            let unreadable = w.own.unreadable_count(&names).map_err(ix_err)?;
+            if unreadable > 0 {
+                r.notes.push(super::Note::UnreadablePlaces { count: unreadable });
+            }
+        }
+        if invalid_count > 0 {
+            r.notes.push(super::Note::InvalidValues { count: invalid_count });
         }
     }
     if world.is_some() && !lists.is_empty() {
@@ -466,10 +528,15 @@ fn references(rows: impl IntoIterator<Item = crate::index::RefRow>, target: Stri
 }
 
 /// Instances with a value at a path (or with that option chosen), from the index.
-fn holders(w: &World, root: &ir::Entity, path: &str, option: Option<&str>) -> Result<AddressList, CmdError> {
+/// Also returns how many instances were skipped because of invalid values affecting `path`.
+fn holders(w: &World, root: &ir::Entity, path: &str, option: Option<&str>) -> Result<(AddressList, usize), CmdError> {
     let ix_err = |e: crate::index::IndexError| CmdError::cannot_run("index-error", e.to_string());
     let mut lines = Vec::new();
+    let mut invalid = 0usize;
     for row in w.own.rows(&root.name).map_err(ix_err)? {
+        if row.unparsed {
+            continue;
+        }
         let ent = row.canonical(root).map_err(ix_err)?;
         let leaves = crate::value::canon::leaves(&ent);
         let hit: Vec<&crate::value::canon::Leaf> = leaves
@@ -479,6 +546,12 @@ fn holders(w: &World, root: &ir::Entity, path: &str, option: Option<&str>) -> Re
             .collect();
         let has_child = option.is_none() && root_has_kind(&ent, path);
         if hit.is_empty() && !has_child {
+            if row.broken {
+                let slots = w.own.invalid_slots_of(&root.name, &row.id).map_err(ix_err)?;
+                if crate::value::canon::invalid_affects_field(&slots, path) {
+                    invalid += 1;
+                }
+            }
             continue;
         }
         let first = hit.first();
@@ -496,7 +569,7 @@ fn holders(w: &World, root: &ir::Entity, path: &str, option: Option<&str>) -> Re
         Some(o) => ListKind::Choosing { entity: root.name.clone(), path: path.into(), option: o.into() },
         None => ListKind::Holders { entity: root.name.clone(), path: path.into() },
     };
-    Ok(AddressList { list, total: lines.len(), addresses: lines })
+    Ok((AddressList { list, total: lines.len(), addresses: lines }, invalid))
 }
 
 /// Whether an instance holds child instances along a kind path (`Day`, `Day.Stop`).

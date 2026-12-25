@@ -37,6 +37,12 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
   - Fixed UTF-8 BOM handling on the first line of `jsonl` files for `adm read`, single-instance `adm check`, and `adm import`.
   - Numbers that cannot round-trip without rounding (`9007199254740993`, `9007199254740993.0`, `9007199254740992.5`, `1e-400`, etc.) and `many` `group` elements whose sub-fields are all empty now report `type-mismatch` errors instead of silently changing or disappearing.
   - Hardened `adm import`: preserves existing `jsonl` file permissions (e.g. `0600`) using `0700` staging directories, rolls back partially placed files on commit error, detects concurrent `jsonl` appends/creations without overwriting, serializes concurrent imports per model, and detects leftover `.adm/import-*` directories from interrupted runs (warning `stale-import` on `adm check`, exit 2 error blocking `adm import` until inspected and removed).
+- Unified unverified/skipped reporting across all read and validation commands:
+  - Added common `Note` variants (`UnreadablePlaces`, `InvalidValues`, `IncomparableDates`, and `ExternalOutgoingNotListed`), added `notes` to `adm brief`, and unified `adm search`'s former `not_indexed` and `skipped` outputs into `notes`.
+  - Unreadable folders, symlinked places/files, unparsed cards, and unreadable `jsonl` lines now surface `Note::UnreadablePlaces` across `brief`, `model`, `search`, `impact`, and single-instance `check`, block `adm export` with `export-blocked`, prevent `adm read`/`adm check <Entity>/<id>` from claiming `not-found`, and suppress false `ref-missing` errors (using `RefStatus::Unreadable` in single `check` and `parse-error` in `adm import`).
+  - Instances with invalid field values (e.g. `type-mismatch`, `ref-invalid`, invalid `group`/`choice`/`many` elements, duplicate/misplaced markdown sections) no longer false-match `--where` `absent`/`!=` or get dropped by index candidate narrowing; they stay unmatched and report `Note::InvalidValues` across `search` (`--where`, `--values`, `--pattern`, `--ref-to`, `--related-to`), `impact`, and single-instance `check` incoming refs, while valid matches on unrelated fields remain unaffected.
+  - `adm search --related-to <Entity>/<id>` now reports `Note::ExternalOutgoingNotListed` when an unfiltered search omits outgoing references to `external` Entities (leaving `ExternalOutgoingUnknown` for when the `--related-to` target itself is `external`).
+  - Aligned single-instance `adm check <Entity>/<id>` with full `adm check`: honors `--check-external` (1-hop), reports `jsonl` duplicate `id` errors (also reflected in `adm read`'s problem count), and checks local file `ref`s returned inside `op get` payloads on both full and single `--check-external` without recursively following external-to-external references.
 
 ### Agents & Model Upgrades
 - Separated static session-start base rules (`adm prompt`) from dynamic model maps (`adm brief`) and on-demand reference guides (`adm guide modeling` / `adm guide upgrade`), preventing agents from re-opening base rules mid-session.
@@ -46,12 +52,13 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 - Agents can now read other models symmetrically via `adm --root <path>` and keep read-only cross-model visibility in `.admaware`, surfaced under `## Awareness` in `adm brief` without pulling in the source model's policies or methods.
 - **Track 2 (Meaning-changing, in progress for `0.2.0`)**: Existing `spec where` conditions on sub-paths of optional `group` or `choice` branches using `absent` or `!=` now require the enclosing container/branch to exist, and CLI/host callers using `--field` must switch to `--in` (covered in Slice 8's `0.2.0` upgrade milestone and guide).
 - Models that previously declared a child `Entity` named `id` now fail layer-1 declaration checks with `reserved-key`, while `group` and `choice` sub-fields named `id` are now valid. Leftover `.adm/import-*` folders now surface as `stale-import` warnings on `adm check` and block `adm import` until cleaned up.
+- Agents can now rely on uniform `→ ...` `Note` lines across `brief`, `model`, `search`, `impact`, and single `check` whenever unreadable places, invalid field values, mixed date offsets, or unlisted external outgoing refs make a result incomplete, instead of mistaking broken/unreadable data for 0 matches or `incoming → none`.
 
 ### Hosts & Providers (Machine Contract)
 - **Versions (`0.2` development cycle)**:
   - `ir_version`: `0.1.0` → `0.2.0`
   - `protocol_version`: `0.1` → `0.2`
-  - SQLite index `FORMAT_VERSION`: `7` → `8` (dropped `refs.to_upstream`; existing `.adm/index.db` caches rebuild automatically).
+  - SQLite index `FORMAT_VERSION`: `7` → `9` (dropped `refs.to_upstream` in `8`; added `unreadable_places` and `invalid_values` tables in `9`; existing `.adm/index.db` caches rebuild automatically).
 - **`adm serve`**:
   - Added `prompt` (no `root` required, 1:1 with `adm prompt --json`) and `init` (`{ root }`, 1:1 with `adm init --json`) to `initialize.methods`.
   - Added `guide` (no `root` required, 1:1 with `adm guide --json`) to `initialize.methods`. Calling `guide({ topic: "upgrade", from })` returns structured `upgrade` metadata (`impact`: `none` | `meaning_preserving` | `meaning_changing`, `milestones[]` with `version`, `track`, `summary`, `diagnostic_codes`) alongside the guide text, and rejects invalid SemVer or downgrade ranges with `-32602` (`invalid-argument`).
@@ -59,6 +66,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
   - Rejected empty `root: ""` with `-32602` (`invalid-argument`) on `init` and model-targeting methods, matching CLI `--root ""`.
   - Renamed `search` param `field` to `in` (requiring `pattern`) and added repeatable `show` (string or string array, mutually exclusive with `count`/`values`).
 - **JSON Schemas (`schemas/*.json`)**:
+  - **Breaking (`0.2`)**: Removed `not_indexed` and `skipped` fields from `schemas/search.json` (`SearchReport`), added `notes` to `schemas/brief.json` (`BriefReport`), added `unreadable` to `RefStatus` in `schemas/check.json`, and added `unreadable_places`, `invalid_values`, `incomparable_dates`, and `external_outgoing_not_listed` variants to shared `Note` (`brief.json`, `check.json`, `impact.json`, `import.json`, `model.json`, `search.json`).
   - Added optional `shown` (`Shown[]` with `{ path, value }`) to `Hit` in `schemas/search.json`, and added `pattern_escaped_or` to shared `Note` (`check.json`, `impact.json`, `import.json`, `model.json`, `search.json`).
   - Removed `agents_block`, `rules`, and `AgentsBlock` from `schemas/brief.json` (`BriefReport`).
   - Added `awareness` (`AwarenessModel[]` / `AwarenessTarget` / `AwarenessTargetKind`), optional `awareness_warnings` (omitted when `0`), and optional `awareness_error` to `schemas/brief.json` (`BriefReport`).

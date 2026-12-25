@@ -104,6 +104,8 @@ pub struct BriefReport {
     pub deprecation_warnings: usize,
     /// Instance counts are left out because the declarations do not hold (`spec/03` 0).
     pub instance_data_skipped: bool,
+    /// Computed facts, such as unreadable places skipped while counting instances.
+    pub notes: Vec<super::Note>,
     pub map: Vec<MapItem>,
     pub policies: Vec<Piece>,
     /// Total number of `.admaware` warnings (`0` omitted from JSON).
@@ -168,6 +170,7 @@ pub fn run(ctx: &Context) -> Result<BriefReport, CmdError> {
         declaration_errors: 0,
         deprecation_warnings: 0,
         instance_data_skipped: false,
+        notes: vec![],
         map: vec![],
         policies: vec![],
         awareness_warnings: 0,
@@ -194,11 +197,15 @@ pub fn run(ctx: &Context) -> Result<BriefReport, CmdError> {
     r.instance_data_skipped = model.has_errors();
     // Counts come from the index only when the declarations hold.
     let world = if model.has_errors() { None } else { Some(World::open(&model)?) };
+    let mut file_entities = Vec::new();
     for el in &model.ir.elements {
         match el {
             ir::Element::Entity(e) => {
                 let medium = e.repository.as_ref().map(|x| x.medium.clone());
                 let file = medium.as_deref().is_some_and(|m| m != "external");
+                if file {
+                    file_entities.push(e.name.clone());
+                }
                 r.map.push(MapItem {
                     kind: MapKind::Entity,
                     source: head(&model, e.span.start_line),
@@ -237,6 +244,12 @@ pub fn run(ctx: &Context) -> Result<BriefReport, CmdError> {
                 policies: vec![],
                 methods: vec![],
             }),
+        }
+    }
+    if let Some(w) = &world {
+        let unreadable = w.own.unreadable_count(&file_entities).map_err(|x| CmdError::cannot_run("index-error", x.to_string()))?;
+        if unreadable > 0 {
+            r.notes.push(super::Note::UnreadablePlaces { count: unreadable });
         }
     }
     r.policies = model.ir.model.policies.iter().map(|p| piece(&model, &p.span)).collect();

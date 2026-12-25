@@ -106,6 +106,7 @@ pub fn check(r: &CheckReport) -> String {
             let place = match (l.status, &l.location) {
                 (RefStatus::Found, Some(loc)) => loc.text(),
                 (RefStatus::External, _) => "external store: adm read runs its op get".into(),
+                (RefStatus::Unreadable, _) => "cannot be verified (unreadable place)".into(),
                 _ => "not found".into(),
             };
             if label == "outgoing" {
@@ -265,12 +266,6 @@ fn format_shown(v: &serde_json::Value) -> String {
 }
 
 fn notes(s: &mut String, r: &crate::command::search::SearchReport) {
-    if r.not_indexed > 0 {
-        let _ = writeln!(s, "→ {} not indexed (parse errors) · run adm check", r.not_indexed);
-    }
-    if r.skipped > 0 {
-        let _ = writeln!(s, "→ {} instances skipped (date offset mismatch)", r.skipped);
-    }
     for n in &r.notes {
         let _ = writeln!(s, "→ {}", n.text());
     }
@@ -336,6 +331,9 @@ pub fn brief(r: &crate::command::brief::BriefReport) -> String {
     }
     if r.instance_data_skipped {
         let _ = writeln!(s, "→ instance data skipped: declaration errors");
+    }
+    for n in &r.notes {
+        let _ = writeln!(s, "→ {}", n.text());
     }
     let _ = writeln!(s, "\n## Map");
     for m in &r.map {
@@ -744,6 +742,7 @@ mod tests {
             declaration_errors: 0,
             deprecation_warnings: 0,
             instance_data_skipped: false,
+            notes: vec![],
             map: vec![],
             policies: vec![],
             awareness_warnings: 0,

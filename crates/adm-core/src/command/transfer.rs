@@ -86,6 +86,13 @@ pub fn export_objects(ctx: &Context, entity: &str) -> Result<Vec<serde_json::Val
     }
     let world = World::open(&model)?;
     let ix_err = |x: crate::index::IndexError| CmdError::cannot_run("index-error", x.to_string());
+    let unreadable = world.own.unreadable_places_of(&e.name).map_err(ix_err)?;
+    if let Some(first) = unreadable.first() {
+        return Err(CmdError::failed(
+            "export-blocked",
+            format!("{} cannot be exported because `{}` cannot be read ({}) · run adm check", e.name, first.path, first.message),
+        ));
+    }
     let errors = world.own.errors_of(&e.name).map_err(ix_err)?;
     if let Some(first) = errors.first() {
         return Err(CmdError::failed(
@@ -252,13 +259,37 @@ pub fn import(ctx: &Context, entity: &str, input: &str, label: &str, dry_run: bo
             let at = r.at;
             match world.target(&a)? {
                 Target::Found(_) | Target::External => {}
-                Target::Missing => diags.push(Diagnostic::error(
-                    codes::REF_MISSING,
-                    label,
-                    at.line,
-                    Some(at.col),
-                    format!("`{}` points at {}, which does not exist", r.field_path, r.target),
-                )),
+                Target::Missing => {
+                    let blocked = match world.entity_of(&a) {
+                        Ok(td) => world
+                            .own
+                            .unreadable_blocking_target(td, &a.id)
+                            .map_err(|x| CmdError::cannot_run("index-error", x.to_string()))?,
+                        Err(_) => None,
+                    };
+                    if let Some((u, is_jsonl_lines)) = blocked {
+                        let why = if is_jsonl_lines {
+                            format!("`{}` has unreadable lines", u.path)
+                        } else {
+                            format!("`{}` ({})", u.path, u.message)
+                        };
+                        diags.push(Diagnostic::error(
+                            codes::PARSE_ERROR,
+                            label,
+                            at.line,
+                            Some(at.col),
+                            format!("cannot verify `{}` → {}: {why} · run adm check", r.field_path, r.target),
+                        ));
+                    } else {
+                        diags.push(Diagnostic::error(
+                            codes::REF_MISSING,
+                            label,
+                            at.line,
+                            Some(at.col),
+                            format!("`{}` points at {}, which does not exist", r.field_path, r.target),
+                        ));
+                    }
+                }
             }
         }
     }

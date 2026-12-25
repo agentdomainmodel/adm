@@ -51,18 +51,6 @@
       "format": "uint",
       "minimum": 0
     },
-    "not_indexed": {
-      "description": "Files that could not be indexed (parse errors).",
-      "type": "integer",
-      "format": "uint",
-      "minimum": 0
-    },
-    "skipped": {
-      "description": "Instances left unmatched because a date comparison mixed offsets.",
-      "type": "integer",
-      "format": "uint",
-      "minimum": 0
-    },
     "notes": {
       "type": "array",
       "items": {
@@ -76,8 +64,6 @@
     "total",
     "offset",
     "results",
-    "not_indexed",
-    "skipped",
     "notes"
   ],
   "$defs": {
@@ -345,6 +331,80 @@
           "required": [
             "kind",
             "entity"
+          ]
+        },
+        {
+          "description": "Outgoing references to an `external` Entity were omitted from `--related-to` search results.",
+          "type": "object",
+          "properties": {
+            "kind": {
+              "type": "string",
+              "const": "external_outgoing_not_listed"
+            },
+            "entity": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind",
+            "entity"
+          ]
+        },
+        {
+          "description": "Files, folders, or `jsonl` lines that could not be read or parsed were skipped.",
+          "type": "object",
+          "properties": {
+            "kind": {
+              "type": "string",
+              "const": "unreadable_places"
+            },
+            "count": {
+              "type": "integer",
+              "format": "uint",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "kind",
+            "count"
+          ]
+        },
+        {
+          "description": "Instances with invalid field values on a queried or referenced path were skipped.",
+          "type": "object",
+          "properties": {
+            "kind": {
+              "type": "string",
+              "const": "invalid_values"
+            },
+            "count": {
+              "type": "integer",
+              "format": "uint",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "kind",
+            "count"
+          ]
+        },
+        {
+          "description": "Instances left unmatched because a date comparison mixed offsets.",
+          "type": "object",
+          "properties": {
+            "kind": {
+              "type": "string",
+              "const": "incomparable_dates"
+            },
+            "count": {
+              "type": "integer",
+              "format": "uint",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "kind",
+            "count"
           ]
         },
         {

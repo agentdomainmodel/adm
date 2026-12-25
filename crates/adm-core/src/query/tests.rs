@@ -302,3 +302,99 @@ fn id_and_child_id_conditions_and_projection() {
     assert_eq!(project("osaka", &nested, &r_stop), serde_json::json!(["namba", "umeda"]));
     let _ = std::fs::remove_dir_all(dir);
 }
+
+fn inst_with_invalid(m: &Model, yaml: &str) -> (CEnt, Vec<crate::value::canon::InvalidSlot>) {
+    let mut diags = Vec::new();
+    let (data, slots, _) = crate::instance::card_from_text_with_invalid(m.entity("Trip").expect("Trip"), yaml, "t.yaml", &mut diags);
+    (data, slots)
+}
+
+#[test]
+fn invalid_values_never_false_match_and_respect_and_order() {
+    let (m, dir) = setup();
+    let decl = m.entity("Trip").expect("Trip");
+    let eval = |yaml: &str, cs: &[&str]| {
+        let (e, slots) = inst_with_invalid(&m, yaml);
+        let conds: Vec<Cond> = cs.iter().map(|s| Cond::parse(s).expect("cond")).collect();
+        judge_with_invalid(decl, "t1", &e, &slots, &conds)
+    };
+
+    // Scalar type-mismatch: `budget: "500"` must not match `absent`, `!=`, `=`, or `>`.
+    for q in ["budget = 500", "budget != 500", "budget absent", "budget exists", "budget > 100"] {
+        let j = eval("status: planning\nbudget: \"500\"\n", &[q]);
+        assert!(!j.matched && j.invalid, "{q}: {j:?}");
+    }
+    // Unrelated valid field matches cleanly without invalid flag.
+    let j = eval("status: planning\nbudget: \"500\"\n", &["status = planning"]);
+    assert!(j.matched && !j.invalid, "{j:?}");
+
+    // AND order-independence: definitively false sibling suppresses `invalid`.
+    let j1 = eval("status: planning\nbudget: \"500\"\n", &["status = done", "budget = 500"]);
+    let j2 = eval("status: planning\nbudget: \"500\"\n", &["budget = 500", "status = done"]);
+    assert!(!j1.matched && !j1.invalid, "{j1:?}");
+    assert!(!j2.matched && !j2.invalid, "{j2:?}");
+
+    // Group whose only sub-field is invalid collapses to absent in CEnt, but must NOT match `contact absent`.
+    let j = eval("contact:\n  phone: [1, 2]\n", &["contact absent"]);
+    assert!(!j.matched && j.invalid, "{j:?}");
+    let j = eval("contact:\n  phone: [1, 2]\n", &["contact.phone != 010"]);
+    assert!(!j.matched && j.invalid, "{j:?}");
+
+    // Choice with unknown option must not match `payment absent` or `payment.card.last4 absent`.
+    let j = eval("payment: ghost\n", &["payment absent"]);
+    assert!(!j.matched && j.invalid, "{j:?}");
+    let j = eval("payment: ghost\n", &["payment.card.last4 absent"]);
+    assert!(!j.matched && j.invalid, "{j:?}");
+
+    // Many scalar with one valid and one invalid item: `=` on valid matches, `!=` on valid is definitively false,
+    // `=`/`!=` on another value is uncertain (`invalid`).
+    let j = eval("tags: [가족, [bad]]\n", &["tags = 가족"]);
+    assert!(j.matched && !j.invalid, "{j:?}");
+    let j = eval("tags: [가족, [bad]]\n", &["tags != 가족"]);
+    assert!(!j.matched && !j.invalid, "{j:?}");
+    let j = eval("tags: [가족, [bad]]\n", &["tags = 봄"]);
+    assert!(!j.matched && j.invalid, "{j:?}");
+    let j = eval("tags: [가족, [bad]]\n", &["tags != 봄"]);
+    assert!(!j.matched && j.invalid, "{j:?}");
+    let j = eval("tags: [[bad]]\n", &["tags absent"]);
+    assert!(!j.matched && j.invalid, "{j:?}");
+
+    // Many struct: surviving element with invalid sub-field must not match sub-field `absent`/`!=`.
+    let j = eval("payments:\n  - card:\n      amount: \"bad\"\n", &["payments.card.amount absent"]);
+    assert!(!j.matched && j.invalid, "{j:?}");
+    let j = eval("payments:\n  - card:\n      amount: \"bad\"\n", &["payments.card.amount != 100"]);
+    assert!(!j.matched && j.invalid, "{j:?}");
+
+    // Child entity: one valid child + one child with invalid field.
+    let yaml = "Day:\n  day-1:\n    plan: 도착\n  day-2:\n    plan: [bad]\n";
+    let j = eval(yaml, &["Day.plan = 도착"]);
+    assert!(j.matched && !j.invalid, "{j:?}");
+    let j = eval(yaml, &["Day.plan absent"]);
+    assert!(!j.matched && j.invalid, "{j:?}");
+    let j = eval(yaml, &["Day.plan != 도착"]);
+    assert!(!j.matched && j.invalid, "{j:?}");
+
+    // Many date range comparisons: order-independent when one range is definitively false.
+    let j1 = eval("dates: [2026-01-01T10:00+09:00]\n", &["dates >= 2026-01-01T00:00", "dates <= 2025-12-31"]);
+    let j2 = eval("dates: [2026-01-01T10:00+09:00]\n", &["dates <= 2025-12-31", "dates >= 2026-01-01T00:00"]);
+    assert!(!j1.matched && !j1.incomparable, "{j1:?}");
+    assert!(!j2.matched && !j2.incomparable, "{j2:?}");
+
+    // Surviving value with slot_invalid (e.g. duplicate markdown section): `=` on surviving matches,
+    // `=` on other or `!=` on other marks `invalid`.
+    let e_ok = inst(&m, "status: planning\n");
+    let dup_slots = vec![crate::value::canon::InvalidSlot { child_path: String::new(), field_path: "status".into() }];
+    let c_eq_hit = vec![Cond::parse("status = planning").expect("cond")];
+    let c_eq_miss = vec![Cond::parse("status = done").expect("cond")];
+    let c_ne_hit = vec![Cond::parse("status != done").expect("cond")];
+    let c_ne_miss = vec![Cond::parse("status != planning").expect("cond")];
+    assert!(judge_with_invalid(decl, "t1", &e_ok, &dup_slots, &c_eq_hit).matched);
+    let jm = judge_with_invalid(decl, "t1", &e_ok, &dup_slots, &c_eq_miss);
+    assert!(!jm.matched && jm.invalid, "{jm:?}");
+    let jn = judge_with_invalid(decl, "t1", &e_ok, &dup_slots, &c_ne_hit);
+    assert!(!jn.matched && jn.invalid, "{jn:?}");
+    let jnf = judge_with_invalid(decl, "t1", &e_ok, &dup_slots, &c_ne_miss);
+    assert!(!jnf.matched && !jnf.invalid, "{jnf:?}");
+
+    let _ = std::fs::remove_dir_all(dir);
+}

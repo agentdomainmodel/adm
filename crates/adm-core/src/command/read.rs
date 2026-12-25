@@ -259,7 +259,22 @@ pub fn run(ctx: &Context, args: &ReadArgs) -> Result<ReadReport, CmdError> {
     if repo == "external" {
         return external(ctx, &model, &loc, &address, args);
     }
-    let found = world.find(&loc.addr)?.ok_or_else(|| not_found(&loc.addr))?;
+    let found = match world.find(&loc.addr)? {
+        Some(row) => row,
+        None => {
+            if let Some((u, is_jsonl_lines)) =
+                world.own.unreadable_blocking_target(decl, &loc.addr.id).map_err(|e| CmdError::cannot_run("index-error", e.to_string()))?
+            {
+                let msg = if is_jsonl_lines {
+                    format!("cannot confirm {}: `{}` has unreadable lines · run adm check", loc.addr, u.path)
+                } else {
+                    format!("cannot read {}: `{}` ({}) · run adm check", loc.addr, u.path, u.message)
+                };
+                return Err(CmdError::result(codes::PARSE_ERROR, msg));
+            }
+            return Err(not_found(&loc.addr));
+        }
+    };
     let read = instance::read_row(&model, decl, &found);
     // What could not be read is not "nothing" (`D117`): a file that does not parse has no body to show.
     let parse_failed = read.instances.first().is_none_or(|i| i.unparsed);
@@ -270,7 +285,14 @@ pub fn run(ctx: &Context, args: &ReadArgs) -> Result<ReadReport, CmdError> {
             format!("parse error {}:{}{col} {} · fix the file first", d.file, d.line, d.message),
         ));
     }
-    let problems = read.diags.len();
+    let mut problems = read.diags.len();
+    if repo == "jsonl" {
+        problems += world
+            .own
+            .duplicate_id_problems(&found.path, &loc.addr.id)
+            .map_err(|e| CmdError::cannot_run("index-error", e.to_string()))?
+            .len();
+    }
     let Some(inst) = read.instances.into_iter().next() else { return Err(not_found(&loc.addr)) };
     // Where to start: the root, a child instance, or one kind of the root's children.
     let (start, kind_only): (CEnt, Option<String>) =

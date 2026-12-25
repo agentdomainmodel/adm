@@ -138,10 +138,41 @@ impl CVal {
     }
 }
 
+/// A declared field or child-Entity slot whose written value was invalid and dropped from canonical form.
+#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord)]
+pub struct InvalidSlot {
+    /// Place inside the instance (`""` for root, `"Day/day-1"`, `"items[0]"`).
+    pub child_path: String,
+    /// Kind path of the invalid field or child Entity (`""` for whole root, `"budget"`, `"Day"`, `"Day.stay"`, `"payment.card"`).
+    pub field_path: String,
+}
+
+/// Whether an invalid `field_path` covers `target` (`""` covers all; `"a"` covers `"a"` and `"a.b"`).
+pub fn invalid_path_covers(inv: &str, target: &str) -> bool {
+    inv.is_empty() || inv == target || target.strip_prefix(inv).is_some_and(|r| r.starts_with('.'))
+}
+
+/// Whether an invalid `child_path` covers `place` (`""` covers all; `"Day/d1"` covers `"Day/d1"` and `"Day/d1/Stop/s1"`).
+pub fn invalid_place_covers(inv: &str, place: &str) -> bool {
+    inv.is_empty() || inv == place || place.strip_prefix(inv).is_some_and(|r| r.starts_with('/'))
+}
+
+/// Whether any invalid slot affects `(place, field_path)`.
+pub fn invalid_affects_at(slots: &[InvalidSlot], place: &str, field_path: &str) -> bool {
+    slots.iter().any(|s| invalid_place_covers(&s.child_path, place) && invalid_path_covers(&s.field_path, field_path))
+}
+
+/// Whether any invalid slot anywhere in the instance affects `field_path`.
+pub fn invalid_affects_field(slots: &[InvalidSlot], field_path: &str) -> bool {
+    slots.iter().any(|s| invalid_path_covers(&s.field_path, field_path))
+}
+
 /// Reads raw trees through declarations and collects layer-3 problems.
 pub struct Interp<'a> {
     pub file: &'a str,
     pub diags: Vec<Diagnostic>,
+    /// Declared slots whose written values were invalid and omitted from canonical form.
+    pub invalid_slots: Vec<InvalidSlot>,
 }
 
 fn blank(r: &Raw) -> bool {
@@ -154,39 +185,53 @@ fn blank(r: &Raw) -> bool {
 
 impl<'a> Interp<'a> {
     pub fn new(file: &'a str) -> Self {
-        Interp { file, diags: Vec::new() }
+        Interp { file, diags: Vec::new(), invalid_slots: Vec::new() }
     }
 
     fn err(&mut self, code: &str, at: At, msg: impl Into<String>) {
         self.diags.push(Diagnostic::error(code, self.file, at.line, Some(at.col), msg));
     }
 
+    fn mark_invalid(&mut self, child_path: &str, field_path: &str) {
+        let slot = InvalidSlot { child_path: child_path.to_string(), field_path: field_path.to_string() };
+        if !self.invalid_slots.contains(&slot) {
+            self.invalid_slots.push(slot);
+        }
+    }
+
     /// Read an instance map through an Entity declaration. `at` locates the instance for missing fields.
     pub fn entity(&mut self, decl: &ir::Entity, raw: &Raw, at: At) -> CEnt {
+        self.entity_at(decl, raw, at, "", "")
+    }
+
+    fn entity_at(&mut self, decl: &ir::Entity, raw: &Raw, at: At, kind_path: &str, child_path: &str) -> CEnt {
         match raw {
-            Raw::Null(_) => self.entries(decl, &[], at),
-            Raw::Map { entries, .. } => self.entries(decl, entries, at),
+            Raw::Null(_) => self.entries(decl, &[], at, kind_path, child_path),
+            Raw::Map { entries, .. } => self.entries(decl, entries, at, kind_path, child_path),
             other => {
                 self.err(
                     codes::TYPE_MISMATCH,
                     other.at(),
                     format!("an instance of {} is a map of fields, not {}", decl.name, other.describe()),
                 );
+                self.mark_invalid(child_path, kind_path);
                 CEnt::default()
             }
         }
     }
 
-    fn entries(&mut self, decl: &ir::Entity, entries: &[(String, At, Raw)], at: At) -> CEnt {
+    fn entries(&mut self, decl: &ir::Entity, entries: &[(String, At, Raw)], at: At, kind_path: &str, child_path: &str) -> CEnt {
         let mut out = CEnt::default();
         let mut written = Vec::new();
         for (k, kat, v) in entries {
             if let Some(f) = decl.fields.iter().find(|f| f.key == *k) {
-                if let Some(val) = self.written(f, v, *kat, &mut written) {
+                let fp = join(kind_path, &f.key, '.');
+                if let Some(val) = self.written(f, v, *kat, &mut written, &fp, child_path) {
                     out.fields.push(CField { key: k.clone(), at: *kat, val });
                 }
             } else if let Some(child) = decl.entities.iter().find(|c| c.name == *k) {
-                out.kinds.push(self.kind(child, v, *kat));
+                let kp = join(kind_path, &child.name, '.');
+                out.kinds.push(self.kind(child, v, *kat, &kp, child_path));
             } else {
                 self.err(codes::UNDECLARED_KEY, *kat, format!("`{k}` is not a field or an Entity of {}", decl.name));
             }
@@ -198,7 +243,7 @@ impl<'a> Interp<'a> {
         out
     }
 
-    fn kind(&mut self, decl: &ir::Entity, raw: &Raw, at: At) -> CKind {
+    fn kind(&mut self, decl: &ir::Entity, raw: &Raw, at: At, kind_path: &str, child_path: &str) -> CKind {
         let mut kind = CKind { name: decl.name.clone(), at, items: vec![] };
         match raw {
             Raw::Null(_) => {}
@@ -211,15 +256,19 @@ impl<'a> Interp<'a> {
                             format!("`{id}` is not a valid name: use lowercase letters, digits and `-` between them"),
                         );
                     }
-                    let ent = self.entity(decl, v, *iat);
+                    let cp = join(child_path, &format!("{}/{id}", decl.name), '/');
+                    let ent = self.entity_at(decl, v, *iat, kind_path, &cp);
                     kind.items.push(CChild { id: id.clone(), at: *iat, ent });
                 }
             }
-            other => self.err(
-                codes::TYPE_MISMATCH,
-                other.at(),
-                format!("{} instances are a map keyed by their names, not {}", decl.name, other.describe()),
-            ),
+            other => {
+                self.err(
+                    codes::TYPE_MISMATCH,
+                    other.at(),
+                    format!("{} instances are a map keyed by their names, not {}", decl.name, other.describe()),
+                );
+                self.mark_invalid(child_path, kind_path);
+            }
         }
         kind
     }
@@ -227,9 +276,17 @@ impl<'a> Interp<'a> {
     /// A field's value; its key joins `written` when it has a value in canonical form, or a wrong value
     /// that was reported (a wrong value is reported once, as wrong, not also as missing). A value that
     /// normalizes to nothing, such as a group of empty sub-fields, is not written (`spec/02` 3.1).
-    fn written(&mut self, f: &ir::Field, raw: &Raw, at: At, written: &mut Vec<(String, Option<At>)>) -> Option<CVal> {
+    fn written(
+        &mut self,
+        f: &ir::Field,
+        raw: &Raw,
+        at: At,
+        written: &mut Vec<(String, Option<At>)>,
+        field_path: &str,
+        child_path: &str,
+    ) -> Option<CVal> {
         let before = self.diags.len();
-        let val = self.value(f, raw);
+        let val = self.value_at(f, raw, field_path, child_path);
         let has = val.is_some() || self.diags.len() > before;
         // An empty value keeps where it was written: a missing value is reported at its place (`D119`).
         written.push((f.key.clone(), (!has).then_some(at)));
@@ -248,13 +305,22 @@ impl<'a> Interp<'a> {
         }
     }
 
-    fn sub_fields(&mut self, decls: &[ir::Field], entries: &[(String, At, Raw)], at: At, owner: &str) -> Vec<CField> {
+    fn sub_fields(
+        &mut self,
+        decls: &[ir::Field],
+        entries: &[(String, At, Raw)],
+        at: At,
+        owner: &str,
+        prefix: &str,
+        child_path: &str,
+    ) -> Vec<CField> {
         let mut out = Vec::new();
         let mut written = Vec::new();
         for (k, kat, v) in entries {
             match decls.iter().find(|f| f.key == *k) {
                 Some(f) => {
-                    if let Some(val) = self.written(f, v, *kat, &mut written) {
+                    let fp = join(prefix, &f.key, '.');
+                    if let Some(val) = self.written(f, v, *kat, &mut written, &fp, child_path) {
                         out.push(CField { key: k.clone(), at: *kat, val });
                     }
                 }
@@ -268,9 +334,14 @@ impl<'a> Interp<'a> {
 
     /// A field's value, or `None` when it is empty (or wrong, with a problem recorded).
     pub fn value(&mut self, f: &ir::Field, raw: &Raw) -> Option<CVal> {
+        self.value_at(f, raw, &f.key, "")
+    }
+
+    fn value_at(&mut self, f: &ir::Field, raw: &Raw, field_path: &str, child_path: &str) -> Option<CVal> {
         if !f.many {
-            return self.single(f, raw);
+            return self.single(f, raw, field_path, child_path);
         }
+        let structured = f.kind == "group" || (f.kind == "choice" && f.options.iter().any(|o| !o.fields.is_empty()));
         match raw {
             Raw::Null(_) => None,
             Raw::Seq { items, .. } if items.is_empty() => None,
@@ -280,37 +351,48 @@ impl<'a> Interp<'a> {
                     let empty_map = matches!(it, Raw::Map { entries, .. } if entries.is_empty());
                     if blank(it) || empty_map {
                         self.err(codes::TYPE_MISMATCH, it.at(), format!("`{}` has an empty element: remove it", f.key));
+                        self.mark_invalid(child_path, field_path);
                         continue;
                     }
                     let before = self.diags.len();
-                    match self.single(f, it) {
+                    let inv_before = self.invalid_slots.len();
+                    let elem_cp =
+                        if structured { join(child_path, &format!("{}[{}]", f.key, out.len()), '/') } else { child_path.to_string() };
+                    match self.single(f, it, field_path, &elem_cp) {
                         Some(v) => out.push(Item { at: it.at(), val: v }),
                         None if self.diags.len() == before => {
                             self.err(codes::TYPE_MISMATCH, it.at(), format!("`{}` has an empty element: remove it", f.key));
+                            self.mark_invalid(child_path, field_path);
                         }
-                        None => {}
+                        None => {
+                            // Element was dropped: replace element-indexed slots with a container-level slot.
+                            self.invalid_slots.truncate(inv_before);
+                            self.mark_invalid(child_path, field_path);
+                        }
                     }
                 }
                 (!out.is_empty()).then_some(CVal::List(out))
             }
             other => {
                 self.err(codes::TYPE_MISMATCH, other.at(), format!("`{}` is many: write a list, even for one value", f.key));
+                self.mark_invalid(child_path, field_path);
                 None
             }
         }
     }
 
-    fn mismatch(&mut self, f: &ir::Field, raw: &Raw) -> Option<CVal> {
+    fn mismatch(&mut self, f: &ir::Field, raw: &Raw, field_path: &str, child_path: &str) -> Option<CVal> {
         let what = match raw {
             Raw::Seq { items, .. } if items.is_empty() => "an empty list".to_string(),
             Raw::Map { entries, .. } if entries.is_empty() => "an empty map".to_string(),
             other => other.describe().to_string(),
         };
         self.err(codes::TYPE_MISMATCH, raw.at(), format!("`{}` is {}, not {what}", f.key, type_name(f)));
+        self.mark_invalid(child_path, field_path);
         None
     }
 
-    fn single(&mut self, f: &ir::Field, raw: &Raw) -> Option<CVal> {
+    fn single(&mut self, f: &ir::Field, raw: &Raw, field_path: &str, child_path: &str) -> Option<CVal> {
         if let Raw::Null(_) = raw {
             return None;
         }
@@ -318,7 +400,7 @@ impl<'a> Interp<'a> {
             "text" => match raw {
                 // Trailing line breaks are not part of a text value: every medium can hold the rest (`D111`).
                 Raw::Str { text, .. } => (!text.trim().is_empty()).then(|| CVal::Text(text.trim_end_matches(['\n', '\r']).to_string())),
-                _ => self.mismatch(f, raw),
+                _ => self.mismatch(f, raw, field_path, child_path),
             },
             "number" => match raw {
                 Raw::Str { text, .. } if text.trim().is_empty() => None,
@@ -326,24 +408,28 @@ impl<'a> Interp<'a> {
                     Some(n) if scalar::integer_too_large(text, n) => {
                         let msg = format!("`{}` holds integers up to 2^53 (9007199254740992) exactly, not `{text}`", f.key);
                         self.err(codes::TYPE_MISMATCH, *at, msg);
+                        self.mark_invalid(child_path, field_path);
                         None
                     }
                     Some(n) if !scalar::number_is_exact(text, n) => {
                         let msg = format!("`{}` cannot hold `{text}` without rounding: store high-precision values as text", f.key);
                         self.err(codes::TYPE_MISMATCH, *at, msg);
+                        self.mark_invalid(child_path, field_path);
                         None
                     }
                     Some(n) => Some(CVal::Number(n)),
                     None => {
                         self.err(codes::TYPE_MISMATCH, *at, format!("`{}` is a number, not `{text}`", f.key));
+                        self.mark_invalid(child_path, field_path);
                         None
                     }
                 },
                 Raw::Str { at, .. } => {
                     self.err(codes::TYPE_MISMATCH, *at, format!("`{}` is a number: write it without quotes", f.key));
+                    self.mark_invalid(child_path, field_path);
                     None
                 }
-                _ => self.mismatch(f, raw),
+                _ => self.mismatch(f, raw, field_path, child_path),
             },
             "date" => match raw {
                 Raw::Str { text, at, .. } => {
@@ -354,10 +440,11 @@ impl<'a> Interp<'a> {
                         Some(CVal::Date(text.clone()))
                     } else {
                         self.err(codes::TYPE_MISMATCH, *at, format!("`{}` is an ISO 8601 date (YYYY-MM-DD[THH:MM]), not `{text}`", f.key));
+                        self.mark_invalid(child_path, field_path);
                         None
                     }
                 }
-                _ => self.mismatch(f, raw),
+                _ => self.mismatch(f, raw, field_path, child_path),
             },
             "ref" => match raw {
                 Raw::Str { text, at, .. } => {
@@ -367,6 +454,7 @@ impl<'a> Interp<'a> {
                     match Address::parse(text) {
                         None => {
                             self.err(codes::REF_INVALID, *at, format!("`{text}` is not an address `<Entity>/<id>`"));
+                            self.mark_invalid(child_path, field_path);
                             None
                         }
                         Some(a) if !f.targets.contains(&a.entity) => {
@@ -375,50 +463,62 @@ impl<'a> Interp<'a> {
                                 *at,
                                 format!("`{text}` points at {}, but `{}` takes {}", a.entity, f.key, f.targets.join(" | ")),
                             );
+                            self.mark_invalid(child_path, field_path);
                             None
                         }
                         Some(_) => Some(CVal::Ref(text.clone())),
                     }
                 }
-                _ => self.mismatch(f, raw),
+                _ => self.mismatch(f, raw, field_path, child_path),
             },
             "choice" => match raw {
                 Raw::Str { text, at, .. } => {
                     if text.trim().is_empty() {
                         return None;
                     }
-                    self.option(f, text, *at, None)
+                    self.option(f, text, *at, None, field_path, child_path)
                 }
                 Raw::Map { entries, .. } if entries.is_empty() => None,
                 Raw::Map { entries, at } if entries.len() == 1 => {
                     let (k, kat, v) = &entries[0];
                     let _ = at;
-                    self.option(f, k, *kat, Some(v))
+                    self.option(f, k, *kat, Some(v), field_path, child_path)
                 }
                 Raw::Map { at, .. } => {
                     self.err(codes::TYPE_MISMATCH, *at, format!("`{}` is a choice: pick one option", f.key));
+                    self.mark_invalid(child_path, field_path);
                     None
                 }
-                _ => self.mismatch(f, raw),
+                _ => self.mismatch(f, raw, field_path, child_path),
             },
             "group" => match raw {
                 Raw::Map { entries, .. } if entries.is_empty() => None,
                 Raw::Map { entries, at } => {
-                    let fields = self.sub_fields(&f.fields, entries, *at, &f.key);
-                    (!fields.is_empty()).then_some(CVal::Group(fields))
+                    let inv_before = self.invalid_slots.len();
+                    let fields = self.sub_fields(&f.fields, entries, *at, &f.key, field_path, child_path);
+                    if fields.is_empty() {
+                        if self.invalid_slots.len() > inv_before {
+                            self.mark_invalid(child_path, field_path);
+                        }
+                        None
+                    } else {
+                        Some(CVal::Group(fields))
+                    }
                 }
-                _ => self.mismatch(f, raw),
+                _ => self.mismatch(f, raw, field_path, child_path),
             },
             _ => None,
         }
     }
 
-    fn option(&mut self, f: &ir::Field, key: &str, at: At, sub: Option<&Raw>) -> Option<CVal> {
+    fn option(&mut self, f: &ir::Field, key: &str, at: At, sub: Option<&Raw>, field_path: &str, child_path: &str) -> Option<CVal> {
         let Some(opt) = f.options.iter().find(|o| o.key == key) else {
             let keys: Vec<&str> = f.options.iter().map(|o| o.key.as_str()).collect();
             self.err(codes::CHOICE_UNKNOWN, at, format!("`{key}` is not an option of `{}`: {}", f.key, keys.join(" | ")));
+            self.mark_invalid(child_path, field_path);
             return None;
         };
+        let opt_path = format!("{field_path}.{key}");
         let fields = match sub {
             None | Some(Raw::Null(_)) => {
                 self.required(&opt.fields, &[], at, &format!("`{}.{key}`", f.key));
@@ -426,7 +526,7 @@ impl<'a> Interp<'a> {
             }
             Some(Raw::Map { entries, at: mat }) => {
                 let _ = mat;
-                self.sub_fields(&opt.fields, entries, at, &format!("{}.{key}", f.key))
+                self.sub_fields(&opt.fields, entries, at, &format!("{}.{key}", f.key), &opt_path, child_path)
             }
             Some(other) => {
                 self.err(
@@ -434,6 +534,7 @@ impl<'a> Interp<'a> {
                     other.at(),
                     format!("option `{key}` holds a map of its sub-fields, not {}", other.describe()),
                 );
+                self.mark_invalid(child_path, &opt_path);
                 vec![]
             }
         };
@@ -563,5 +664,30 @@ pub fn ref_field_paths(decl: &ir::Entity, prefix: &str) -> Vec<String> {
     for c in &decl.entities {
         out.extend(ref_field_paths(c, &join(prefix, &c.name, '.')));
     }
+    out
+}
+
+/// Kind paths of every `ref` field in a declaration that may target `target_entity`.
+pub fn ref_field_paths_to(decl: &ir::Entity, target_entity: &str) -> Vec<String> {
+    fn walk(decl: &ir::Entity, target: &str, prefix: &str, out: &mut Vec<String>) {
+        fn fields(fs: &[ir::Field], target: &str, prefix: &str, out: &mut Vec<String>) {
+            for f in fs {
+                let p = join(prefix, &f.key, '.');
+                if f.kind == "ref" && f.targets.iter().any(|t| t == target) {
+                    out.push(p.clone());
+                }
+                fields(&f.fields, target, &p, out);
+                for o in &f.options {
+                    fields(&o.fields, target, &format!("{p}.{}", o.key), out);
+                }
+            }
+        }
+        fields(&decl.fields, target, prefix, out);
+        for c in &decl.entities {
+            walk(c, target, &join(prefix, &c.name, '.'), out);
+        }
+    }
+    let mut out = Vec::new();
+    walk(decl, target_entity, "", &mut out);
     out
 }

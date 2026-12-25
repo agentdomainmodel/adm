@@ -357,6 +357,11 @@ fn entity(model: &Model, world: Option<&World>, e: &ir::Entity, r: &mut ModelRep
                     Ok(n) => view.count = Some(n),
                     Err(message) => r.notes.push(super::Note::IndexUnavailable { message }),
                 }
+                if let Ok(unreadable) = w.own.unreadable_count(std::slice::from_ref(&e.name))
+                    && unreadable > 0
+                {
+                    r.notes.push(super::Note::UnreadablePlaces { count: unreadable });
+                }
             }
         }
         for op in &repo.ops {

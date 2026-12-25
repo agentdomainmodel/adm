@@ -39,7 +39,7 @@ $ adm read J/c
 $ adm search J --count
 → model root [CWD] (found from cwd)
 → 2 matches
-→ 2 not indexed (parse errors) · run adm check
+→ 2 unreadable places skipped · run adm check
 
 $ adm export J
 ? 1
