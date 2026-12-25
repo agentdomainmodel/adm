@@ -107,6 +107,7 @@ pub mod codes {
     // Layer 2: closed places (`spec/03` 4.1, `spec/02` 1.3).
     pub const UNDECLARED_ENTRY: &str = "undeclared-entry";
     pub const ORPHAN_ATTACHMENT: &str = "orphan-attachment";
+    pub const STALE_IMPORT: &str = "stale-import";
     // Layer 3: instances (`spec/03` 4.1, `spec/02` 3).
     pub const PARSE_ERROR: &str = "parse-error";
     pub const DUPLICATE_KEY: &str = "duplicate-key";
@@ -158,6 +159,7 @@ pub mod codes {
         REMOVED_CROSS_MODEL_REF,
         UNDECLARED_ENTRY,
         ORPHAN_ATTACHMENT,
+        STALE_IMPORT,
         PARSE_ERROR,
         DUPLICATE_KEY,
         MARKDOWN_STRUCTURE,

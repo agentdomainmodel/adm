@@ -174,7 +174,7 @@ impl<'a> Ck<'a> {
             }
         }
         for f in &e.fields {
-            self.field(f);
+            self.field(f, true);
         }
         if let Some(r) = e.repositories.first().filter(|_| root) {
             self.repository(e, r);
@@ -190,13 +190,16 @@ impl<'a> Ck<'a> {
             self.activity(m, "method");
         }
         for c in &e.entities {
+            if c.name.value == "id" {
+                self.err(codes::RESERVED_KEY, c.name.pos, "`id` is reserved for the instance name: choose another entity name");
+            }
             self.entity(c, false);
         }
     }
 
-    fn field(&mut self, f: &ast::Field) {
+    fn field(&mut self, f: &ast::Field, direct_of_entity: bool) {
         let what = format!("field `{}`", f.key.value);
-        if f.key.value == "id" {
+        if direct_of_entity && f.key.value == "id" {
             self.err(codes::RESERVED_KEY, f.key.pos, "`id` is reserved for the instance name: choose another field key");
         }
         if f.many > 1 {
@@ -246,7 +249,7 @@ impl<'a> Ck<'a> {
             if !seen.insert(f.key.value.clone()) {
                 self.err(codes::NAME_DUPLICATE, f.key.pos, format!("field `{}` is declared twice in `{owner}`", f.key.value));
             }
-            self.field(f);
+            self.field(f, false);
         }
     }
 

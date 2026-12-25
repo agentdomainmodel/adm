@@ -1,0 +1,15 @@
+model m (모델) {
+  summary 값 무손실 검사
+}
+
+entity Record (기록) {
+  summary 숫자와 many group 검사
+  identity 파일당 1건
+  repository yaml
+
+  n (수) number
+  items (목록) group many {
+    x (항목1) text
+    y (항목2) text
+  }
+}

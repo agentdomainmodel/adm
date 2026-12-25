@@ -218,6 +218,17 @@ fn markdown_raw(e: &ir::Entity, src: &str, file: &str, diags: &mut Vec<Diagnosti
 pub fn read_jsonl(m: &Model, e: &ir::Entity, rel: &str) -> Read {
     let file = rel.to_string();
     let mut out = Read::default();
+    if let Some(link) = crate::layout::closed::symlink_along(&m.root, rel) {
+        out.diags.push(Diagnostic::error(
+            codes::UNDECLARED_ENTRY,
+            link.clone(),
+            1,
+            None,
+            format!("`{link}` is a symbolic link: adm does not follow links in closed places"),
+        ));
+        out.unread_lines.push(1);
+        return out;
+    }
     let src = match std::fs::read(m.root.join(rel)) {
         Ok(b) => b,
         Err(err) if crate::layout::absent(&err) => return out, // no file: no instances
@@ -234,8 +245,11 @@ pub fn read_jsonl(m: &Model, e: &ir::Entity, rel: &str) -> Read {
         let len = raw_line.len() as u64;
         let start = offset;
         offset += len;
-        // A leading byte order mark is read past (`spec/02` 3).
-        let raw_line = if i == 0 { raw_line.strip_prefix("\u{feff}".as_bytes()).unwrap_or(raw_line) } else { raw_line };
+        // A leading byte order mark is read past (`spec/02` 3) and excluded from the stored span.
+        let bom = if i == 0 && raw_line.starts_with("\u{feff}".as_bytes()) { 3u64 } else { 0u64 };
+        let raw_line = &raw_line[bom as usize..];
+        let line_start = start + bom;
+        let line_len = len - bom;
         let line = match std::str::from_utf8(raw_line) {
             Ok(l) => l.trim_end_matches(['\n', '\r']),
             Err(err) => {
@@ -250,7 +264,7 @@ pub fn read_jsonl(m: &Model, e: &ir::Entity, rel: &str) -> Read {
             continue;
         }
         match jsonl_line(e, line, line_no, &file, &mut out.diags, &mut seen) {
-            Some(inst) => out.instances.push(Instance { rel: rel.to_string(), offset: Some((start, len)), ..inst }),
+            Some(inst) => out.instances.push(Instance { rel: rel.to_string(), offset: Some((line_start, line_len)), ..inst }),
             None => out.unread_lines.push(line_no),
         }
     }
@@ -328,6 +342,9 @@ pub fn jsonl_line(
 
 /// Instance file names in a `yaml`·`markdown` place, sorted.
 pub fn card_files(m: &Model, place: &str, ext: &str) -> Vec<String> {
+    if crate::layout::closed::symlink_along(&m.root, place).is_some() {
+        return vec![];
+    }
     let Ok(rd) = std::fs::read_dir(m.root.join(place)) else { return vec![] };
     let mut out: Vec<String> = rd
         .flatten()
@@ -372,6 +389,9 @@ pub fn find(m: &Model, e: &ir::Entity, id: &str) -> Option<Read> {
         }
         medium => {
             let rel = format!("{place}/{id}.{}", extension(medium));
+            if crate::layout::closed::symlink_along(&m.root, &rel).is_some() {
+                return None;
+            }
             // Not there is "not found"; there but unreadable is read, so the failure is reported (`D117`).
             match std::fs::metadata(m.root.join(&rel)) {
                 Err(err) if crate::layout::absent(&err) => None,
@@ -411,7 +431,9 @@ pub fn read_row(m: &Model, e: &ir::Entity, row: &crate::index::Row) -> Read {
                 }
             };
             let mut seen = BTreeMap::new();
-            match jsonl_line(e, text.trim_end_matches(['\n', '\r']), line_no, &file, &mut out.diags, &mut seen) {
+            let trimmed = text.trim_end_matches(['\n', '\r']);
+            let line = if line_no == 1 { trimmed.strip_prefix('\u{feff}').unwrap_or(trimmed) } else { trimmed };
+            match jsonl_line(e, line, line_no, &file, &mut out.diags, &mut seen) {
                 Some(i) => out.instances.push(Instance { rel: row.path.clone(), offset: Some((off, len)), ..i }),
                 None => out.unread_lines.push(line_no),
             }

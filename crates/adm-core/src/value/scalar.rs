@@ -49,9 +49,51 @@ pub fn parse_number(s: &str) -> Option<f64> {
 /// The largest integer every JSON reader holds exactly (2^53, `D119`).
 pub const MAX_EXACT_INTEGER: f64 = 9_007_199_254_740_992.0;
 
+/// Normalize a valid JSON number string to its exact mathematical decimal form
+/// `(negative, significant_digits, base10_exponent)`. Returns `None` if the exponent overflows `i64`.
+fn decimal_canonical(s: &str) -> Option<(bool, String, i64)> {
+    let (neg, rest) = match s.strip_prefix('-') {
+        Some(r) => (true, r),
+        None => (false, s),
+    };
+    let (mantissa, exp_str) = match rest.find(['e', 'E']) {
+        Some(i) => (&rest[..i], Some(&rest[i + 1..])),
+        None => (rest, None),
+    };
+    let (int_part, frac_part) = match mantissa.split_once('.') {
+        Some((a, b)) => (a, b),
+        None => (mantissa, ""),
+    };
+    let mut digits = String::with_capacity(int_part.len() + frac_part.len());
+    digits.push_str(int_part);
+    digits.push_str(frac_part);
+    let trimmed_leading = digits.trim_start_matches('0');
+    if trimmed_leading.is_empty() {
+        return Some((false, "0".to_string(), 0));
+    }
+    let exp_parsed: i64 = match exp_str {
+        Some(e) => e.parse().ok()?,
+        None => 0,
+    };
+    let frac_len = i64::try_from(frac_part.len()).ok()?;
+    let trimmed = trimmed_leading.trim_end_matches('0');
+    let trailing_zeros = i64::try_from(trimmed_leading.len() - trimmed.len()).ok()?;
+    let exp = exp_parsed.checked_sub(frac_len)?.checked_add(trailing_zeros)?;
+    Some((neg, trimmed.to_string(), exp))
+}
+
+/// Whether `v` round-trips through `number_json` to the exact decimal value written in `text`.
+pub fn number_is_exact(text: &str, v: f64) -> bool {
+    let rendered = number_json(v).to_string();
+    match (decimal_canonical(text), decimal_canonical(&rendered)) {
+        (Some(a), Some(b)) => a == b,
+        _ => false,
+    }
+}
+
 /// Whether a number literal is an integer too large to hold exactly (`D119`): `type-mismatch`.
 pub fn integer_too_large(text: &str, v: f64) -> bool {
-    !text.contains(['.', 'e', 'E']) && v.abs() > MAX_EXACT_INTEGER
+    !text.contains(['.', 'e', 'E']) && (v.abs() > MAX_EXACT_INTEGER || !number_is_exact(text, v))
 }
 
 /// A JSON number for a parsed `number` value: integers stay integers.
@@ -165,6 +207,46 @@ mod tests {
         }
         for bad in ["01", "1_000", "0x10", "NaN", "Inf", "+1", "1.", ".5", "", "1e"] {
             assert!(parse_number(bad).is_none(), "{bad}");
+        }
+    }
+
+    #[test]
+    fn number_precision_checks() {
+        for ok in [
+            "0",
+            "-0",
+            "0.0",
+            "-0.0",
+            "0.1",
+            "0.10",
+            "12.5",
+            "1e3",
+            "1.5E-2",
+            "9007199254740992",
+            "-9007199254740992",
+            "3.141592653589793",
+            "0e-999999999999999999999",
+        ] {
+            let v = parse_number(ok).expect(ok);
+            assert!(!integer_too_large(ok, v), "should not be integer_too_large: {ok}");
+            assert!(number_is_exact(ok, v), "should be exact: {ok}");
+        }
+        for too_big_int in ["9007199254740993", "-9007199254740993", "9007199254740994", "12345678901234567890"] {
+            let v = parse_number(too_big_int).expect(too_big_int);
+            assert!(integer_too_large(too_big_int, v), "should be integer_too_large: {too_big_int}");
+        }
+        for rounded in [
+            "9007199254740993.0",
+            "-9007199254740993.0",
+            "9007199254740993e0",
+            "9007199254740992.5",
+            "1.00000000000000001",
+            "3.14159265358979323846",
+            "1e-400",
+            "1e-999999999999999999999",
+        ] {
+            let v = parse_number(rounded).expect(rounded);
+            assert!(!number_is_exact(rounded, v), "should fail exactness: {rounded}");
         }
     }
 

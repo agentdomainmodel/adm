@@ -1,0 +1,37 @@
+model m (모델) {
+  summary id 예약어 범위 점검
+}
+
+entity Good (정상) {
+  summary group과 choice 하위 필드에서는 id 허용
+  identity 건당 1건
+  repository yaml
+
+  meta (메타) group {
+    id (외부 식별자) text
+  }
+  pay (결제) choice {
+    card (카드) {
+      id (거래 번호) text
+    }
+    cash (현금)
+  }
+}
+
+entity Bad (위반) {
+  summary 자식 Entity 이름 및 자식 직접 필드 id 금지
+  identity 건당 1건
+  repository yaml
+
+  entity id (금지된 자식) {
+    summary 이름 금지
+    identity 건당 1건
+    title (제목) text
+  }
+
+  entity Child (정상 자식) {
+    summary 직접 필드 id 금지
+    identity 건당 1건
+    id (금지된 필드) text
+  }
+}

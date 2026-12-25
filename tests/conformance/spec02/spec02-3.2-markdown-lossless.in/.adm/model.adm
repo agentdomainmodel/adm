@@ -1,0 +1,14 @@
+model m (모델) {
+  summary 마크다운 손실 방지
+}
+
+entity Note (메모) {
+  summary 메모
+  identity 파일당 1건
+  repository markdown {
+    body a note
+  }
+
+  a (항목) text
+  note (본문) text
+}

@@ -77,6 +77,41 @@ fn list(m: &Model, rel: &str, problems: &mut Vec<Diagnostic>) -> Option<Vec<Entr
     Some(out)
 }
 
+/// First symlink component along `rel` inside `root`, if any (`spec/02` 1.3, `D118`).
+pub fn symlink_along(root: &std::path::Path, rel: &str) -> Option<String> {
+    let mut cur = std::path::PathBuf::new();
+    let mut cur_rel = String::new();
+    for part in rel.split('/').filter(|p| !p.is_empty()) {
+        cur.push(part);
+        if !cur_rel.is_empty() {
+            cur_rel.push('/');
+        }
+        cur_rel.push_str(part);
+        if std::fs::symlink_metadata(root.join(&cur)).is_ok_and(|md| md.file_type().is_symlink()) {
+            return Some(cur_rel);
+        }
+    }
+    None
+}
+
+/// Leftover `.adm/import-*` staging folders from interrupted `adm import` runs, sorted.
+pub fn stale_imports(root: &std::path::Path) -> Vec<String> {
+    let Ok(rd) = std::fs::read_dir(root.join(".adm")) else { return vec![] };
+    let mut out: Vec<String> = rd
+        .flatten()
+        .filter_map(|d| {
+            let name = d.file_name().to_str()?.to_string();
+            if !name.starts_with("import-") {
+                return None;
+            }
+            let ft = d.file_type().or_else(|_| std::fs::symlink_metadata(d.path()).map(|md| md.file_type())).ok()?;
+            ft.is_dir().then(|| format!(".adm/{name}"))
+        })
+        .collect();
+    out.sort();
+    out
+}
+
 /// Check `adm_instances/`, `yaml`·`markdown` places and `jsonl` attachment folders.
 /// `jsonl_ids(entity)` gives the ids found in that Entity's `jsonl` file.
 pub fn check(m: &Model, jsonl_ids: &dyn Fn(&str) -> BTreeSet<String>) -> Vec<Diagnostic> {
@@ -98,14 +133,27 @@ pub fn check(m: &Model, jsonl_ids: &dyn Fn(&str) -> BTreeSet<String>) -> Vec<Dia
             }
         }
     }
-    let refuse = |rel: &str, en: &Entry, out: &mut Vec<Diagnostic>| -> bool {
+    let mut reported_links: BTreeSet<String> = BTreeSet::new();
+    let refuse = |rel: &str, en: &Entry, out: &mut Vec<Diagnostic>, links: &mut BTreeSet<String>| -> bool {
         let Some(why) = en.refused else { return false };
+        if why.starts_with("a symbolic link") {
+            links.insert(rel.to_string());
+        }
         out.push(undeclared(rel, format!("`{}` is {why}", en.name)));
         true
     };
-    if let Some(entries) = list(m, "adm_instances", &mut out) {
+    let check_link = |rel: &str, out: &mut Vec<Diagnostic>, links: &mut BTreeSet<String>| -> bool {
+        let Some(link) = symlink_along(&m.root, rel) else { return false };
+        if links.insert(link.clone()) {
+            out.push(undeclared(&link, format!("`{link}` is a symbolic link: adm does not follow links in closed places")));
+        }
+        true
+    };
+    if !check_link("adm_instances", &mut out, &mut reported_links)
+        && let Some(entries) = list(m, "adm_instances", &mut out)
+    {
         for en in entries {
-            if refuse(&format!("adm_instances/{}", en.name), &en, &mut out) {
+            if refuse(&format!("adm_instances/{}", en.name), &en, &mut out, &mut reported_links) {
                 continue;
             }
             let ok = if en.dir { allowed_dirs.contains(&en.name) } else { allowed_files.contains(&en.name) };
@@ -123,6 +171,9 @@ pub fn check(m: &Model, jsonl_ids: &dyn Fn(&str) -> BTreeSet<String>) -> Vec<Dia
         let Some(place) = &r.resolved_path else { continue };
         match r.medium.as_str() {
             "yaml" | "markdown" => {
+                if check_link(place, &mut out, &mut reported_links) {
+                    continue;
+                }
                 let ext = if r.medium == "yaml" { "yaml" } else { "md" };
                 let Some(entries) = list(m, place, &mut out) else { continue };
                 let bodies: BTreeSet<String> = entries
@@ -132,7 +183,7 @@ pub fn check(m: &Model, jsonl_ids: &dyn Fn(&str) -> BTreeSet<String>) -> Vec<Dia
                     .collect();
                 for en in &entries {
                     let rel = format!("{place}/{}", en.name);
-                    if refuse(&rel, en, &mut out) {
+                    if refuse(&rel, en, &mut out, &mut reported_links) {
                         continue;
                     }
                     if en.dir {
@@ -154,12 +205,16 @@ pub fn check(m: &Model, jsonl_ids: &dyn Fn(&str) -> BTreeSet<String>) -> Vec<Dia
                 }
             }
             "jsonl" => {
+                check_link(place, &mut out, &mut reported_links);
                 let base = jsonl_attachment_base(place);
+                if check_link(&base, &mut out, &mut reported_links) {
+                    continue;
+                }
                 let Some(entries) = list(m, &base, &mut out) else { continue };
                 let ids = jsonl_ids(&e.name);
                 for en in &entries {
                     let rel = format!("{base}/{}", en.name);
-                    if refuse(&rel, en, &mut out) {
+                    if refuse(&rel, en, &mut out, &mut reported_links) {
                         continue;
                     }
                     if !en.dir || !is_instance_name(&en.name) {
@@ -177,6 +232,15 @@ pub fn check(m: &Model, jsonl_ids: &dyn Fn(&str) -> BTreeSet<String>) -> Vec<Dia
             }
             _ => {}
         }
+    }
+    for rel in stale_imports(&m.root) {
+        out.push(Diagnostic::warning(
+            codes::STALE_IMPORT,
+            rel.clone(),
+            1,
+            None,
+            format!("`{rel}/` remains from an interrupted import: inspect it and remove it before importing again"),
+        ));
     }
     crate::diag::sort(&mut out);
     out

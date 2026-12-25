@@ -30,6 +30,13 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 - **Breaking (`0.2`)**: Renamed `adm search --field` to `--in` (and rejected `--in` without `--pattern` with `invalid-argument`).
 - Added repeatable `adm search --show <path>` scalar/`id`/`<Child>.id` projection (mutually exclusive with `--count` and `--values`, omitted for Entities that do not declare the path, collapsing newlines and truncating >120 chars with `…` in text while keeping full typed JSON values).
 - Added `id` and `<Child>.id` support (`=` and `!=` only) to `--where` and `spec where`, operator-spacing hints for missing spaces around `--where` operators, a `Note::PatternEscapedOr` hint when `--pattern` contains `\|` and returns 0 matches, and hidden CLI `-i` acceptance (conflicting with `--case-sensitive`).
+- Scoped `reserved-key` for `id` strictly to direct fields of root/child `Entity` blocks and child `Entity` names (preventing `adm export` from clobbering the instance `id`), while allowing `id` inside `group` and `choice` sub-fields.
+- Fixed data-loss defects across markdown, symlinks, `jsonl`, numbers, `many` `group`, and `adm import`:
+  - Markdown `##` headings containing inline markup, escapes, or entities (`## **a** 단, 환불 불가`, `## **a**`, Setext escapes) and link reference definitions before the first `##` section now report `markdown-structure` errors instead of silently dropping text.
+  - Symbolic links at custom `repository` `path` locations (including `adm_instances/`, symlinked ancestors, `jsonl` files, `yaml`/`markdown` folders, and single card files) now fail `adm check` (`undeclared-entry`), block `adm export` (`export-blocked`), are never followed by `adm read`/`adm search`, and are never replaced by `adm import`.
+  - Fixed UTF-8 BOM handling on the first line of `jsonl` files for `adm read`, single-instance `adm check`, and `adm import`.
+  - Numbers that cannot round-trip without rounding (`9007199254740993`, `9007199254740993.0`, `9007199254740992.5`, `1e-400`, etc.) and `many` `group` elements whose sub-fields are all empty now report `type-mismatch` errors instead of silently changing or disappearing.
+  - Hardened `adm import`: preserves existing `jsonl` file permissions (e.g. `0600`) using `0700` staging directories, rolls back partially placed files on commit error, detects concurrent `jsonl` appends/creations without overwriting, serializes concurrent imports per model, and detects leftover `.adm/import-*` directories from interrupted runs (warning `stale-import` on `adm check`, exit 2 error blocking `adm import` until inspected and removed).
 
 ### Agents & Model Upgrades
 - Separated static session-start base rules (`adm prompt`) from dynamic model maps (`adm brief`) and on-demand reference guides (`adm guide modeling` / `adm guide upgrade`), preventing agents from re-opening base rules mid-session.
@@ -38,6 +45,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 - **Track 2 (Meaning-changing, in progress for `0.2.0`)**: Models using `upstream`, `use`, top-level shared `policy`, or cross-model `ref` now fail `adm check` with explicit `removed-*` transition diagnostics directing agents to `adm guide upgrade` (full `0.2.0` Track 2 milestone and guide text land in Slice 8).
 - Agents can now read other models symmetrically via `adm --root <path>` and keep read-only cross-model visibility in `.admaware`, surfaced under `## Awareness` in `adm brief` without pulling in the source model's policies or methods.
 - **Track 2 (Meaning-changing, in progress for `0.2.0`)**: Existing `spec where` conditions on sub-paths of optional `group` or `choice` branches using `absent` or `!=` now require the enclosing container/branch to exist, and CLI/host callers using `--field` must switch to `--in` (covered in Slice 8's `0.2.0` upgrade milestone and guide).
+- Models that previously declared a child `Entity` named `id` now fail layer-1 declaration checks with `reserved-key`, while `group` and `choice` sub-fields named `id` are now valid. Leftover `.adm/import-*` folders now surface as `stale-import` warnings on `adm check` and block `adm import` until cleaned up.
 
 ### Hosts & Providers (Machine Contract)
 - **Versions (`0.2` development cycle)**:

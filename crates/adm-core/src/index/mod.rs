@@ -169,8 +169,7 @@ fn scan(m: &Model) -> Vec<Tracked> {
         match r.medium.as_str() {
             "jsonl" => {
                 // A symbolic link is refused by `adm check` and never read (`spec/02` 1.3, `D118`).
-                let is_link = std::fs::symlink_metadata(m.root.join(place)).is_ok_and(|md| md.file_type().is_symlink());
-                if is_link {
+                if crate::layout::closed::symlink_along(&m.root, place).is_some() {
                     continue;
                 }
                 if let Some(st) = stat(&m.root.join(place)) {

@@ -282,8 +282,13 @@ impl<'a> Interp<'a> {
                         self.err(codes::TYPE_MISMATCH, it.at(), format!("`{}` has an empty element: remove it", f.key));
                         continue;
                     }
-                    if let Some(v) = self.single(f, it) {
-                        out.push(Item { at: it.at(), val: v });
+                    let before = self.diags.len();
+                    match self.single(f, it) {
+                        Some(v) => out.push(Item { at: it.at(), val: v }),
+                        None if self.diags.len() == before => {
+                            self.err(codes::TYPE_MISMATCH, it.at(), format!("`{}` has an empty element: remove it", f.key));
+                        }
+                        None => {}
                     }
                 }
                 (!out.is_empty()).then_some(CVal::List(out))
@@ -320,6 +325,11 @@ impl<'a> Interp<'a> {
                 Raw::Str { text, plain: true, at } | Raw::Num { text, at } => match scalar::parse_number(text) {
                     Some(n) if scalar::integer_too_large(text, n) => {
                         let msg = format!("`{}` holds integers up to 2^53 (9007199254740992) exactly, not `{text}`", f.key);
+                        self.err(codes::TYPE_MISMATCH, *at, msg);
+                        None
+                    }
+                    Some(n) if !scalar::number_is_exact(text, n) => {
+                        let msg = format!("`{}` cannot hold `{text}` without rounding: store high-precision values as text", f.key);
                         self.err(codes::TYPE_MISMATCH, *at, msg);
                         None
                     }
