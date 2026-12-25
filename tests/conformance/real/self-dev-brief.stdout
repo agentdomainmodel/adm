@@ -45,3 +45,6 @@ policy ContractCodeSync (계약 문서와 코드의 동시 정합) {
   rationale 계약을 정하는 원고와 코드는 1:1로 맞물려, 원본이나 사본이 구현을 앞서면 읽는 사람과 다른 세션이 구현되지 않은 계약을 믿게 되기 때문이다.
 }
 ```
+
+## Awareness
+→ none · list other models' targets in .admaware

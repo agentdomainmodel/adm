@@ -15,6 +15,9 @@ $ adm brief
 - ``entity Tick (`)`` 백틱 하나가 제목이다
   → yaml · adm_instances/Tick/ · 0 instances
 
+## Awareness
+→ none · list other models' targets in .admaware
+
 $ adm model
 → model root [CWD] (found from cwd)
 → for the model map, run adm brief

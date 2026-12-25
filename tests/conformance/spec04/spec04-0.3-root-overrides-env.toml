@@ -1,0 +1,6 @@
+# spec04 0.3·1.5: --root wins over both ADM_ROOT and cwd; anchor is explicit.
+args = ["--root", "../sub/model", "ir", "--json"]
+fs.base = "spec04-0.3-adm-root.in"
+fs.cwd = "spec04-0.3-adm-root.in/other"
+env.add.ADM_ROOT = "."
+fs.sandbox = true

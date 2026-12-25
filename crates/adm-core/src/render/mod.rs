@@ -361,7 +361,122 @@ pub fn brief(r: &crate::command::brief::BriefReport) -> String {
             adm_block(&mut s, &p.source);
         }
     }
+    render_awareness(&mut s, r);
     s
+}
+
+fn shell_arg(s: &str) -> String {
+    let needs_quote = s.is_empty()
+        || s.chars().any(|c| {
+            c.is_whitespace()
+                || matches!(
+                    c,
+                    '"' | '\'' | '\\' | '$' | '`' | ';' | '&' | '|' | '(' | ')' | '<' | '>' | '*' | '?' | '[' | ']' | '!' | '#' | '{' | '}'
+                )
+        });
+    if needs_quote {
+        let mut out = String::with_capacity(s.len() + 2);
+        out.push('"');
+        for c in s.chars() {
+            if matches!(c, '\\' | '"' | '$' | '`') {
+                out.push('\\');
+            }
+            out.push(c);
+        }
+        out.push('"');
+        out
+    } else {
+        s.to_string()
+    }
+}
+
+fn render_awareness(s: &mut String, r: &crate::command::brief::BriefReport) {
+    use crate::command::brief::AwarenessTargetKind;
+    let _ = writeln!(s, "\n## Awareness");
+    if let Some(err) = &r.awareness_error {
+        let _ = writeln!(s, "→ cannot be read: {err} · run adm check");
+    } else if r.awareness.is_empty() {
+        let _ = writeln!(s, "→ none · list other models' targets in .admaware");
+    } else {
+        for m in &r.awareness {
+            if let Some(h) = &m.model_source {
+                let _ = writeln!(s, "### {} · {}", code(h), m.root_shown);
+            } else {
+                let _ = writeln!(s, "### {}", m.root_shown);
+            }
+            if let Some(sum) = &m.summary {
+                let _ = writeln!(s, "{sum}");
+            }
+            if let Some(w) = &m.warning {
+                let _ = writeln!(s, "→ cannot be read: {w} · run adm check");
+            }
+            let root_arg = shell_arg(&m.root_shown);
+            for t in &m.targets {
+                match t.kind {
+                    AwarenessTargetKind::Entity => {
+                        if let Some(src) = &t.source {
+                            let mut top = format!("- {}", code(src));
+                            if let Some(sum) = &t.summary {
+                                top.push_str(&format!(" {sum}"));
+                            }
+                            let _ = writeln!(s, "{top}");
+                        } else {
+                            let _ = writeln!(s, "- {}", code(&t.target));
+                        }
+                        if let Some(w) = &t.warning {
+                            let _ = writeln!(s, "  → cannot be read: {w} · run adm check");
+                        } else {
+                            let mut parts: Vec<String> = Vec::new();
+                            if let Some(md) = &t.medium {
+                                parts.push(md.clone());
+                            }
+                            if let Some(p) = &t.place {
+                                parts.push(p.clone());
+                            }
+                            if let Some(c) = t.count {
+                                parts.push(plural(c, "instance", "instances"));
+                            }
+                            parts.push(format!("adm --root {root_arg} model {}", t.target));
+                            let _ = writeln!(s, "  → {}", parts.join(" · "));
+                        }
+                    }
+                    AwarenessTargetKind::Instance => {
+                        let mut top = format!("- {}", code(&t.target));
+                        if let (Some(ent), Some(title)) = (&t.entity, &t.entity_title) {
+                            top.push_str(&format!(" · {ent} ({title})"));
+                            if t.warning.is_none()
+                                && let Some(sum) = &t.summary
+                            {
+                                top.push_str(&format!(" · {sum}"));
+                            }
+                        }
+                        let _ = writeln!(s, "{top}");
+                        if let Some(w) = &t.warning {
+                            let _ = writeln!(s, "  → cannot be read: {w} · run adm check");
+                        } else {
+                            let mut parts: Vec<String> = Vec::new();
+                            if let Some(md) = &t.medium {
+                                parts.push(md.clone());
+                            }
+                            if let Some(loc) = &t.location {
+                                parts.push(loc.text());
+                            }
+                            parts.push(format!("adm --root {root_arg} read {}", shell_arg(&t.target)));
+                            let _ = writeln!(s, "  → {}", parts.join(" · "));
+                        }
+                    }
+                }
+            }
+        }
+    }
+    if r.hidden_awareness_warnings > 0 {
+        let label = if r.awareness_warnings > r.hidden_awareness_warnings {
+            plural(r.hidden_awareness_warnings, "additional warning", "additional warnings")
+        } else {
+            plural(r.hidden_awareness_warnings, "warning", "warnings")
+        };
+        let _ = writeln!(s, "→ {label} in .admaware · run adm check");
+    }
 }
 
 /// `adm model` text (`spec/04` 2.1).
@@ -594,6 +709,10 @@ mod tests {
             instance_data_skipped: false,
             map: vec![],
             policies: vec![],
+            awareness_warnings: 0,
+            awareness_error: None,
+            awareness: vec![],
+            hidden_awareness_warnings: 0,
         };
         assert!(!brief(&r).contains("adm guide upgrade"));
         assert!(!serde_json::to_string(&r).expect("json").contains("deprecation_warnings"));
@@ -601,5 +720,14 @@ mod tests {
         let text = brief(&r);
         assert!(text.contains("→ 2 deprecation warnings · run adm check and adm guide upgrade"), "{text}");
         assert!(serde_json::to_string(&r).expect("json").contains("\"deprecation_warnings\":2"));
+    }
+
+    #[test]
+    fn shell_arg_quotes_spaces_and_shell_metacharacters() {
+        assert_eq!(shell_arg("~/home"), "~/home");
+        assert_eq!(shell_arg("~/my team"), "\"~/my team\"");
+        assert_eq!(shell_arg("Issue/org/repo#42"), "\"Issue/org/repo#42\"");
+        assert_eq!(shell_arg("a$b`c\"d\\e"), "\"a\\$b\\`c\\\"d\\\\e\"");
+        assert_eq!(shell_arg("Page/a?x=1&y=2"), "\"Page/a?x=1&y=2\"");
     }
 }

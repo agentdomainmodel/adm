@@ -1,0 +1,10 @@
+model app (앱 모델) {
+  summary 다른 모델의 대상을 인지하며 일하는 모델.
+}
+
+entity Task (할 일) {
+  summary 이 모델의 할 일 하나.
+  identity 할 일 한 건.
+  repository yaml
+  title (제목) text required
+}

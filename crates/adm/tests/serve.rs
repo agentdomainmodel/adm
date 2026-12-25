@@ -243,3 +243,143 @@ fn request_and_argument_errors_have_their_codes() {
     assert_eq!(answers[8]["result"]["data"]["text"], "첫째");
     let _ = std::fs::remove_dir_all(s);
 }
+
+#[test]
+fn serve_awareness_matches_cli_root_flag() {
+    let dir = std::env::temp_dir().join(format!("adm-serve-aware-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    let one = model(&dir, "one", "첫째 모델");
+    let _two = model(&dir, "two", "둘째 모델");
+    std::fs::write(one.join(".admaware"), "../two Note\n../two Note/a\n../missing Note\n").expect("write");
+
+    let mut h = Host::start();
+    let s_brief = h.call("brief", json!({ "root": &one }))["result"].clone();
+    let s_check = h.call("check", json!({ "root": &one }))["result"].clone();
+    let _ = h.call("shutdown", json!({}));
+    let _ = h.child.wait();
+
+    let cli = |args: &[&str]| -> Value {
+        let out = Command::new(env!("CARGO_BIN_EXE_adm"))
+            .arg("--root")
+            .arg(&one)
+            .args(args)
+            .arg("--json")
+            .env_remove("ADM_ROOT")
+            .output()
+            .expect("cli");
+        assert!(out.status.success(), "{}", String::from_utf8_lossy(&out.stderr));
+        serde_json::from_slice(&out.stdout).expect("json")
+    };
+    let c_brief = cli(&["brief"]);
+    let c_check = cli(&["check"]);
+
+    // `adm serve` root and CLI `--root` both set `anchor: "explicit"` and produce identical reports.
+    assert_eq!(s_brief["anchor"], "explicit");
+    assert_eq!(s_brief, c_brief);
+    assert_eq!(s_brief["awareness"].as_array().map(Vec::len), Some(2));
+    assert_eq!(s_brief["awareness_warnings"], 1);
+    assert_eq!(s_check, c_check);
+    assert_eq!(s_check["errors"], 0);
+    assert_eq!(s_check["warnings"], 1);
+    assert_eq!(s_check["diagnostics"][0]["code"], "awareness-model-invalid");
+
+    // Empty `root` is rejected with -32602 (`invalid-argument`) just like CLI `--root ""`.
+    let mut h2 = Host::start();
+    assert_eq!(h2.call("brief", json!({ "root": "" }))["error"]["code"], -32602);
+    assert_eq!(h2.call("init", json!({ "root": "" }))["error"]["code"], -32602);
+    let _ = h2.call("shutdown", json!({}));
+    let _ = h2.child.wait();
+
+    // CLI `--root` edge cases: empty `--root`, `--root=<path>`, duplicate `--root`,
+    // `adm run --root --json target`, `adm brief --json --root` (no cwd fallback in ErrorReport),
+    // and `~/my team` expansion with spaces.
+    let empty_out =
+        Command::new(env!("CARGO_BIN_EXE_adm")).args(["--root", "", "brief", "--json"]).env_remove("ADM_ROOT").output().expect("cli");
+    assert_eq!(empty_out.status.code(), Some(2));
+    let empty_json: Value = serde_json::from_slice(&empty_out.stdout).expect("json");
+    assert_eq!(empty_json["error"]["code"], "invalid-argument");
+
+    let eq_out = Command::new(env!("CARGO_BIN_EXE_adm"))
+        .arg(format!("--root={}", one.display()))
+        .args(["brief", "--json"])
+        .env_remove("ADM_ROOT")
+        .output()
+        .expect("cli");
+    assert!(eq_out.status.success());
+    let eq_json: Value = serde_json::from_slice(&eq_out.stdout).expect("json");
+    assert_eq!(eq_json["anchor"], "explicit");
+
+    let dup_out = Command::new(env!("CARGO_BIN_EXE_adm"))
+        .arg("--root")
+        .arg(&one)
+        .arg("--root")
+        .arg(&one)
+        .arg("brief")
+        .env_remove("ADM_ROOT")
+        .output()
+        .expect("cli");
+    assert_eq!(dup_out.status.code(), Some(2));
+
+    let missing_val = Command::new(env!("CARGO_BIN_EXE_adm"))
+        .args(["brief", "--json", "--root"])
+        .current_dir(&one)
+        .env_remove("ADM_ROOT")
+        .output()
+        .expect("cli");
+    assert_eq!(missing_val.status.code(), Some(2));
+    let mv_json: Value = serde_json::from_slice(&missing_val.stdout).expect("json");
+    assert_eq!(mv_json["error"]["code"], "invalid-argument");
+    assert!(mv_json.get("root").is_none(), "must not fall back to cwd: {mv_json}");
+
+    let run_flag = Command::new(env!("CARGO_BIN_EXE_adm"))
+        .args(["run", "--root", "--json", "echo"])
+        .current_dir(&one)
+        .env_remove("ADM_ROOT")
+        .output()
+        .expect("cli");
+    assert_eq!(run_flag.status.code(), Some(2));
+    assert!(!String::from_utf8_lossy(&run_flag.stderr).contains("no-model-root"));
+
+    // `~` expansion with spaces in `--root` (mirrors `adm --root "~/my team" ...` hint).
+    let spaced = dir.join("my team");
+    std::fs::create_dir_all(spaced.join(".adm")).expect("dir");
+    std::fs::write(spaced.join(".adm/model.adm"), "model my-team (팀) {\n  summary 띄어쓰기.\n}\n").expect("write");
+    let tilde_out = Command::new(env!("CARGO_BIN_EXE_adm"))
+        .args(["--root", "~/my team", "brief", "--json"])
+        .env("HOME", &dir)
+        .env_remove("ADM_ROOT")
+        .output()
+        .expect("cli");
+    assert!(tilde_out.status.success(), "{}", String::from_utf8_lossy(&tilde_out.stderr));
+    let tilde_json: Value = serde_json::from_slice(&tilde_out.stdout).expect("json");
+    assert_eq!(tilde_json["root"], spaced.to_string_lossy().as_ref());
+
+    // Own model with declaration errors + `.admaware` warnings: check exits 1, reports both,
+    // and never adds `deprecated_declarations` / `adm guide upgrade`.
+    let broken_own = dir.join("broken_own");
+    std::fs::create_dir_all(broken_own.join(".adm")).expect("mkdir");
+    std::fs::write(
+        broken_own.join(".adm/model.adm"),
+        "model broken (오류) {\n  summary 오류.\n}\n\nentity Bad (잘못) {\n  summary 잘못.\n  identity 한 건.\n  repository yaml\n  r (참조) ref Ghost\n}\n",
+    )
+    .expect("write");
+    std::fs::write(broken_own.join(".admaware"), "../missing Note\n").expect("write");
+    let broken_check = Command::new(env!("CARGO_BIN_EXE_adm"))
+        .arg("--root")
+        .arg(&broken_own)
+        .args(["check", "--json"])
+        .env_remove("ADM_ROOT")
+        .output()
+        .expect("cli");
+    assert_eq!(broken_check.status.code(), Some(1));
+    let bc_json: Value = serde_json::from_slice(&broken_check.stdout).expect("json");
+    assert_eq!(bc_json["errors"], 1);
+    assert_eq!(bc_json["warnings"], 1);
+    assert!(bc_json["diagnostics"].as_array().expect("diags").iter().any(|d| d["code"] == "awareness-model-invalid"));
+    assert!(
+        !bc_json["notes"].as_array().expect("notes").iter().any(|n| n["kind"] == "deprecated_declarations"),
+        "awareness warnings must not trigger upgrade signpost: {bc_json}"
+    );
+
+    let _ = std::fs::remove_dir_all(&dir);
+}

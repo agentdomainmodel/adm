@@ -40,13 +40,30 @@ impl Schemas {
     }
 }
 
+/// Return the subcommand name and its trailing args, skipping any leading `--root <val>` / `--root=<val>`.
+fn subcommand(args: &[String]) -> Option<(&str, &[String])> {
+    let mut i = 0;
+    while i < args.len() {
+        let a = args[i].as_str();
+        if a == "--root" {
+            i += 2;
+        } else if a.starts_with("--root=") {
+            i += 1;
+        } else {
+            return Some((a, &args[i + 1..]));
+        }
+    }
+    None
+}
+
 /// The report schema a command's JSON output follows, `None` when the output is not a report.
 fn schema_of(args: &[String], v: &Value) -> Option<&'static str> {
     if v.get("error").is_some() && v.as_object().is_some_and(|o| o.keys().all(|k| ["root", "anchor", "error"].contains(&k.as_str()))) {
         return Some("error");
     }
-    match args.first().map(String::as_str)? {
-        "ir" if args.iter().any(|a| a == "--instance-schema" || a.starts_with("--instance-schema=")) => None,
+    let (cmd, rest) = subcommand(args)?;
+    match cmd {
+        "ir" if rest.iter().any(|a| a == "--instance-schema" || a.starts_with("--instance-schema=")) => None,
         "ir" => Some("ir"),
         "brief" => Some("brief"),
         "model" => Some("model"),
@@ -64,10 +81,28 @@ fn schema_of(args: &[String], v: &Value) -> Option<&'static str> {
 }
 
 fn wants_json(args: &[String]) -> bool {
-    let before_dashdash: Vec<&String> = args.iter().take_while(|a| a.as_str() != "--").collect();
-    match args.first().map(String::as_str) {
-        Some("ir") => true,
-        Some("run") => before_dashdash.get(1).is_some_and(|a| a.as_str() == "--json"),
+    let Some((cmd, rest)) = subcommand(args) else {
+        return false;
+    };
+    let before_dashdash: Vec<&String> = rest.iter().take_while(|a| a.as_str() != "--").collect();
+    match cmd {
+        "ir" => true,
+        "run" => {
+            let mut i = 0;
+            while i < before_dashdash.len() {
+                let a = before_dashdash[i].as_str();
+                if a == "--json" {
+                    return true;
+                } else if a == "--root" {
+                    i += 2;
+                } else if a.starts_with("--root=") {
+                    i += 1;
+                } else {
+                    break;
+                }
+            }
+            false
+        }
         _ => before_dashdash.iter().any(|a| a.as_str() == "--json"),
     }
 }
@@ -175,7 +210,7 @@ fn check_output(
         Ok(v) => {
             if let Some(schema) = schema_of(args, &v) {
                 schemas.check(schema, &v, label, problems);
-            } else if args.first().map(String::as_str) == Some("ir") {
+            } else if subcommand(args).map(|(c, _)| c) == Some("ir") {
                 // `ir --instance-schema`: the output is itself a JSON Schema.
                 if jsonschema::validator_for(&v).is_err() {
                     problems.push(format!("{label}: not a valid JSON Schema"));

@@ -126,6 +126,11 @@ pub mod codes {
     // External stores (`spec/03` 4.3).
     pub const EXTERNAL_GET_FAILED: &str = "external-get-failed";
     pub const EXTERNAL_GET_SKIPPED: &str = "external-get-skipped";
+    // `.admaware` awareness list (`v0.2`, warning-only).
+    pub const AWARENESS_SYNTAX: &str = "awareness-syntax";
+    pub const AWARENESS_MODEL_INVALID: &str = "awareness-model-invalid";
+    pub const AWARENESS_TARGET_INVALID: &str = "awareness-target-invalid";
+    pub const AWARENESS_DUPLICATE: &str = "awareness-duplicate";
 
     /// Every stable code, in the order above.
     pub const ALL: &[&str] = &[
@@ -168,6 +173,10 @@ pub mod codes {
         REF_MISSING,
         EXTERNAL_GET_FAILED,
         EXTERNAL_GET_SKIPPED,
+        AWARENESS_SYNTAX,
+        AWARENESS_MODEL_INVALID,
+        AWARENESS_TARGET_INVALID,
+        AWARENESS_DUPLICATE,
     ];
 }
 

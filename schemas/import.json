@@ -77,7 +77,7 @@
           "const": "cwd"
         },
         {
-          "description": "Given by an embedding host.",
+          "description": "Given explicitly via `--root` or by an embedding host.",
           "type": "string",
           "const": "explicit"
         }

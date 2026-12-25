@@ -1,0 +1,10 @@
+model broken (깨진 모델) {
+  summary 선언 오류가 있는 원천 모델.
+}
+
+entity Thing (대상) {
+  summary 대상 하나.
+  identity 한 건.
+  repository yaml
+  bad (잘못된 참조) ref Ghost
+}

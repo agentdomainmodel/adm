@@ -35,3 +35,6 @@ policy BudgetFirst (예산 우선) {
   rationale 예약이 쌓인 뒤에 예산을 넘긴 것을 알면 취소 수수료가 든다.
 }
 ```
+
+## Awareness
+→ none · list other models' targets in .admaware

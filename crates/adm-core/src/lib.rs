@@ -3,6 +3,7 @@
 //! The core never reads standard streams or exit codes and takes the model root as an
 //! argument (`spec/04` 1.5). The CLI (`adm`) and `adm serve` are thin surfaces over it.
 
+pub mod awareness;
 pub mod command;
 pub mod diag;
 pub mod guide;

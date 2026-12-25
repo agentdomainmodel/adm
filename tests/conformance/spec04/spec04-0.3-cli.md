@@ -23,7 +23,7 @@ $ adm nosuch
 ? 2
 error: unrecognized subcommand 'nosuch'
 
-Usage: adm <COMMAND>
+Usage: adm [OPTIONS] <COMMAND>
 
 For more information, try '--help'.
 

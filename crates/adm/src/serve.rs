@@ -195,11 +195,17 @@ fn call(method: &str, p: &Value, home: Option<PathBuf>, path: Option<std::ffi::O
             return Err(bad("init takes `root`: the folder to initialize"));
         }
         let root = s(p, "root")?.ok_or_else(|| bad("init takes `root`: the folder to initialize"))?;
+        if root.is_empty() {
+            return Err(bad("`root` cannot be empty"));
+        }
         let cwd = std::env::current_dir().map_err(|e| CmdError::cannot_run("io-error", e.to_string()))?;
         let root = adm_core::layout::clean(&cwd.join(adm_core::layout::expand_home(&root, home.as_deref())));
         return to_value(&command::init::run(&root, home.as_deref())?);
     }
     let root = s(p, "root")?.ok_or_else(|| bad("every method takes `root`: the model root"))?;
+    if root.is_empty() {
+        return Err(bad("`root` cannot be empty"));
+    }
     let cwd = std::env::current_dir().map_err(|e| CmdError::cannot_run("io-error", e.to_string()))?;
     let root = adm_core::layout::clean(&cwd.join(adm_core::layout::expand_home(&root, home.as_deref())));
     if !crate::has_model_dir(&root).map_err(|e| CmdError::cannot_run("io-error", e))? {

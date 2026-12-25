@@ -126,6 +126,9 @@ pub fn run(ctx: &Context, args: &CheckArgs) -> Result<CheckReport, CmdError> {
     report.diagnostics.extend(declaration_diagnostics(&model));
     if model.has_errors() {
         report.notes.push(super::Note::InstanceChecksSkipped);
+        if args.target.is_none() {
+            report.diagnostics.extend(crate::awareness::evaluate(&ctx.root, &ctx.load).diagnostics);
+        }
         return Ok(finish(report));
     }
     let world = World::open(&model)?;
@@ -144,6 +147,7 @@ pub fn run(ctx: &Context, args: &CheckArgs) -> Result<CheckReport, CmdError> {
             }
             diag::sort(&mut layer3);
             report.diagnostics.extend(layer3);
+            report.diagnostics.extend(crate::awareness::evaluate(&ctx.root, &ctx.load).diagnostics);
         }
         Some(target) => {
             // Declaration problems stay visible only when they are errors of the own model.

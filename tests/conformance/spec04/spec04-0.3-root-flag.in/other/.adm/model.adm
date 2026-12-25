@@ -1,0 +1,15 @@
+model other-model (다른 모델) {
+  summary --root로 지정한 다른 모델.
+}
+
+entity Note (메모) {
+  summary 메모 한 건.
+  identity 한 건.
+  repository yaml
+  text (내용) text required
+}
+
+service echo-args (인자 출력) {
+  description 받은 인자와 모델 이름을 그대로 출력한다.
+  run sh .adm/scripts/echo.sh
+}

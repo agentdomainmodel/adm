@@ -1,0 +1,10 @@
+model root-own (현재 모델) {
+  summary 작업 디렉터리 모델.
+}
+
+entity Local (로컬) {
+  summary 로컬 대상.
+  identity 한 건.
+  repository yaml
+  text (내용) text
+}

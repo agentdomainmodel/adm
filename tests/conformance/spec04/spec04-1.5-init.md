@@ -22,6 +22,9 @@ $ adm brief
 
 ## Map
 
+## Awareness
+→ none · list other models' targets in .admaware
+
 $ adm brief --with-rules --json
 ? 2
 {

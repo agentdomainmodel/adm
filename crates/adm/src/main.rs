@@ -19,6 +19,9 @@ mod serve;
     after_help = "Prompts & guides: run `adm prompt` for the base working prompt, `adm guide` for on-demand guides (modeling, upgrade), and `adm init` to initialize a model root."
 )]
 struct Cli {
+    /// Model root directory (overrides ADM_ROOT and cwd search; symmetric with `adm serve`'s `root`)
+    #[arg(long, global = true, value_name = "PATH")]
+    root: Option<PathBuf>,
     #[command(subcommand)]
     command: Cmd,
 }
@@ -216,9 +219,21 @@ pub(crate) fn has_model_dir(dir: &std::path::Path) -> Result<bool, String> {
     }
 }
 
-fn find_root() -> Result<(PathBuf, Anchor), CmdError> {
+fn find_root(explicit: Option<&std::path::Path>) -> Result<(PathBuf, Anchor), CmdError> {
     let home = std::env::var_os("HOME").map(PathBuf::from);
     let cwd = std::env::current_dir().map_err(|e| CmdError::cannot_run("io-error", format!("cannot read the working directory: {e}")))?;
+    if let Some(raw) = explicit {
+        let v = raw.to_string_lossy();
+        if v.is_empty() {
+            return Err(CmdError::cannot_run("invalid-argument", "`--root` cannot be empty"));
+        }
+        let p = adm_core::layout::expand_home(&v, home.as_deref());
+        let p = adm_core::layout::clean(&cwd.join(p));
+        if !has_model_dir(&p).map_err(|e| CmdError::cannot_run("io-error", format!("--root points at {}, but {e}", p.display())))? {
+            return Err(CmdError::cannot_run("no-model-root", format!("--root points at {}, which has no .adm/", p.display())));
+        }
+        return Ok((p, Anchor::Explicit));
+    }
     if let Some(v) = std::env::var_os("ADM_ROOT").filter(|v| !v.is_empty()) {
         let v = v.to_string_lossy().into_owned();
         let p = adm_core::layout::expand_home(&v, home.as_deref());
@@ -239,7 +254,7 @@ fn find_root() -> Result<(PathBuf, Anchor), CmdError> {
     Err(CmdError::cannot_run(
         "no-model-root",
         format!(
-            "no model root found from {}: set ADM_ROOT, run inside a model root, or start a model with adm guide modeling",
+            "no model root found from {}: pass --root, set ADM_ROOT, run inside a model root, or start a model with adm guide modeling",
             cwd.display()
         ),
     ))
@@ -392,21 +407,107 @@ fn json_flag(cmd: &Cmd) -> bool {
     }
 }
 
-/// `adm run` takes its arguments before clap sees them: `[--json] <target> [--] [args…]`, and
-/// nothing after the target is an adm flag (`spec/04` 3.3). `None` when the line is not a `run` call
-/// with a target (help and missing targets go through clap).
-fn parse_run(argv: &[String]) -> Option<Cmd> {
-    let rest = argv.get(1).filter(|a| a.as_str() == "run").map(|_| &argv[2..])?;
-    let (json, rest) = match rest.first().map(String::as_str) {
-        Some("--json") => (true, &rest[1..]),
-        _ => (false, rest),
-    };
-    let target = rest.first().filter(|t| !t.starts_with('-'))?.clone();
-    let mut args = &rest[1..];
-    if args.first().is_some_and(|a| a == "--") {
-        args = &args[1..];
+/// `adm [--root <path>] run [--root <path>] [--json] <target> [--] [args…]`:
+/// nothing after `<target>` is an adm flag (`spec/04` 3.3). `None` when the line is not a `run` call
+/// with a target (help, duplicate flags, flag-like `--root` values, and missing targets go through clap).
+fn parse_run(argv: &[String]) -> Option<Cli> {
+    let mut i = 1;
+    let mut root: Option<PathBuf> = None;
+    while i < argv.len() {
+        if argv[i] == "--root" {
+            if root.is_some() {
+                return None;
+            }
+            let val = argv.get(i + 1).filter(|v| !v.starts_with('-'))?;
+            root = Some(PathBuf::from(val));
+            i += 2;
+        } else if let Some(val) = argv[i].strip_prefix("--root=") {
+            if root.is_some() {
+                return None;
+            }
+            root = Some(PathBuf::from(val));
+            i += 1;
+        } else {
+            break;
+        }
     }
-    Some(Cmd::Run { json, target, args: args.to_vec() })
+    if argv.get(i).map(String::as_str) != Some("run") {
+        return None;
+    }
+    i += 1;
+    let mut json = false;
+    while i < argv.len() {
+        let a = argv[i].as_str();
+        if a == "--json" {
+            if json {
+                return None;
+            }
+            json = true;
+            i += 1;
+        } else if a == "--root" {
+            if root.is_some() {
+                return None;
+            }
+            let val = argv.get(i + 1).filter(|v| !v.starts_with('-'))?;
+            root = Some(PathBuf::from(val));
+            i += 2;
+        } else if let Some(val) = a.strip_prefix("--root=") {
+            if root.is_some() {
+                return None;
+            }
+            root = Some(PathBuf::from(val));
+            i += 1;
+        } else {
+            break;
+        }
+    }
+    let target = argv.get(i).filter(|t| !t.starts_with('-'))?.clone();
+    i += 1;
+    if argv.get(i).is_some_and(|a| a == "--") {
+        i += 1;
+    }
+    Some(Cli { root, command: Cmd::Run { json, target, args: argv[i..].to_vec() } })
+}
+
+enum ArgvRoot {
+    Absent,
+    Present(PathBuf),
+    MissingValue,
+}
+
+/// Extract an explicit `--root` value from raw argv (before `--`) for JSON argument-error reporting.
+fn root_from_argv(argv: &[String]) -> ArgvRoot {
+    let mut i = 1;
+    while i < argv.len() {
+        let a = argv[i].as_str();
+        if a == "--" {
+            break;
+        }
+        if a == "--root" {
+            return match argv.get(i + 1) {
+                Some(v) if !v.starts_with('-') => ArgvRoot::Present(PathBuf::from(v)),
+                _ => ArgvRoot::MissingValue,
+            };
+        }
+        if let Some(val) = a.strip_prefix("--root=") {
+            return ArgvRoot::Present(PathBuf::from(val));
+        }
+        i += 1;
+    }
+    ArgvRoot::Absent
+}
+
+/// Reject `--root` on commands that do not operate on a model root (`prompt`, `guide`, `init`, `serve`).
+fn reject_root(cmd_name: &str, json: bool) -> ExitCode {
+    let e = CmdError::cannot_run("invalid-argument", format!("`adm {cmd_name}` does not take `--root`"));
+    if json {
+        let report = ErrorReport { root: None, anchor: None, error: e };
+        let mut stdout = std::io::stdout().lock();
+        let _ = writeln!(stdout, "{}", serde_json::to_string_pretty(&report).unwrap_or_default());
+    } else {
+        eprintln!("error {} {}", e.code, e.message);
+    }
+    ExitCode::from(2)
 }
 
 /// An argument the command line cannot take. With `--json` it is an `invalid-argument` error document,
@@ -429,9 +530,16 @@ fn argument_error(e: clap::Error, argv: &[String]) -> ExitCode {
         .filter(|l| !l.is_empty())
         .collect::<Vec<_>>()
         .join(" ");
-    let (root, anchor) = match find_root() {
-        Ok((r, a)) => (Some(r.to_string_lossy().into_owned()), Some(a)),
-        Err(_) => (None, None),
+    let (root, anchor) = match root_from_argv(argv) {
+        ArgvRoot::MissingValue => (None, None),
+        ArgvRoot::Present(p) => match find_root(Some(&p)) {
+            Ok((r, a)) => (Some(r.to_string_lossy().into_owned()), Some(a)),
+            Err(_) => (None, None),
+        },
+        ArgvRoot::Absent => match find_root(None) {
+            Ok((r, a)) => (Some(r.to_string_lossy().into_owned()), Some(a)),
+            Err(_) => (None, None),
+        },
     };
     let report = ErrorReport { root, anchor, error: CmdError::cannot_run("invalid-argument", message) };
     let mut stdout = std::io::stdout().lock();
@@ -525,22 +633,42 @@ fn init(dir: Option<&std::path::Path>, json: bool) -> ExitCode {
 fn main() -> ExitCode {
     let argv: Vec<String> = std::env::args().collect();
     let cli = match parse_run(&argv) {
-        Some(command) => Cli { command },
+        Some(cli) => cli,
         None => match Cli::try_parse_from(&argv) {
             Ok(cli) => cli,
             Err(e) => return argument_error(e, &argv),
         },
     };
     match &cli.command {
-        Cmd::Serve => return ExitCode::from(serve::serve(std::env::var_os("HOME").map(PathBuf::from), std::env::var_os("PATH"))),
-        Cmd::Prompt { json } => return prompt(*json),
-        Cmd::Guide { topic, part, from, json } => return guide(topic.as_deref(), part.as_deref(), from.as_deref(), *json),
-        Cmd::Init { dir, json } => return init(dir.as_deref(), *json),
+        Cmd::Serve => {
+            if cli.root.is_some() {
+                return reject_root("serve", false);
+            }
+            return ExitCode::from(serve::serve(std::env::var_os("HOME").map(PathBuf::from), std::env::var_os("PATH")));
+        }
+        Cmd::Prompt { json } => {
+            if cli.root.is_some() {
+                return reject_root("prompt", *json);
+            }
+            return prompt(*json);
+        }
+        Cmd::Guide { topic, part, from, json } => {
+            if cli.root.is_some() {
+                return reject_root("guide", *json);
+            }
+            return guide(topic.as_deref(), part.as_deref(), from.as_deref(), *json);
+        }
+        Cmd::Init { dir, json } => {
+            if cli.root.is_some() {
+                return reject_root("init", *json);
+            }
+            return init(dir.as_deref(), *json);
+        }
         _ => {}
     }
     let json = json_flag(&cli.command);
     let home = std::env::var_os("HOME").map(PathBuf::from);
-    let found = find_root();
+    let found = find_root(cli.root.as_deref());
     let path = std::env::var_os("PATH");
     let result = found.clone().and_then(|(root, anchor)| run(&cli.command, &Context::new(root, anchor, home).with_path(path)));
     let mut stdout = std::io::stdout().lock();

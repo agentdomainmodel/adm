@@ -92,6 +92,9 @@ $ adm brief
 - `entity Trip (여행)` 여행 하나
   → yaml · adm_instances/Trip/
 
+## Awareness
+→ none · list other models' targets in .admaware
+
 $ adm ir
 {
   "root": "[CWD]",

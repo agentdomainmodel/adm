@@ -2,6 +2,7 @@
 
 use super::world::World;
 use super::{Anchor, CmdError, Context};
+pub use crate::awareness::{AwarenessModel, AwarenessTarget, AwarenessTargetKind};
 use crate::diag::Diagnostic;
 use crate::model::{LoadError, MODEL_FILE, Model, ir};
 use schemars::JsonSchema;
@@ -105,6 +106,17 @@ pub struct BriefReport {
     pub instance_data_skipped: bool,
     pub map: Vec<MapItem>,
     pub policies: Vec<Piece>,
+    /// Total number of `.admaware` warnings (`0` omitted from JSON).
+    #[serde(default, skip_serializing_if = "is_zero")]
+    pub awareness_warnings: usize,
+    /// Present when `.admaware` itself exists but cannot be read or decoded.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub awareness_error: Option<String>,
+    /// Other models' targets listed in `.admaware` (empty when absent or none).
+    pub awareness: Vec<AwarenessModel>,
+    /// Number of `.admaware` warnings not already shown inline (text output only).
+    #[serde(skip)]
+    pub hidden_awareness_warnings: usize,
 }
 
 fn is_zero(n: &usize) -> bool {
@@ -158,6 +170,10 @@ pub fn run(ctx: &Context) -> Result<BriefReport, CmdError> {
         instance_data_skipped: false,
         map: vec![],
         policies: vec![],
+        awareness_warnings: 0,
+        awareness_error: None,
+        awareness: vec![],
+        hidden_awareness_warnings: 0,
     };
     let model = match Model::load(&ctx.root, &ctx.load) {
         Ok(m) => m,
@@ -224,6 +240,11 @@ pub fn run(ctx: &Context) -> Result<BriefReport, CmdError> {
         }
     }
     r.policies = model.ir.model.policies.iter().map(|p| piece(&model, &p.span)).collect();
+    let aw = crate::awareness::evaluate(&ctx.root, &ctx.load);
+    r.awareness_warnings = aw.diagnostics.len();
+    r.awareness_error = aw.file_error;
+    r.awareness = aw.models;
+    r.hidden_awareness_warnings = aw.hidden_warnings;
     Ok(r)
 }
 

@@ -1,6 +1,6 @@
 {
   "error": {
     "code": "no-model-root",
-    "message": "no model root found from [CWD]: set ADM_ROOT, run inside a model root, or start a model with adm guide modeling"
+    "message": "no model root found from [CWD]: pass --root, set ADM_ROOT, run inside a model root, or start a model with adm guide modeling"
   }
 }

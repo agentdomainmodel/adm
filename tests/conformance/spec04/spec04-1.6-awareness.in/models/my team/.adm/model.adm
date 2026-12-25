@@ -1,0 +1,10 @@
+model team (팀 모델) {
+  summary 공백이 포함된 경로의 모델.
+}
+
+entity Member (구성원) {
+  summary 팀 구성원 한 명.
+  identity 사람 한 명.
+  repository yaml
+  name (이름) text required
+}

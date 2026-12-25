@@ -29,7 +29,7 @@ pub enum Anchor {
     AdmRoot,
     /// Found upward from the working directory.
     Cwd,
-    /// Given by an embedding host.
+    /// Given explicitly via `--root` or by an embedding host.
     Explicit,
 }
 
@@ -112,9 +112,10 @@ impl CmdError {
 
     pub fn from_load(e: LoadError) -> Self {
         match e {
-            LoadError::NoModel(p) => {
-                CmdError::cannot_run("no-model-root", format!("no model root at {}: set ADM_ROOT or run inside a model root", p.display()))
-            }
+            LoadError::NoModel(p) => CmdError::cannot_run(
+                "no-model-root",
+                format!("no model root at {}: pass --root, set ADM_ROOT, or run inside a model root", p.display()),
+            ),
             LoadError::Io { .. } => CmdError::cannot_run("io-error", e.to_string()),
             LoadError::Syntax(d) => CmdError::cannot_run("syntax-error", format!("{} {} · run adm check", d.location(), d.message)),
             LoadError::Undeclared(_) => CmdError::cannot_run(

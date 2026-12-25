@@ -1,0 +1,46 @@
+model home (홈 모델) {
+  summary 모든 업무가 참고하는 공통 모델.
+
+  policy HomeSecretPolicy (홈 전역 규칙) {
+    summary 이 전역 규칙은 다른 모델의 Awareness에 노출되지 않는다.
+    rule 인지 목록을 통해 참고할 때 이 규칙은 따라가지 않는다.
+    rationale 인지한 대상은 읽기 전용 참고이기 때문이다.
+  }
+}
+
+entity Contact (연락처) {
+  summary 연락처 한 사람.
+  identity 사람 한 명.
+  repository yaml
+  name (이름) text required
+
+  policy ContactPrivacy (연락처 보호) {
+    summary 연락처는 무단 공유하지 않는다.
+    rule 연락처 정보를 외부에 내보내기 전에 확인한다.
+    rationale 개인정보 보호.
+  }
+
+  method notify (알림) {
+    description 연락처에게 알림을 보낸다.
+  }
+}
+
+entity MailLog (메일 기록) {
+  summary 보낸 메일 한 통.
+  identity 메일 한 건.
+  repository jsonl
+  subject (제목) text required
+}
+
+entity Vault (외부 금고) {
+  summary 외부 저장소의 비밀 항목.
+  identity 항목 한 건.
+  repository external {
+    id 금고 항목 식별자.
+    op get (조회) {
+      description 외부 금고에서 한 건을 가져온다.
+      run sh -c 'exit 99'
+    }
+  }
+  label (라벨) text
+}

@@ -1,0 +1,9 @@
+# Shared home targets
+models/home Contact
+models/home Contact/kim
+models/home MailLog/m-1
+models/home Vault
+models/home Vault/prod
+
+# Quoted path with spaces
+"models/my team" Member

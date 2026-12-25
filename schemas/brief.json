@@ -66,6 +66,26 @@
       "items": {
         "$ref": "#/$defs/Piece"
       }
+    },
+    "awareness_warnings": {
+      "description": "Total number of `.admaware` warnings (`0` omitted from JSON).",
+      "type": "integer",
+      "format": "uint",
+      "minimum": 0
+    },
+    "awareness_error": {
+      "description": "Present when `.admaware` itself exists but cannot be read or decoded.",
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "awareness": {
+      "description": "Other models' targets listed in `.admaware` (empty when absent or none).",
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/AwarenessModel"
+      }
     }
   },
   "required": [
@@ -76,7 +96,8 @@
     "declaration_errors",
     "instance_data_skipped",
     "map",
-    "policies"
+    "policies",
+    "awareness"
   ],
   "$defs": {
     "Anchor": {
@@ -93,7 +114,7 @@
           "const": "cwd"
         },
         {
-          "description": "Given by an embedding host.",
+          "description": "Given explicitly via `--root` or by an embedding host.",
           "type": "string",
           "const": "explicit"
         }
@@ -359,6 +380,193 @@
       "required": [
         "source",
         "span"
+      ]
+    },
+    "AwarenessModel": {
+      "description": "One source model grouped in `adm brief`'s `## Awareness` section.\nNever carries the source model's model-wide `policies`.",
+      "type": "object",
+      "properties": {
+        "root": {
+          "description": "Resolved absolute root path of the source model.",
+          "type": "string"
+        },
+        "configured_path": {
+          "description": "First path as written in `.admaware`.",
+          "type": "string"
+        },
+        "model_source": {
+          "description": "Source `model` head line as written (`model home (Home)`).",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "name": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "title": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "summary": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "declaration_errors": {
+          "description": "Number of declaration errors in the source model (`0` when clean or unreadable).",
+          "type": "integer",
+          "format": "uint",
+          "minimum": 0
+        },
+        "warning": {
+          "description": "Why the source model itself could not be read or has declaration errors.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "targets": {
+          "description": "Listed targets in this source model.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/AwarenessTarget"
+          }
+        }
+      },
+      "required": [
+        "root",
+        "configured_path",
+        "targets"
+      ]
+    },
+    "AwarenessTarget": {
+      "description": "One target listed under a source model in `adm brief`'s `## Awareness` section.\nNever carries the source model's `policies` or `methods`.",
+      "type": "object",
+      "properties": {
+        "kind": {
+          "$ref": "#/$defs/AwarenessTargetKind"
+        },
+        "target": {
+          "description": "Target as listed: `<Entity>` or `<Entity>/<id>`.",
+          "type": "string"
+        },
+        "entity": {
+          "description": "Owning root Entity name, when the target resolves to a known root Entity.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "entity_title": {
+          "description": "Owning root Entity title, when known.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "source": {
+          "description": "Declaration head line as written (`entity Contact (연락처)`), for Entity targets.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "summary": {
+          "description": "Summary of the owning Entity.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "medium": {
+          "description": "Storage medium (`yaml`, `markdown`, `jsonl`, `external`).",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "place": {
+          "description": "Instance place as shown in text (for Entity targets with a file medium).",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "count": {
+          "description": "Instance count (for Entity targets with a file medium, when source declarations hold).",
+          "type": [
+            "integer",
+            "null"
+          ],
+          "format": "uint",
+          "minimum": 0
+        },
+        "location": {
+          "description": "File location (for Instance targets with a file medium).",
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Location"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "warning": {
+          "description": "Why this target could not be read (non-fatal warning in `brief`).",
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "kind",
+        "target"
+      ]
+    },
+    "AwarenessTargetKind": {
+      "description": "Whether an awareness entry points at a whole root Entity or one root instance.",
+      "type": "string",
+      "enum": [
+        "entity",
+        "instance"
+      ]
+    },
+    "Location": {
+      "description": "A place in an instance or another file: `{file, line?, column?}`.",
+      "type": "object",
+      "properties": {
+        "file": {
+          "description": "As shown: relative to the model root.",
+          "type": "string"
+        },
+        "line": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "format": "uint32",
+          "minimum": 0
+        },
+        "column": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "format": "uint32",
+          "minimum": 0
+        }
+      },
+      "required": [
+        "file"
       ]
     }
   }

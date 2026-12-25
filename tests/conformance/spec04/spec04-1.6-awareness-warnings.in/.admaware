@@ -1,0 +1,22 @@
+# Valid target + duplicate
+models/home Contact
+models/home Contact
+
+# Self-reference (warn in check, omit in brief)
+. Note
+
+# Syntax errors
+models/home
+models/home Contact extra
+"models/unclosed Contact
+models/home home.Contact
+
+# Invalid / unreadable source models
+models/missing Contact
+models/broken Thing
+
+# Invalid targets in a valid source model
+models/home Unknown
+models/home Day
+models/home sync
+models/home Contact/nobody
