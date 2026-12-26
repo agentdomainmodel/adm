@@ -1,7 +1,7 @@
-//! Syntax tree of `.adm` (`spec/01` 8.2). Every node keeps its source lines.
+//! Syntax tree of `.adm`. Every node keeps its source lines.
 //!
 //! Slots that must appear "exactly once" are kept as lists: counts are a layer-1 check,
-//! not a syntax rule (`spec/01` 8.5).
+//! not a syntax rule.
 
 /// A position in the declaration file (1-based line and character column).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
@@ -145,7 +145,7 @@ pub struct Condition {
     pub pos: Pos,
 }
 
-/// Common syntax node for `op`, `method` and `service` blocks (`spec/01` 5.5, 8.2).
+/// Common syntax node for `op`, `method` and `service` blocks (8.2).
 #[derive(Debug, Clone)]
 pub struct Activity {
     pub name: Word,

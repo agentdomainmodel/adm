@@ -1,4 +1,4 @@
-//! `adm read`: one instance in the Aggregate's view unit (`spec/04` 2.2, `spec/02` 0.1).
+//! `adm read`: one instance in the Aggregate's view unit.
 
 use super::{Anchor, CmdError, Context, locate, not_found};
 use crate::diag::codes;
@@ -9,7 +9,7 @@ use serde::Serialize;
 use serde_json::{Map, Value};
 use std::collections::BTreeMap;
 
-/// Child instances shown per kind and layer before the guard cuts (`spec/04` 2.2).
+/// Child instances shown per kind and layer before the guard cuts.
 pub const CHILD_GUARD: usize = 50;
 /// Text output limit before the guard cuts.
 pub const OUTPUT_GUARD: usize = 32 * 1024;
@@ -99,7 +99,7 @@ pub struct ReadReport {
     pub title: String,
     pub medium: String,
     pub source: Source,
-    /// File modification time (`yaml`·`markdown` only, `spec/02` 4.2), RFC 3339.
+    /// File modification time (`yaml`·`markdown` only), RFC 3339.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub modified: Option<String>,
     pub depth: DepthInfo,
@@ -112,7 +112,7 @@ pub struct ReadReport {
     #[serde(skip)]
     pub view: Option<View>,
     /// Format problems of this instance's file or line: values the canonical form could not hold are not
-    /// in `data` (`D117`). `adm check <address>` lists them.
+    /// in `data`. `adm check <address>` lists them.
     #[serde(skip_serializing_if = "is_zero", default)]
     pub problems: usize,
     /// Body fields of a markdown instance, in declared order.
@@ -137,7 +137,7 @@ struct Builder<'a> {
     truncated: Vec<Truncation>,
 }
 
-/// One child kind shown in part (`spec/04` 2.2, `D105`, `D122`).
+/// One child kind shown in part.
 #[derive(Debug, Clone, Serialize, JsonSchema)]
 pub struct Truncation {
     /// The child kind (`Day`).
@@ -173,7 +173,7 @@ impl Builder<'_> {
             let end = (start + take).min(total);
             if start > 0 || end < total {
                 // Nothing in the range (an offset past the end, --limit 0): no next page is offered
-                // unless this page moved forward (`D105`, `D122`).
+                // unless this page moved forward.
                 self.truncated.push(Truncation {
                     kind: k.name.clone(),
                     inside: loc.to_string(),
@@ -223,7 +223,7 @@ impl Collapsed {
 }
 
 impl View {
-    /// Canonical JSON of the shown part (folded children are left out, `spec/04` 4).
+    /// Canonical JSON of the shown part (folded children are left out).
     pub fn to_json(&self) -> Value {
         let mut m = Map::new();
         for (k, v) in &self.fields {
@@ -247,6 +247,28 @@ fn local_minute(ms: i64) -> Option<(String, String)> {
     let ts = jiff::Timestamp::from_millisecond(ms).ok()?;
     let z = jiff::ZonedDateTime::new(ts, jiff::tz::TimeZone::system());
     Some((z.strftime("%Y-%m-%dT%H:%M").to_string(), z.strftime("%Y-%m-%dT%H:%M:%S%:z").to_string()))
+}
+
+/// Select the starting node for `adm read <address> [inside]`:
+/// - `None`: the root instance.
+/// - Even segments (`Day/day-1`, `Day/day-1/Stop/namba`): that child instance.
+/// - Odd segments (`Day`, `Day/day-1/Stop`): one child kind inside the root or inside a parent child instance.
+fn select_inside(root: &CEnt, inside: Option<&str>, address: &str) -> Result<(CEnt, String, bool), CmdError> {
+    let Some(place) = inside else {
+        return Ok((root.clone(), String::new(), false));
+    };
+    let missing = || CmdError::result("not-found", format!("not found: {address} › {place} · adm read {address} --depth 0"));
+    let parts: Vec<&str> = place.split('/').collect();
+    if parts.len().is_multiple_of(2) {
+        let child = root.child(place).ok_or_else(missing)?;
+        Ok((child.clone(), place.to_string(), false))
+    } else {
+        let (kind_name, parent_parts) = parts.split_last().ok_or_else(missing)?;
+        let parent_loc = parent_parts.join("/");
+        let parent = if parent_loc.is_empty() { root } else { root.child(&parent_loc).ok_or_else(missing)? };
+        let k = parent.kind(kind_name).cloned().ok_or_else(missing)?;
+        Ok((CEnt { fields: vec![], kinds: vec![k] }, parent_loc, true))
+    }
 }
 
 pub fn run(ctx: &Context, args: &ReadArgs) -> Result<ReadReport, CmdError> {
@@ -276,7 +298,7 @@ pub fn run(ctx: &Context, args: &ReadArgs) -> Result<ReadReport, CmdError> {
         }
     };
     let read = instance::read_row(&model, decl, &found);
-    // What could not be read is not "nothing" (`D117`): a file that does not parse has no body to show.
+    // What could not be read is not "nothing": a file that does not parse has no body to show.
     let parse_failed = read.instances.first().is_none_or(|i| i.unparsed);
     if parse_failed && let Some(d) = read.diags.iter().find(|d| d.is_error()) {
         let col = d.col.map(|c| format!(":{c}")).unwrap_or_default();
@@ -294,33 +316,14 @@ pub fn run(ctx: &Context, args: &ReadArgs) -> Result<ReadReport, CmdError> {
             .len();
     }
     let Some(inst) = read.instances.into_iter().next() else { return Err(not_found(&loc.addr)) };
-    // Where to start: the root, a child instance, or one kind of the root's children.
-    let (start, kind_only): (CEnt, Option<String>) =
-        match &args.inside {
-            None => (inst.data.clone(), None),
-            Some(place) if !place.contains('/') => {
-                let k = inst.data.kind(place).cloned().ok_or_else(|| {
-                    CmdError::result("not-found", format!("not found: {address} › {place} · adm read {address} --depth 0"))
-                })?;
-                (CEnt { fields: vec![], kinds: vec![k] }, Some(place.clone()))
-            }
-            Some(place) => {
-                let child = inst.data.child(place).ok_or_else(|| {
-                    CmdError::result("not-found", format!("not found: {address} › {place} · adm read {address} --depth 0"))
-                })?;
-                (child.clone(), None)
-            }
-        };
-    let base_loc = match (&args.inside, &kind_only) {
-        (Some(p), None) => p.clone(),
-        _ => String::new(),
-    };
+    // Where to start: the root, a child instance, or one child kind (at root or inside a child).
+    let (start, base_loc, kind_only) = select_inside(&inst.data, args.inside.as_deref(), &address)?;
     let page = (args.offset > 0 || args.limit.is_some()).then_some((args.offset, args.limit));
     let addr_for_view = address.clone();
     let mut b =
         Builder { address: &addr_for_view, depth: args.depth, guard: !args.all, page, collapsed: BTreeMap::new(), truncated: vec![] };
     let mut view = b.view(&start, &base_loc, 0, true);
-    if kind_only.is_some() {
+    if kind_only {
         view.fields.clear();
     }
     let max = start.depth();
@@ -352,7 +355,7 @@ pub fn run(ctx: &Context, args: &ReadArgs) -> Result<ReadReport, CmdError> {
     })
 }
 
-/// `adm read` of an external instance: run its `op get` and show the result the same way (`spec/04` 2.2).
+/// `adm read` of an external instance: run its `op get` and show the result the same way.
 fn external(
     ctx: &Context,
     model: &crate::model::Model,
@@ -397,16 +400,13 @@ fn external(
         guard: !args.all,
     };
     if let Some(data) = data {
-        let start = match &args.inside {
-            None => data,
-            Some(place) => data
-                .child(place)
-                .cloned()
-                .ok_or_else(|| CmdError::result("not-found", format!("not found: {address} › {place} · adm read {address} --depth 0")))?,
-        };
+        let (start, base_loc, kind_only) = select_inside(&data, args.inside.as_deref(), address)?;
         let page = (args.offset > 0 || args.limit.is_some()).then_some((args.offset, args.limit));
         let mut b = Builder { address, depth: args.depth, guard: !args.all, page, collapsed: BTreeMap::new(), truncated: vec![] };
-        let view = b.view(&start, args.inside.as_deref().unwrap_or_default(), 0, true);
+        let mut view = b.view(&start, &base_loc, 0, true);
+        if kind_only {
+            view.fields.clear();
+        }
         let max = start.depth();
         report.depth = DepthInfo {
             shown: match args.depth {

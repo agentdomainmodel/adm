@@ -1,7 +1,7 @@
-//! Canonical form (`spec/02` 4.1): the raw tree read through the declaration.
+//! Canonical form: the raw tree read through the declaration.
 //!
 //! This is the one place where empty values are normalized and types are applied
-//! (`spec/02` 3.1·3.3, layer 3 of `spec/03` 4.1). Every medium goes through it.
+//! (layer 3). Every medium goes through it.
 
 use super::raw::{At, Raw};
 use super::scalar;
@@ -237,7 +237,7 @@ impl<'a> Interp<'a> {
             }
         }
         self.required(&decl.fields, &written, at, &decl.name);
-        // Canonical order is the declaration's, whatever the medium wrote (`spec/02` 4.1).
+        // Canonical order is the declaration's, whatever the medium wrote.
         out.fields.sort_by_key(|f| decl.fields.iter().position(|d| d.key == f.key));
         out.kinds.sort_by_key(|k| decl.entities.iter().position(|d| d.name == k.name));
         out
@@ -275,7 +275,7 @@ impl<'a> Interp<'a> {
 
     /// A field's value; its key joins `written` when it has a value in canonical form, or a wrong value
     /// that was reported (a wrong value is reported once, as wrong, not also as missing). A value that
-    /// normalizes to nothing, such as a group of empty sub-fields, is not written (`spec/02` 3.1).
+    /// normalizes to nothing, such as a group of empty sub-fields, is not written.
     fn written(
         &mut self,
         f: &ir::Field,
@@ -288,7 +288,7 @@ impl<'a> Interp<'a> {
         let before = self.diags.len();
         let val = self.value_at(f, raw, field_path, child_path);
         let has = val.is_some() || self.diags.len() > before;
-        // An empty value keeps where it was written: a missing value is reported at its place (`D119`).
+        // An empty value keeps where it was written: a missing value is reported at its place.
         written.push((f.key.clone(), (!has).then_some(at)));
         val
     }
@@ -398,7 +398,7 @@ impl<'a> Interp<'a> {
         }
         match f.kind.as_str() {
             "text" => match raw {
-                // Trailing line breaks are not part of a text value: every medium can hold the rest (`D111`).
+                // Trailing line breaks are not part of a text value: every medium can hold the rest.
                 Raw::Str { text, .. } => (!text.trim().is_empty()).then(|| CVal::Text(text.trim_end_matches(['\n', '\r']).to_string())),
                 _ => self.mismatch(f, raw, field_path, child_path),
             },

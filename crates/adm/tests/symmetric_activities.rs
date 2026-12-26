@@ -1,4 +1,4 @@
-//! Symmetric activities (`spec/01` 5.5, `spec/04` 1.2 · 2.1 · 3.1 · 3.3):
+//! Symmetric activities (2.1 · 3.1 · 3.3):
 //! `op`, `method` and `service` all share `{ description | run | skill }` and `adm run`.
 
 mod common;

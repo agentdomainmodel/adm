@@ -1,4 +1,4 @@
-//! `external` stores: running `op get` and checking what it returns (`spec/02` 4.1, `spec/03` 4.3, `spec/04` 3.3).
+//! `external` stores: running `op get` and checking what it returns.
 
 use crate::diag::{Diagnostic, codes};
 use crate::media::json;
@@ -59,7 +59,7 @@ pub fn get(owner: &Model, decl: &ir::Entity, address: &str, id: &str, capture_st
     if out.exit_code != 0 {
         return Got::Failed(format!("op get exited with {}", out.exit_code));
     }
-    // An output that is not UTF-8 breaks the promise; it is not read as a lossy text (`D117`).
+    // An output that is not UTF-8 breaks the promise; it is not read as a lossy text.
     let Ok(stdout) = String::from_utf8(out.stdout) else {
         return Got::Failed("op get output is not UTF-8".into());
     };
@@ -67,7 +67,7 @@ pub fn get(owner: &Model, decl: &ir::Entity, address: &str, id: &str, capture_st
     if text == "null" {
         return Got::Missing;
     }
-    // Positions count from the first line of the output as written (`D110`).
+    // Positions count from the first line of the output as written.
     let raw = match json::parse(&stdout, 1) {
         Ok(r) => r,
         Err(e) => return Got::Failed(format!("op get output is not JSON: {}", e.message)),

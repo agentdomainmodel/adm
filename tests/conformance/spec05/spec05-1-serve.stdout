@@ -1,12 +1,12 @@
 Content-Length: [..]
 
-{"jsonrpc":"2.0","id":1,"result":{"protocol_version":"0.2","ir_version":"0.2.0","adm_version":"0.1.0","methods":["brief","model","read","search","check","impact","export","import","run","ir","guide","prompt","init"],"watch":false}}Content-Length: 302
+{"jsonrpc":"2.0","id":1,"result":{"protocol_version":"0.2","ir_version":"0.2.0","adm_version":"0.1.0","methods":["brief","model","read","search","check","impact","export","import","run","ir","guide","prompt","init"]}}Content-Length: 302
 
 {"jsonrpc":"2.0","id":2,"result":{"root":"[CWD]","anchor":"explicit","total":1,"offset":0,"results":[{"address":"Trip/osaka","location":{"file":"adm_instances/Trip/osaka.yaml"},"evidence":[{"field":"name","text":"오사카"}]}],"notes":[]}}Content-Length: 180
 
 {"jsonrpc":"2.0","id":3,"error":{"code":-32000,"message":"not found: Trip/nope · adm search Trip","data":{"code":"not-found","message":"not found: Trip/nope · adm search Trip"}}}Content-Length: [..]
 
-{"jsonrpc":"2.0","id":4,"error":{"code":-32601,"message":"method not found: watch is not available in this version"}}Content-Length: [..]
+{"jsonrpc":"2.0","id":4,"error":{"code":-32601,"message":"method not found: watch"}}Content-Length: [..]
 
 {"jsonrpc":"2.0","id":5,"error":{"code":-32602,"message":"every method takes `root`: the model root","data":{"code":"invalid-argument","message":"every method takes `root`: the model root"}}}Content-Length: [..]
 

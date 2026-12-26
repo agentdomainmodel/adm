@@ -1,6 +1,6 @@
-//! Every JSON output of the conformance cases and the real fixture (`impl/architecture.md` 5, `spec/04` 4):
+//! Every JSON output of the conformance cases and the real fixture:
 //!
-//! - it validates against its report schema in `schemas/` (`D113`), and `adm serve` results against the
+//! - it validates against its report schema in `schemas/`, and `adm serve` results against the
 //!   schema of their method;
 //! - `--json` goldens compare exactly: trycmd turns `\` into `/` on both sides, so it cannot tell `\n`
 //!   from `/n` in a JSON string. Here the golden must equal the output byte for byte (after `[CWD]`·`[ROOT]`).
@@ -199,7 +199,7 @@ fn check_output(
     let text = out.stdout.trim_end();
     let explicit = args.iter().any(|a| a == "--json");
     if text.is_empty() && !explicit && !out.stderr.is_empty() {
-        // `adm ir` without --json reports a command error as text on standard error (`spec/04` 0.3).
+        // `adm ir` without --json reports a command error as text on standard error.
         return None;
     }
     if text.is_empty() {
@@ -400,7 +400,7 @@ fn toml_cases(schemas: &Schemas, problems: &mut Vec<String>) -> usize {
         let case = toml_case(&path);
         let is_serve = case.args.first().map(String::as_str) == Some("serve");
         let is_real = path.parent().and_then(|p| p.file_name()).is_some_and(|n| n == "real");
-        // The real fixture: every report command also runs with --json (`impl/architecture.md` 5).
+        // The real fixture: every report command also runs with --json.
         let extra = is_real
             && !wants_json(&case.args)
             && matches!(case.args.first().map(String::as_str), Some("brief" | "check" | "model" | "read" | "search" | "impact" | "import"));

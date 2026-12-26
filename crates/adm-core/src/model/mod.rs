@@ -64,7 +64,7 @@ impl Model {
         }
         let bytes = std::fs::read(&file).map_err(|e| LoadError::Io { path: file.clone(), message: e.to_string() })?;
         let label = MODEL_FILE.to_string();
-        // Not UTF-8 is a declaration problem of the file, reported like a syntax error (`spec/01` 8.1, `D117`).
+        // Not UTF-8 is a declaration problem of the file, reported like a syntax error.
         let source = crate::media::decode(bytes).map_err(|(at, msg)| {
             LoadError::Syntax(crate::diag::Diagnostic::error(crate::diag::codes::SYNTAX_ERROR, label.clone(), at.line, Some(at.col), msg))
         })?;

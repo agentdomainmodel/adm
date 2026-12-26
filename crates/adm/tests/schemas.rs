@@ -1,4 +1,4 @@
-//! JSON Schemas (`spec/04` 4): `schemas/*.json` match the Rust types, and instance schemas accept real data.
+//! JSON Schemas: `schemas/*.json` match the Rust types, and instance schemas accept real data.
 //! Regenerate the files with `ADM_WRITE_SCHEMAS=1 cargo test -p adm --test schemas`.
 
 mod common;
@@ -47,7 +47,7 @@ fn real_instances_fit_their_instance_schemas() {
     }
 }
 
-/// `spec/04` 4: the IR carries `ir_version = "0.2.0"`, policies, and every declaration piece's `span`
+/// the IR carries `ir_version = "0.2.0"`, policies, and every declaration piece's `span`
 /// (invariants and where conditions included).
 #[test]
 fn ir_carries_policies_and_spans() {

@@ -1,4 +1,4 @@
-//! `adm export` and `adm import`: canonical JSONL out and in (`spec/02` 6.2, `spec/04` 3.2).
+//! `adm export` and `adm import`: canonical JSONL out and in.
 
 use super::world::World;
 use super::{Anchor, CmdError, Context};
@@ -22,7 +22,7 @@ fn file_entity<'m>(m: &'m Model, name: &str) -> Result<&'m ir::Entity, CmdError>
     Ok(e)
 }
 
-/// One canonical object: `"id"` first, then the canonical form (`spec/02` 3.3).
+/// One canonical object: `"id"` first, then the canonical form.
 fn object(id: &str, data: &serde_json::Value) -> serde_json::Value {
     let mut m = serde_json::Map::new();
     m.insert("id".into(), serde_json::Value::String(id.into()));
@@ -185,7 +185,7 @@ pub fn import(ctx: &Context, entity: &str, input: &str, label: &str, dry_run: bo
         notes: vec![],
     };
     let mut diags: Vec<Diagnostic> = Vec::new();
-    // What already exists is judged on disk, not by the index (`spec/04` 3.2, `D117`).
+    // What already exists is judged on disk, not by the index.
     let on_disk = existing_on_disk(&model, e);
     diags.extend(on_disk.unreadable);
     let existing = on_disk.ids;
@@ -294,7 +294,7 @@ pub fn import(ctx: &Context, entity: &str, input: &str, label: &str, dry_run: bo
         }
     }
     // Every instance must come back unchanged from the medium it is written in. `yaml` holds every
-    // canonical value; only a `markdown` body section can fail to (`spec/02` 6.1, `D119`). A problem the
+    // canonical value; only a `markdown` body section can fail to. A problem the
     // re-read finds that has nothing to do with the medium keeps its own code.
     if let Some(r) = &e.repository
         && r.medium != "jsonl"
@@ -499,7 +499,7 @@ fn commit_cards(
 static STAGE_SEQ: AtomicU64 = AtomicU64::new(0);
 
 /// Write the batch: every file goes to a staging folder under `.adm/` first and is moved into place
-/// only when all were written, so a failure before commit changes nothing (`spec/04` 3.2, `D117`).
+/// only when all were written, so a failure before commit changes nothing.
 fn write(
     m: &Model,
     e: &ir::Entity,
@@ -616,7 +616,7 @@ fn commit_jsonl(
     Ok(())
 }
 
-/// Files of another medium left in this Entity's default places after a medium change (`spec/04` 3.2).
+/// Files of another medium left in this Entity's default places after a medium change.
 fn old_files(m: &Model, e: &ir::Entity) -> Vec<super::Note> {
     let Some(r) = &e.repository else { return vec![] };
     let mut notes = Vec::new();
@@ -638,7 +638,7 @@ fn old_files(m: &Model, e: &ir::Entity) -> Vec<super::Note> {
 }
 
 /// Why a value does not come back the same from its medium: a `markdown` body section, named with the
-/// real cause (`D119`).
+/// real cause.
 fn unfit_reason(e: &ir::Entity, data: &CEnt, back: &CEnt, body: &[String]) -> Option<String> {
     if e.repository.as_ref().is_none_or(|r| r.medium != "markdown") {
         return None;

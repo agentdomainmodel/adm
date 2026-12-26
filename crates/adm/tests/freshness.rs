@@ -1,4 +1,4 @@
-//! Open-write freshness and read-only index rules (`spec/03` 0·1·3), exercised by editing files between calls.
+//! Open-write freshness and read-only index rules, exercised by editing files between calls.
 
 use adm_core::command::{Anchor, Context, read, search};
 use std::path::{Path, PathBuf};
@@ -43,7 +43,7 @@ fn writes_show_up_on_the_next_call() {
     assert_eq!(find(&ctx, "관측"), ["Note/b"]);
     std::fs::remove_file(p.join("adm_instances/Note/b.yaml")).expect("rm");
     assert!(find(&ctx, "관측").is_empty());
-    // jsonl: an edit in the middle with an append in the same write is not missed (`spec/03` 1.4).
+    // jsonl: an edit in the middle with an append in the same write is not missed.
     write(&p, "adm_instances/Log.jsonl", "{\"id\":\"l-1\",\"text\":\"고친 기록\"}\n{\"id\":\"l-2\",\"text\":\"덧붙인 기록\"}\n");
     assert_eq!(read_text(&ctx, "Log/l-2"), "덧붙인 기록");
     assert_eq!(read_text(&ctx, "Log/l-1"), "고친 기록");
@@ -101,7 +101,7 @@ fn concurrent_callers_do_not_duplicate_rows() {
 }
 
 /// A broken `index.db` is removed and built again, not replaced by an in-memory index on every call
-/// (`spec/03` 0, `D117`).
+///.
 #[test]
 fn a_broken_index_is_rebuilt_on_disk() {
     let p = root("broken");
@@ -109,7 +109,7 @@ fn a_broken_index_is_rebuilt_on_disk() {
     for i in 0..300 {
         write(&p, &format!("adm_instances/Note/n-{i}.yaml"), &format!("text: 메모 {i} 관측\n"));
     }
-    // Files older than the time unit of indexing, so a fresh index trusts their fingerprints (`D115`).
+    // Files older than the time unit of indexing, so a fresh index trusts their fingerprints.
     std::thread::sleep(std::time::Duration::from_millis(1100));
     let ctx = Context::new(p.clone(), Anchor::Explicit, None);
     let model = || adm_core::model::Model::load(&p, &Default::default()).expect("model");
@@ -129,7 +129,7 @@ fn a_broken_index_is_rebuilt_on_disk() {
     let _ = std::fs::remove_dir_all(p);
 }
 
-/// `spec/03` 1.2 (`D115`): a file changed within the same time unit as its indexing, with the same size and
+/// a file changed within the same time unit as its indexing, with the same size and
 /// time stamp, is read again; a time stamp before 1970 is still a fingerprint.
 #[test]
 fn same_second_edits_and_old_time_stamps() {
@@ -161,7 +161,7 @@ fn same_second_edits_and_old_time_stamps() {
 }
 
 /// `where` equality on a text longer than the lookup index holds (256 bytes) is narrowed by FTS and still
-/// judged exactly (`impl/architecture.md` 6, M8 S3).
+/// judged exactly (M8 S3).
 #[test]
 fn long_text_equality_still_matches() {
     let p = root("long-eq");

@@ -1,5 +1,5 @@
 //! Helpers shared by the integration tests: fixture copies so no test writes into the source tree
-//! (`impl/architecture.md` 5, sandbox).
+//! (sandbox).
 
 #![allow(dead_code)]
 

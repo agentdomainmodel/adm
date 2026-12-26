@@ -1,4 +1,4 @@
-//! The raw tree every medium produces before types are applied (`spec/02` 3).
+//! The raw tree every medium produces before types are applied.
 
 use crate::media::yaml;
 

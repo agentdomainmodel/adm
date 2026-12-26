@@ -1,6 +1,6 @@
 //! `adm run` passes the command's standard output through byte for byte (streaming without 1 MiB cap,
-//! `spec/04` 3.3), even bytes that are not UTF-8; `op get` output that is not UTF-8 is a broken promise,
-//! not a lossy text (`D117`).
+//!), even bytes that are not UTF-8; `op get` output that is not UTF-8 is a broken promise,
+//! not a lossy text.
 
 mod common;
 

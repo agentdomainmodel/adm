@@ -1,4 +1,4 @@
-//! Diagnostics: one problem with a stable code and a source position (`spec/04` 2.5).
+//! Diagnostics: one problem with a stable code and a source position.
 
 use schemars::JsonSchema;
 use serde::Serialize;
@@ -69,7 +69,7 @@ impl Diagnostic {
         }
     }
 
-    /// `error|warning <file>:<line>[:<col>] <code> <message>` (`spec/04` 2.5).
+    /// `error|warning <file>:<line>[:<col>] <code> <message>`.
     pub fn line_text(&self) -> String {
         format!("{} {} {} {}", self.severity.as_str(), self.location(), self.code, self.message)
     }
@@ -80,7 +80,7 @@ pub mod codes {
     /// Prefix shared by every deprecation warning (`deprecated-*`), used to surface upgrade signposts.
     pub const DEPRECATED_PREFIX: &str = "deprecated-";
 
-    // Layer 1: declarations (`spec/03` 4.1).
+    // Layer 1: declarations.
     pub const SYNTAX_ERROR: &str = "syntax-error";
     pub const TEXT_LEADING_QUOTE: &str = "text-leading-quote";
     pub const ACTIVITY_DESCRIPTION_LONG: &str = "activity-description-long";
@@ -104,17 +104,17 @@ pub mod codes {
     pub const REMOVED_USE: &str = "removed-use";
     pub const REMOVED_SHARED_POLICY: &str = "removed-shared-policy";
     pub const REMOVED_CROSS_MODEL_REF: &str = "removed-cross-model-ref";
-    // Layer 2: closed places (`spec/03` 4.1, `spec/02` 1.3).
+    // Layer 2: closed places.
     pub const UNDECLARED_ENTRY: &str = "undeclared-entry";
     pub const ORPHAN_ATTACHMENT: &str = "orphan-attachment";
     pub const STALE_IMPORT: &str = "stale-import";
-    // Layer 3: instances (`spec/03` 4.1, `spec/02` 3).
+    // Layer 3: instances.
     pub const PARSE_ERROR: &str = "parse-error";
     pub const DUPLICATE_KEY: &str = "duplicate-key";
     pub const MARKDOWN_STRUCTURE: &str = "markdown-structure";
     pub const ID_INVALID: &str = "id-invalid";
     pub const ID_DUPLICATE: &str = "id-duplicate";
-    /// `adm import`: the id is already used (no overwriting, `spec/04` 3.2).
+    /// `adm import`: the id is already used (no overwriting).
     pub const ID_EXISTS: &str = "id-exists";
     /// `adm import`: the value cannot be written in the Entity's medium without changing.
     pub const MEDIUM_UNFIT: &str = "medium-unfit";
@@ -124,7 +124,7 @@ pub mod codes {
     pub const CHOICE_UNKNOWN: &str = "choice-unknown";
     pub const REF_INVALID: &str = "ref-invalid";
     pub const REF_MISSING: &str = "ref-missing";
-    // External stores (`spec/03` 4.3).
+    // External stores.
     pub const EXTERNAL_GET_FAILED: &str = "external-get-failed";
     pub const EXTERNAL_GET_SKIPPED: &str = "external-get-skipped";
     // `.admaware` awareness list (`v0.2`, warning-only).

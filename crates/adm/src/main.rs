@@ -80,7 +80,7 @@ enum Cmd {
     /// Run a declared `run` activity: `adm run [--json] <target> [--] [args…]`
     ///
     /// Everything after `<target>` goes to the command as it is; one `--` right after the target
-    /// only marks the end of adm's own arguments (`spec/04` 3.3).
+    /// only marks the end of adm's own arguments.
     Run {
         #[arg(long)]
         json: bool,
@@ -215,7 +215,7 @@ fn outcome<T: Serialize>(report: &T, text: String, failed: bool) -> Outcome {
 }
 
 /// Whether `dir` holds a `.adm/` folder. One that cannot be looked at (permission denied, a sandbox)
-/// is not "none": the error names it and why (`D117`).
+/// is not "none": the error names it and why.
 pub(crate) fn has_model_dir(dir: &std::path::Path) -> Result<bool, String> {
     let p = dir.join(".adm");
     match std::fs::metadata(&p) {
@@ -417,7 +417,7 @@ fn json_flag(cmd: &Cmd) -> bool {
 }
 
 /// `adm [--root <path>] run [--root <path>] [--json] <target> [--] [args…]`:
-/// nothing after `<target>` is an adm flag (`spec/04` 3.3). `None` when the line is not a `run` call
+/// nothing after `<target>` is an adm flag. `None` when the line is not a `run` call
 /// with a target (help, duplicate flags, flag-like `--root` values, and missing targets go through clap).
 fn parse_run(argv: &[String]) -> Option<Cli> {
     let mut i = 1;
@@ -520,7 +520,7 @@ fn reject_root(cmd_name: &str, json: bool) -> ExitCode {
 }
 
 /// An argument the command line cannot take. With `--json` it is an `invalid-argument` error document,
-/// like every other error (`spec/04` 0.3, `D121`); otherwise clap's own message and usage.
+/// like every other error; otherwise clap's own message and usage.
 fn argument_error(e: clap::Error, argv: &[String]) -> ExitCode {
     use clap::error::ErrorKind;
     let json = argv.iter().skip(1).take_while(|a| a.as_str() != "--").any(|a| a == "--json");

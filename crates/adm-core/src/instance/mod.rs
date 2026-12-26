@@ -1,4 +1,4 @@
-//! Instances of the built-in file media, read into canonical form (`spec/02` 3·4).
+//! Instances of the built-in file media, read into canonical form.
 
 use crate::diag::{Diagnostic, codes};
 use crate::layout;
@@ -21,14 +21,14 @@ pub struct Instance {
     /// `jsonl`: line number, byte offset and length of the line.
     pub line: Option<u32>,
     pub offset: Option<(u64, u64)>,
-    /// Modification time in milliseconds (`yaml`·`markdown` only, `spec/02` 4.2).
+    /// Modification time in milliseconds (`yaml`·`markdown` only).
     pub mtime_ms: Option<i64>,
     pub data: CEnt,
     /// Declared slots whose written values were invalid and dropped from `data`.
     pub invalid_slots: Vec<InvalidSlot>,
     /// The file or line had format problems.
     pub broken: bool,
-    /// The file could not be parsed at all: it is not indexed for search (`spec/03` 2.3).
+    /// The file could not be parsed at all: it is not indexed for search.
     pub unparsed: bool,
 }
 
@@ -48,7 +48,7 @@ pub struct Read {
     pub instances: Vec<Instance>,
     pub diags: Vec<Diagnostic>,
     /// `jsonl` lines that gave no instance (not UTF-8, not parsed, no usable id): each one is
-    /// "not indexed", never "nothing" (`D117`, `spec/03` 2.3).
+    /// "not indexed", never "nothing".
     pub unread_lines: Vec<u32>,
 }
 
@@ -77,7 +77,7 @@ pub fn read_card(m: &Model, e: &ir::Entity, rel: &str) -> Read {
     let mut out = Read::default();
     let meta = std::fs::metadata(&path).ok();
     let unread = |at: At, msg: String, out: &mut Read| {
-        // The file is there but cannot be read: an unparsed instance, not a missing one (`D117`).
+        // The file is there but cannot be read: an unparsed instance, not a missing one.
         out.diags.push(parse_error(&file, at, codes::PARSE_ERROR, msg));
         out.instances.push(Instance {
             entity: e.name.clone(),
@@ -170,7 +170,7 @@ fn yaml_raw(src: &str, line_offset: u32, file: &str, diags: &mut Vec<Diagnostic>
     }
 }
 
-/// Frontmatter plus `##` body sections as one raw map (`spec/02` 3.2, 4.1).
+/// Frontmatter plus `##` body sections as one raw map (4.1).
 fn markdown_raw(e: &ir::Entity, src: &str, file: &str, diags: &mut Vec<Diagnostic>, invalid: &mut Vec<InvalidSlot>) -> Option<Raw> {
     let split = match markdown::split(src) {
         Ok(s) => s,
@@ -235,7 +235,7 @@ fn markdown_raw(e: &ir::Entity, src: &str, file: &str, diags: &mut Vec<Diagnosti
     Some(Raw::Map { entries, at: At { line: 1, col: 1 } })
 }
 
-/// Read a whole `jsonl` file: one instance per line (`spec/02` 3.3).
+/// Read a whole `jsonl` file: one instance per line.
 pub fn read_jsonl(m: &Model, e: &ir::Entity, rel: &str) -> Read {
     let file = rel.to_string();
     let mut out = Read::default();
@@ -266,7 +266,7 @@ pub fn read_jsonl(m: &Model, e: &ir::Entity, rel: &str) -> Read {
         let len = raw_line.len() as u64;
         let start = offset;
         offset += len;
-        // A leading byte order mark is read past (`spec/02` 3) and excluded from the stored span.
+        // A leading byte order mark is read past and excluded from the stored span.
         let bom = if i == 0 && raw_line.starts_with("\u{feff}".as_bytes()) { 3u64 } else { 0u64 };
         let raw_line = &raw_line[bom as usize..];
         let line_start = start + bom;
@@ -370,7 +370,7 @@ pub struct CardScan {
     pub unreadable: Vec<(String, String)>,
 }
 
-/// Scan a `yaml`·`markdown` place, reporting both readable instance files and any unreadable/refused places (`D117`, `D118`).
+/// Scan a `yaml`·`markdown` place, reporting both readable instance files and any unreadable/refused places.
 pub fn scan_cards(m: &Model, place: &str, ext: &str) -> CardScan {
     let mut out = CardScan::default();
     if let Some(link) = crate::layout::closed::symlink_along(&m.root, place) {
@@ -466,7 +466,7 @@ pub fn find(m: &Model, e: &ir::Entity, id: &str) -> Option<Read> {
             if crate::layout::closed::symlink_along(&m.root, &rel).is_some() {
                 return None;
             }
-            // Not there is "not found"; there but unreadable is read, so the failure is reported (`D117`).
+            // Not there is "not found"; there but unreadable is read, so the failure is reported.
             match std::fs::metadata(m.root.join(&rel)) {
                 Err(err) if crate::layout::absent(&err) => None,
                 Ok(md) if !md.is_file() => None,
@@ -480,7 +480,7 @@ pub mod external;
 pub mod resolve;
 
 /// Re-read one indexed instance from its file: a whole card, or one `jsonl` line by byte offset
-/// (O(1), `spec/03` 1.4).
+/// (O(1)).
 pub fn read_row(m: &Model, e: &ir::Entity, row: &crate::index::Row) -> Read {
     match (row.offset, row.line) {
         (Some((off, len)), Some(line_no)) => {

@@ -30,7 +30,7 @@
   ],
   "$defs": {
     "Anchor": {
-      "description": "How the model root was chosen (`spec/04` 1.5).",
+      "description": "How the model root was chosen.",
       "oneOf": [
         {
           "description": "`ADM_ROOT`.",

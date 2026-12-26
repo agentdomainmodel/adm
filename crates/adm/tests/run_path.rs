@@ -1,4 +1,4 @@
-//! The core never reads the environment (`impl/architecture.md` 2): whether a `run` program is found on
+//! The core never reads the environment: whether a `run` program is found on
 //! `PATH` (layer 1 `run-command-missing`) follows the `PATH` the caller passes, not the process's.
 
 mod common;

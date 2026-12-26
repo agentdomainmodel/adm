@@ -1,4 +1,4 @@
-//! What an address points at (`spec/03` 4.1·4.3).
+//! What an address points at.
 
 /// What an address points at.
 #[derive(Debug, Clone, PartialEq)]

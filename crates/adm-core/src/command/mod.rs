@@ -1,4 +1,4 @@
-//! Commands. Each returns one typed report; text and JSON are two renderings of it (`spec/04` 4).
+//! Commands. Each returns one typed report; text and JSON are two renderings of it.
 
 pub mod brief;
 pub mod check;
@@ -21,7 +21,7 @@ use schemars::JsonSchema;
 use serde::Serialize;
 use std::path::PathBuf;
 
-/// How the model root was chosen (`spec/04` 1.5).
+/// How the model root was chosen.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, JsonSchema)]
 #[serde(rename_all = "snake_case")]
 pub enum Anchor {
@@ -61,7 +61,7 @@ impl Context {
         Model::load(&self.root, &self.load).map_err(CmdError::from_load)
     }
 
-    /// Open the own model for an index or instance command: declaration errors stop it (`spec/03` 0).
+    /// Open the own model for an index or instance command: declaration errors stop it.
     pub fn open_strict(&self) -> Result<Model, CmdError> {
         let m = self.open()?;
         if m.has_errors() {
@@ -84,7 +84,7 @@ pub enum Failure {
     Failed,
 }
 
-/// A command error: stable code and an English message (`spec/04` 0.3).
+/// A command error: stable code and an English message.
 #[derive(Debug, Clone, Serialize, JsonSchema)]
 pub struct CmdError {
     pub code: String,
@@ -126,7 +126,7 @@ impl CmdError {
     }
 }
 
-/// `{"error": {"code", "message"}}` with the root when known (`spec/04` 0.3).
+/// `{"error": {"code", "message"}}` with the root when known.
 #[derive(Debug, Clone, Serialize, JsonSchema)]
 pub struct ErrorReport {
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -147,7 +147,7 @@ pub struct Located<'m> {
     pub entity: &'m crate::model::ir::Entity,
 }
 
-/// Resolve an address argument (`spec/02` 2.2). Unknown Entities are argument errors (exit 2).
+/// Resolve an address argument. Unknown Entities are argument errors (exit 2).
 pub fn locate<'m>(m: &'m Model, s: &str) -> Result<Located<'m>, CmdError> {
     let addr = crate::layout::Address::parse(s)
         .ok_or_else(|| CmdError::cannot_run("invalid-argument", format!("`{s}` is not an address `<Entity>/<id>`")))?;
@@ -164,7 +164,7 @@ pub fn locate<'m>(m: &'m Model, s: &str) -> Result<Located<'m>, CmdError> {
     Ok(Located { addr, entity })
 }
 
-/// `not found: <address> · adm search <Entity>` (exit 1, `spec/04` 2.2).
+/// `not found: <address> · adm search <Entity>` (exit 1).
 pub fn not_found(addr: &crate::layout::Address) -> CmdError {
     CmdError::result("not-found", format!("not found: {addr} · adm search {}", addr.entity))
 }

@@ -10,7 +10,7 @@
       "$ref": "#/$defs/Anchor"
     },
     "declaration_errors": {
-      "description": "Layer-1 errors of the model: the IR is best-effort when this is not zero (`spec/03` 0).",
+      "description": "Layer-1 errors of the model: the IR is best-effort when this is not zero.",
       "type": "integer",
       "format": "uint",
       "minimum": 0
@@ -39,7 +39,7 @@
   ],
   "$defs": {
     "Anchor": {
-      "description": "How the model root was chosen (`spec/04` 1.5).",
+      "description": "How the model root was chosen.",
       "oneOf": [
         {
           "description": "`ADM_ROOT`.",
@@ -249,7 +249,7 @@
       ]
     },
     "Activity": {
-      "description": "Common IR shape for `op`, `method` and `service` (`spec/01` 5.5).",
+      "description": "Common IR shape for `op`, `method` and `service`.",
       "type": "object",
       "properties": {
         "name": {

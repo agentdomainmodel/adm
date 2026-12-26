@@ -1,5 +1,5 @@
-//! Input safety limits (`spec/04` 0.3, `D114`): no single input may stop or kill the process.
-//! They are separate from modelling depth, which has no limit (`spec/01` 5.1).
+//! Input safety limits: no single input may stop or kill the process.
+//! They are separate from modelling depth, which has no limit.
 
 /// Nesting of declaration blocks and of instance values.
 pub const MAX_DEPTH: usize = 128;

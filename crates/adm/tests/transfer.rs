@@ -1,4 +1,4 @@
-//! Media transitions keep every instance (`spec/02` 6): export → change the medium → import, through all three
+//! Media transitions keep every instance: export → change the medium → import, through all three
 //! media and back, on a copy of the real self-dev fixture. The canonical export must come back byte for byte.
 
 mod common;
@@ -51,7 +51,7 @@ fn every_medium_round_trips() {
     }
 }
 
-/// `yaml` and `jsonl` hold every canonical value (texts are canonical: no trailing line break, `D111`) (`spec/02` 6.1, `D119`): texts with carriage returns, a
+/// `yaml` and `jsonl` hold every canonical value (texts are canonical: no trailing line break): texts with carriage returns, a
 /// leading blank line before an indented line, a byte order mark, control characters and big numbers.
 #[test]
 fn yaml_holds_every_text() {

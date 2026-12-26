@@ -1,4 +1,4 @@
-//! Reports → text (markdown). JSON is the reports' `serde` form (`spec/04` 0·4).
+//! Reports → text (markdown). JSON is the reports' `serde` form.
 
 pub mod body;
 
@@ -18,7 +18,7 @@ pub fn fence_for(text: &str) -> String {
 }
 
 /// Inline code for `text`: opened and closed with more backticks than any run inside it, with a space
-/// inside when the text starts or ends with a backtick (`spec/04` 0.1, CommonMark).
+/// inside when the text starts or ends with a backtick (CommonMark).
 pub fn code(text: &str) -> String {
     let mut longest = 0;
     let mut run = 0;
@@ -60,7 +60,7 @@ pub fn lines(start: u32, end: u32) -> String {
     if start == end { start.to_string() } else { format!("{start}-{end}") }
 }
 
-/// `adm check` text: one line per problem, then the count (`spec/04` 2.5).
+/// `adm check` text: one line per problem, then the count.
 pub fn check(r: &CheckReport) -> String {
     let mut s = String::new();
     if let Some(i) = &r.instance {
@@ -119,7 +119,7 @@ pub fn check(r: &CheckReport) -> String {
     s
 }
 
-/// `adm read` text: header, then the body in the medium's shape (`spec/04` 2.2).
+/// `adm read` text: header, then the body in the medium's shape.
 pub fn read(r: &crate::command::read::ReadReport) -> String {
     let mut s = String::new();
     let inside = r.inside.as_ref().map(|p| format!(" › {p}")).unwrap_or_default();
@@ -184,7 +184,7 @@ pub fn read(r: &crate::command::read::ReadReport) -> String {
     s
 }
 
-/// `adm search` text: a header with counts, notes, then one line per result with its evidence (`spec/04` 2.4).
+/// `adm search` text: a header with counts, notes, then one line per result with its evidence.
 pub fn search(r: &crate::command::search::SearchReport) -> String {
     let mut s = String::new();
     let matches = plural(r.total, "match", "matches");
@@ -304,7 +304,7 @@ pub fn init(r: &crate::command::init::InitReport) -> String {
     s
 }
 
-/// `adm brief` text: identity, map, model policies (`spec/04` 1.2).
+/// `adm brief` text: identity, map, model policies.
 pub fn brief(r: &crate::command::brief::BriefReport) -> String {
     let mut s = String::new();
     if let (Some(h), Some(sum)) = (&r.model_source, &r.summary) {
@@ -514,7 +514,7 @@ fn render_awareness(s: &mut String, r: &crate::command::brief::BriefReport) {
     }
 }
 
-/// `adm model` text (`spec/04` 2.1).
+/// `adm model` text.
 pub fn model(r: &crate::command::modelview::ModelReport) -> String {
     use crate::command::modelview::{MethodView, ModelKind as K, OpCall, PolicyReach};
     let mut s = String::new();
@@ -659,7 +659,7 @@ pub fn model(r: &crate::command::modelview::ModelReport) -> String {
     s
 }
 
-/// `adm impact` text (`spec/04` 3.1).
+/// `adm impact` text.
 pub fn impact(r: &crate::command::impact::ImpactReport) -> String {
     let mut s = String::new();
     let title = if r.title.is_empty() { String::new() } else { format!(" ({})", r.title) };
@@ -699,7 +699,7 @@ pub fn impact(r: &crate::command::impact::ImpactReport) -> String {
     s
 }
 
-/// `adm import` text: problems as `<input>:<line> <code> <message>`, then the outcome (`spec/04` 3.2).
+/// `adm import` text: problems as `<input>:<line> <code> <message>`, then the outcome.
 pub fn import(r: &crate::command::transfer::ImportReport) -> String {
     let mut s = String::new();
     for d in &r.diagnostics {

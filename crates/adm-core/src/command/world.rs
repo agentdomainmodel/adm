@@ -1,4 +1,4 @@
-//! The model's opened index (`spec/03` 3).
+//! The model's opened index.
 
 use super::CmdError;
 use crate::index::{Index, Row};
@@ -26,7 +26,7 @@ impl<'m> World<'m> {
         self.model.entity(&a.entity).ok_or_else(|| format!("no root Entity `{}`", a.entity))
     }
 
-    /// Where an address points (`spec/03` 4.1·4.3).
+    /// Where an address points.
     pub fn target(&self, a: &Address) -> Result<Target, CmdError> {
         let Ok(e) = self.entity_of(a) else {
             return Ok(Target::Missing);

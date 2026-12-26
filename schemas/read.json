@@ -31,7 +31,7 @@
       "$ref": "#/$defs/Source"
     },
     "modified": {
-      "description": "File modification time (`yaml`·`markdown` only, `spec/02` 4.2), RFC 3339.",
+      "description": "File modification time (`yaml`·`markdown` only), RFC 3339.",
       "type": [
         "string",
         "null"
@@ -58,7 +58,7 @@
       }
     },
     "problems": {
-      "description": "Format problems of this instance's file or line: values the canonical form could not hold are not\nin `data` (`D117`). `adm check <address>` lists them.",
+      "description": "Format problems of this instance's file or line: values the canonical form could not hold are not\nin `data`. `adm check <address>` lists them.",
       "type": "integer",
       "format": "uint",
       "minimum": 0
@@ -79,7 +79,7 @@
   ],
   "$defs": {
     "Anchor": {
-      "description": "How the model root was chosen (`spec/04` 1.5).",
+      "description": "How the model root was chosen.",
       "oneOf": [
         {
           "description": "`ADM_ROOT`.",
@@ -169,7 +169,7 @@
       ]
     },
     "Truncation": {
-      "description": "One child kind shown in part (`spec/04` 2.2, `D105`, `D122`).",
+      "description": "One child kind shown in part.",
       "type": "object",
       "properties": {
         "kind": {

@@ -1,4 +1,4 @@
-//! Markdown: `---` frontmatter and `## <key>` body sections (`spec/02` 3.2).
+//! Markdown: `---` frontmatter and `## <key>` body sections.
 
 use pulldown_cmark::{Event, HeadingLevel, Parser, Tag, TagEnd};
 

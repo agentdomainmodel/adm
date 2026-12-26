@@ -1,4 +1,4 @@
-//! `adm model <target>`: one element of the model (`spec/04` 2.1).
+//! `adm model <target>`: one element of the model.
 
 use super::brief::piece;
 use super::world::World;
@@ -31,7 +31,7 @@ pub struct InRef {
     pub title: String,
 }
 
-/// Computed info for a `skill` or `run` method (`spec/04` 2.1). Prose-only methods are already in `## Declaration`.
+/// Computed info for a `skill` or `run` method. Prose-only methods are already in `## Declaration`.
 #[derive(Debug, Clone, Serialize, JsonSchema)]
 #[serde(tag = "form", rename_all = "snake_case")]
 pub enum MethodView {

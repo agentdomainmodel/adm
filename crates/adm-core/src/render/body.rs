@@ -1,4 +1,4 @@
-//! Instance bodies in the shape each medium writes (`spec/04` 2.2): YAML, markdown, jsonc.
+//! Instance bodies in the shape each medium writes: YAML, markdown, jsonc.
 
 use crate::command::read::{View, ViewChild};
 use crate::value::canon::CVal;
@@ -33,7 +33,7 @@ pub fn yaml_text(s: &str) -> String {
     if plain_ok(s) { s.to_string() } else { quoted(s) }
 }
 
-/// A double-quoted YAML scalar: every text fits, escapes included (`spec/02` 6.1, `D119`).
+/// A double-quoted YAML scalar: every text fits, escapes included.
 fn quoted(s: &str) -> String {
     let mut out = String::with_capacity(s.len() + 2);
     out.push('"');
@@ -221,22 +221,24 @@ fn jsonc_value(v: &CVal, indent: usize) -> String {
 /// A view as readable JSON with `// →` comments for folded children.
 pub fn jsonc(view: &View, indent: usize) -> String {
     let pad = " ".repeat(indent);
-    let mut lines: Vec<String> = Vec::new();
+    let mut lines: Vec<(String, Option<String>)> = Vec::new();
     for (k, v) in &view.fields {
-        lines.push(format!("{pad}  {}: {}", json_str(k), jsonc_value(v, indent + 2)));
+        lines.push((format!("{pad}  {}: {}", json_str(k), jsonc_value(v, indent + 2)), None));
     }
     for k in &view.kinds {
-        let mut items: Vec<String> = Vec::new();
+        let mut items: Vec<(String, Option<String>)> = Vec::new();
         for (id, c) in &k.items {
             match c {
-                ViewChild::Open(v) => items.push(format!("{pad}    {}: {}", json_str(id), jsonc(v, indent + 4))),
-                ViewChild::Collapsed(info) => items.push(format!("{pad}    {}: … // → {}", json_str(id), info.summary())),
+                ViewChild::Open(v) => items.push((format!("{pad}    {}: {}", json_str(id), jsonc(v, indent + 4)), None)),
+                ViewChild::Collapsed(info) => {
+                    items.push((format!("{pad}    {}: …", json_str(id)), Some(info.summary())));
+                }
             }
         }
         if items.is_empty() {
-            lines.push(format!("{pad}  {}: {{}}", json_str(&k.name)));
+            lines.push((format!("{pad}  {}: {{}}", json_str(&k.name)), None));
         } else {
-            lines.push(format!("{pad}  {}: {{\n{}\n{pad}  }}", json_str(&k.name), join_items(&items)));
+            lines.push((format!("{pad}  {}: {{\n{}\n{pad}  }}", json_str(&k.name), join_items(&items)), None));
         }
     }
     if lines.is_empty() {
@@ -245,19 +247,17 @@ pub fn jsonc(view: &View, indent: usize) -> String {
     format!("{{\n{}\n{pad}}}", join_items(&lines))
 }
 
-/// Join with commas, keeping a `// →` comment after its comma.
-fn join_items(items: &[String]) -> String {
+/// Join with commas, keeping a collapsed child's `// →` comment after its comma without touching string values.
+fn join_items(items: &[(String, Option<String>)]) -> String {
     let n = items.len();
     items
         .iter()
         .enumerate()
-        .map(|(i, s)| {
-            if i + 1 == n {
-                return s.clone();
-            }
-            match s.find(" // →") {
-                Some(p) if !s[p..].contains('\n') => format!("{},{}", &s[..p], &s[p..]),
-                _ => format!("{s},"),
+        .map(|(i, (body, comment))| {
+            let comma = if i + 1 == n { "" } else { "," };
+            match comment {
+                Some(c) => format!("{body}{comma} // → {c}"),
+                None => format!("{body}{comma}"),
             }
         })
         .collect::<Vec<_>>()

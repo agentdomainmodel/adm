@@ -1,4 +1,4 @@
-//! `.adm` parser: a hand-written line parser that follows `spec/01` 8 exactly.
+//! `.adm` parser: a hand-written line parser that follows exactly.
 
 pub mod ast;
 
@@ -12,7 +12,7 @@ pub struct Parsed {
     pub warnings: Vec<Diagnostic>,
 }
 
-/// Parse a declaration file. A syntax error stops the parse (`spec/01` 8.5).
+/// Parse a declaration file. A syntax error stops the parse.
 /// A declaration file with nothing declared yet: only blank and comment lines. `adm init` leaves one,
 /// and it is the state before the first model is designed, not a syntax error.
 pub fn is_blank(src: &str) -> bool {
@@ -48,39 +48,50 @@ fn is_ws(c: char) -> bool {
     c == ' ' || c == '\t'
 }
 
-/// A cursor over one line.
+/// A cursor over one line. Tracks both byte offset and 1-based char column in O(1).
 struct Cur<'a> {
     s: &'a str,
     pos: usize,
+    col: u32,
     line: u32,
 }
 
 impl<'a> Cur<'a> {
     fn new(s: &'a str, line: u32) -> Self {
-        Cur { s, pos: 0, line }
+        Cur { s, pos: 0, col: 1, line }
     }
 
     fn rest(&self) -> &'a str {
         &self.s[self.pos..]
     }
 
-    fn col(&self) -> u32 {
-        self.s[..self.pos].chars().count() as u32 + 1
+    fn here(&self) -> Pos {
+        Pos { line: self.line, col: self.col }
     }
 
-    fn here(&self) -> Pos {
-        Pos { line: self.line, col: self.col() }
+    fn mark(&self) -> (usize, u32) {
+        (self.pos, self.col)
+    }
+
+    fn restore(&mut self, m: (usize, u32)) {
+        self.pos = m.0;
+        self.col = m.1;
+    }
+
+    fn advance_ascii(&mut self, n: usize) {
+        self.pos += n;
+        self.col += n as u32;
     }
 
     /// Skip spaces and tabs; return how many were skipped.
     fn ws(&mut self) -> usize {
-        let n = self.rest().chars().take_while(|c| is_ws(*c)).count();
-        self.pos += n; // spaces and tabs are one byte each
+        let n = self.rest().bytes().take_while(|&b| b == b' ' || b == b'\t').count();
+        self.advance_ascii(n); // spaces and tabs are one byte and one char each
         n
     }
 
     fn at_end(&self) -> bool {
-        self.rest().chars().all(is_ws)
+        self.rest().bytes().all(|b| b == b' ' || b == b'\t')
     }
 
     fn peek(&self) -> Option<char> {
@@ -90,9 +101,18 @@ impl<'a> Cur<'a> {
     /// Read a word: up to whitespace, `(` or `|` or the end.
     fn word(&mut self) -> Word {
         let pos = self.here();
-        let len: usize = self.rest().chars().take_while(|c| !is_ws(*c) && *c != '(' && *c != '|').map(char::len_utf8).sum();
+        let mut len = 0usize;
+        let mut chars = 0u32;
+        for c in self.rest().chars() {
+            if is_ws(c) || c == '(' || c == '|' {
+                break;
+            }
+            len += c.len_utf8();
+            chars += 1;
+        }
         let value = self.rest()[..len].to_string();
         self.pos += len;
+        self.col += chars;
         Word { value, pos }
     }
 
@@ -103,7 +123,9 @@ impl<'a> Cur<'a> {
             return Err("expected (title)".into());
         }
         let mut depth = 0usize;
+        let mut chars = 0u32;
         for (i, c) in self.rest().char_indices() {
+            chars += 1;
             match c {
                 '(' => depth += 1,
                 ')' => {
@@ -112,6 +134,7 @@ impl<'a> Cur<'a> {
                         let inner = &self.rest()[1..i];
                         let value = inner.trim().to_string();
                         self.pos += i + 1;
+                        self.col += chars;
                         if value.is_empty() {
                             return Err("empty (title)".into());
                         }
@@ -127,7 +150,9 @@ impl<'a> Cur<'a> {
     /// The rest of the line with trailing whitespace removed.
     fn rest_trimmed(&mut self) -> Word {
         let pos = self.here();
-        let value = self.rest().trim_end_matches(is_ws).to_string();
+        let rest = self.rest();
+        let value = rest.trim_end_matches(is_ws).to_string();
+        self.col += rest.chars().count() as u32;
         self.pos = self.s.len();
         Word { value, pos }
     }
@@ -186,14 +211,14 @@ fn parse_field_head(line: &str, line_no: u32) -> Result<FieldHead, (Pos, String)
                     return Err((t.pos, format!("invalid ref target `{}`", t.value)));
                 }
                 targets.push(t);
-                let save = c.pos;
+                let save = c.mark();
                 c.ws();
                 if c.peek() == Some('|') {
-                    c.pos += 1;
+                    c.advance_ascii(1);
                     c.ws();
                     continue;
                 }
-                c.pos = save;
+                c.restore(save);
                 break;
             }
             TypeExpr::Ref(targets)
@@ -248,7 +273,7 @@ fn parse_option_head(line: &str, line_no: u32) -> Result<OptionHead, (Pos, Strin
     Err((c.here(), "unexpected text after an option's (title)".into()))
 }
 
-/// Blocks that may hold fields or options (`spec/01` 8.3).
+/// Blocks that may hold fields or options.
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum ItemCtx {
     Entity,
@@ -272,7 +297,7 @@ struct Parser<'a> {
     file: String,
     warnings: Vec<Diagnostic>,
     removed: Vec<Removed>,
-    /// Blocks open around the current line (`spec/04` 0.3 input limit).
+    /// Blocks open around the current line (input limit).
     depth: usize,
 }
 
@@ -627,15 +652,15 @@ impl<'a> Parser<'a> {
         Ok(e)
     }
 
-    /// Decide what an item line is in a block that may hold fields or options (`spec/01` 8.3).
+    /// Decide what an item line is in a block that may hold fields or options.
     fn classify(&self, j: usize, ctx: ItemCtx) -> R<Line<'a>> {
         let line = self.lines[j];
         let mut c = self.cur(j);
         let kw = c.word();
-        let save = c.pos;
+        let save = c.mark();
         c.ws();
         let paren = c.peek() == Some('(');
-        c.pos = save;
+        c.restore(save);
         let line_no = j as u32 + 1;
         if ctx.text_slots().contains(&kw.value.as_str()) {
             if paren {
@@ -967,7 +992,7 @@ fn unreachable_option() {
     // `classify` returns options only for choice blocks.
 }
 
-/// `PATH op VALUE` or `PATH exists|absent` (`spec/01` 8.2).
+/// `PATH op VALUE` or `PATH exists|absent`.
 pub fn parse_condition(line: &str, line_no: u32) -> Result<Condition, (Pos, String)> {
     let mut c = Cur::new(line, line_no);
     c.ws();

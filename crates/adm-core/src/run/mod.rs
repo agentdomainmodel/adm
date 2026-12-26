@@ -1,4 +1,4 @@
-//! `run` commands: tokenizing and running without a shell (`spec/04` 3.3).
+//! `run` commands: tokenizing and running without a shell.
 
 use std::path::Path;
 
@@ -43,7 +43,7 @@ pub fn tokenize(cmd: &str) -> Result<Vec<String>, String> {
 /// Whether the program of a command is there: a path (with `/`) relative to `root`, or a name on the
 /// given `PATH` (the caller's; the core never reads the environment). Without a `PATH`, a bare name is
 /// taken as found: it cannot be judged.
-/// `Err` when a candidate could not be looked at (`D117`).
+/// `Err` when a candidate could not be looked at.
 pub fn program_found(program: &str, root: &Path, path: Option<&std::ffi::OsStr>) -> Result<bool, String> {
     let is_file = |p: &Path| match std::fs::metadata(p) {
         Ok(md) => Ok(md.is_file()),
@@ -77,16 +77,17 @@ mod tests {
     }
 }
 
-/// Limits on one `run` (`spec/04` 3.3).
+/// Limits on one `run`.
 #[derive(Debug, Clone, Copy)]
 pub struct Guard {
     pub timeout: std::time::Duration,
     pub max_stdout: usize,
+    pub max_stderr: usize,
 }
 
 impl Default for Guard {
     fn default() -> Self {
-        Guard { timeout: std::time::Duration::from_secs(30), max_stdout: 1024 * 1024 }
+        Guard { timeout: std::time::Duration::from_secs(30), max_stdout: 1024 * 1024, max_stderr: 1024 * 1024 }
     }
 }
 
@@ -94,7 +95,7 @@ impl Default for Guard {
 #[derive(Debug, Clone)]
 pub struct Output {
     pub exit_code: i32,
-    /// Standard output as the command wrote it, byte for byte (`spec/04` 3.3).
+    /// Standard output as the command wrote it, byte for byte.
     pub stdout: Vec<u8>,
     /// Captured standard error (empty when it went straight to adm's standard error).
     pub stderr: String,
@@ -113,7 +114,7 @@ pub enum RunError {
     TooLarge(usize),
 }
 
-/// Run a declared command without a shell in `root`, with `ADM_ROOT` set to `root` (`spec/04` 3.3).
+/// Run a declared command without a shell in `root`, with `ADM_ROOT` set to `root`.
 /// Arguments given at the call are appended as they are. Standard error is captured when
 /// `capture_stderr`, otherwise it goes to adm's own standard error.
 ///
@@ -140,7 +141,7 @@ pub fn execute(cmd: &str, args: &[String], root: &Path, guard: Guard, capture_st
 }
 
 /// Run a declared command directly on the CLI: no shell, working directory and `ADM_ROOT` set to
-/// `root`, inheriting stdio with no timeout or output cap (`spec/04` 3.3).
+/// `root`, inheriting stdio with no timeout or output cap.
 pub fn execute_streaming(cmd: &str, args: &[String], root: &Path) -> Result<i32, RunError> {
     use std::process::{Command, Stdio};
     let tokens = tokenize(cmd).map_err(RunError::Command)?;
@@ -181,6 +182,67 @@ fn drain(pipe: &mut impl std::io::Read, buf: &mut Vec<u8>, cap: usize) -> std::i
     }
 }
 
+/// Read what a non-blocking pipe holds now (bounded per call so continuous stderr cannot starve
+/// `stdout` or bypass `guard.timeout`), keeping at most `cap` bytes in `buf` and discarding the
+/// rest so the child cannot block on a full pipe. Sets `truncated` if any byte was discarded and
+/// returns `true` on EOF.
+#[cfg(unix)]
+fn drain_capped(pipe: &mut impl std::io::Read, buf: &mut Vec<u8>, cap: usize, truncated: &mut bool) -> std::io::Result<bool> {
+    const MAX_DRAIN_PER_CALL: usize = 256 * 1024;
+    let mut chunk = [0u8; 16 * 1024];
+    let mut read_total = 0usize;
+    loop {
+        match pipe.read(&mut chunk) {
+            Ok(0) => return Ok(true),
+            Ok(n) => {
+                if buf.len() < cap {
+                    let take = n.min(cap - buf.len());
+                    buf.extend_from_slice(&chunk[..take]);
+                    if take < n {
+                        *truncated = true;
+                    }
+                } else {
+                    *truncated = true;
+                }
+                read_total += n;
+                if read_total >= MAX_DRAIN_PER_CALL {
+                    return Ok(false);
+                }
+            }
+            Err(e) if e.kind() == std::io::ErrorKind::WouldBlock => return Ok(false),
+            Err(e) if e.kind() == std::io::ErrorKind::Interrupted => {}
+            Err(e) => return Err(e),
+        }
+    }
+}
+
+fn trim_incomplete_utf8(bytes: &[u8]) -> &[u8] {
+    let mut offset = 0usize;
+    while offset < bytes.len() {
+        match std::str::from_utf8(&bytes[offset..]) {
+            Ok(_) => return bytes,
+            Err(e) if e.error_len().is_none() => return &bytes[..offset + e.valid_up_to()],
+            Err(e) => {
+                // Keep any earlier invalid bytes as-is (handled by from_utf8_lossy) and inspect the tail.
+                offset += e.valid_up_to() + e.error_len().unwrap_or(1);
+            }
+        }
+    }
+    bytes
+}
+
+fn format_stderr(buf: &[u8], truncated: bool, cap: usize) -> String {
+    let slice = if truncated { trim_incomplete_utf8(buf) } else { buf };
+    let mut s = String::from_utf8_lossy(slice).into_owned();
+    if truncated {
+        if !s.is_empty() && !s.ends_with('\n') {
+            s.push('\n');
+        }
+        s.push_str(&format!("… (stderr truncated at {cap} bytes)"));
+    }
+    s
+}
+
 #[cfg(unix)]
 fn collect(mut child: std::process::Child, guard: Guard) -> Result<Collected, RunError> {
     use rustix::event::{PollFd, PollFlags, Timespec, poll};
@@ -202,6 +264,7 @@ fn collect(mut child: std::process::Child, guard: Guard) -> Result<Collected, Ru
     }
     let (mut out_buf, mut err_buf) = (Vec::new(), Vec::new());
     let (mut out_eof, mut err_eof) = (false, err.is_none());
+    let mut err_truncated = false;
     let mut exited = None;
     loop {
         if !out_eof {
@@ -212,11 +275,11 @@ fn collect(mut child: std::process::Child, guard: Guard) -> Result<Collected, Ru
             return Err(RunError::TooLarge(guard.max_stdout));
         }
         if let (false, Some(e)) = (err_eof, err.as_mut()) {
-            err_eof = drain(e, &mut err_buf, usize::MAX).map_err(io)?;
+            err_eof = drain_capped(e, &mut err_buf, guard.max_stderr, &mut err_truncated).map_err(io)?;
         }
         if let Some(status) = exited {
             // The command has ended and its pipes were read once more: descendants are not waited for.
-            return Ok((status, out_buf, String::from_utf8_lossy(&err_buf).into_owned()));
+            return Ok((status, out_buf, format_stderr(&err_buf, err_truncated, guard.max_stderr)));
         }
         exited = child.try_wait().map_err(io)?;
         if exited.is_some() {
@@ -259,11 +322,31 @@ fn collect(mut child: std::process::Child, guard: Guard) -> Result<Collected, Ru
         let n = (&mut out).take(limit as u64 + 1).read_to_end(&mut buf);
         (buf, n.map(|n| n > limit))
     });
+    let err_cap = guard.max_stderr;
     let err_reader = child.stderr.take().map(|mut e| {
         std::thread::spawn(move || {
-            let mut s = String::new();
-            let _ = e.read_to_string(&mut s);
-            s
+            let mut buf = Vec::new();
+            let mut truncated = false;
+            let mut chunk = [0u8; 16 * 1024];
+            loop {
+                match e.read(&mut chunk) {
+                    Ok(0) => break,
+                    Ok(n) => {
+                        if buf.len() < err_cap {
+                            let take = n.min(err_cap - buf.len());
+                            buf.extend_from_slice(&chunk[..take]);
+                            if take < n {
+                                truncated = true;
+                            }
+                        } else {
+                            truncated = true;
+                        }
+                    }
+                    Err(err) if err.kind() == std::io::ErrorKind::Interrupted => continue,
+                    Err(_) => break,
+                }
+            }
+            format_stderr(&buf, truncated, err_cap)
         })
     });
     let status = match child.wait_timeout(guard.timeout) {
@@ -299,10 +382,24 @@ mod exec_tests {
     #[test]
     fn guards() {
         let dir = std::env::temp_dir();
-        let short = Guard { timeout: std::time::Duration::from_millis(200), max_stdout: 1024 * 1024 };
+        let short = Guard { timeout: std::time::Duration::from_millis(200), ..Guard::default() };
         assert!(matches!(execute("sleep 5", &[], &dir, short, true), Err(RunError::Timeout(_))));
-        let small = Guard { timeout: std::time::Duration::from_secs(10), max_stdout: 10 };
+        let small = Guard { timeout: std::time::Duration::from_secs(10), max_stdout: 10, max_stderr: 1024 };
         assert!(matches!(execute("printf 01234567890123456789", &[], &dir, small, true), Err(RunError::TooLarge(10))));
+        let small_err = Guard { timeout: std::time::Duration::from_secs(10), max_stdout: 1024, max_stderr: 16 };
+        let o = execute("sh -c 'printf 0123456789abcdefghijklmnopqrstuvwxyz >&2; echo ok'", &[], &dir, small_err, true).expect("run");
+        assert_eq!(o.exit_code, 0);
+        assert_eq!(String::from_utf8_lossy(&o.stdout).trim(), "ok");
+        assert!(o.stderr.starts_with("0123456789abcdef"), "stderr: {}", o.stderr);
+        assert!(o.stderr.contains("stderr truncated at 16 bytes"), "stderr: {}", o.stderr);
+        // Continuous stderr flood still obeys timeout (does not starve the poll loop).
+        let flood_guard = Guard { timeout: std::time::Duration::from_millis(250), max_stdout: 1024, max_stderr: 64 };
+        assert!(matches!(execute("sh -c 'yes >&2'", &[], &dir, flood_guard, true), Err(RunError::Timeout(_))));
+        // Truncating mid-UTF-8 codepoint does not leave a stray replacement char.
+        let utf8_err = Guard { timeout: std::time::Duration::from_secs(10), max_stdout: 1024, max_stderr: 4 };
+        let o = execute("sh -c 'printf 가나다 >&2'", &[], &dir, utf8_err, true).expect("run");
+        assert!(!o.stderr.contains('\u{FFFD}'), "stray replacement char: {:?}", o.stderr);
+        assert!(o.stderr.starts_with("가\n… (stderr truncated at 4 bytes)"), "stderr: {:?}", o.stderr);
         let o = execute("sh -c 'echo $ADM_ROOT; exit 3'", &[], &dir, Guard::default(), true).expect("run");
         assert_eq!(o.exit_code, 3);
         let text = String::from_utf8_lossy(&o.stdout);
@@ -311,7 +408,7 @@ mod exec_tests {
 
     #[test]
     fn descendants_holding_the_pipe_are_not_waited_for() {
-        // spec/04 3.3: once the command ends, a background child that keeps the output pipe open is not waited for.
+        // Once the command ends, a background child that keeps the output pipe open is not waited for.
         let dir = std::env::temp_dir();
         let t = std::time::Instant::now();
         let o = execute("sh -c 'sleep 30 & echo {}'", &[], &dir, Guard::default(), true).expect("run");
@@ -322,7 +419,7 @@ mod exec_tests {
     #[test]
     fn the_time_limit_stops_the_whole_process_group() {
         let dir = std::env::temp_dir();
-        let short = Guard { timeout: std::time::Duration::from_millis(300), max_stdout: 1024 * 1024 };
+        let short = Guard { timeout: std::time::Duration::from_millis(300), ..Guard::default() };
         let marker = dir.join(format!("adm-run-group-{}", std::process::id()));
         let _ = std::fs::remove_file(&marker);
         let cmd = format!("sh -c '(sleep 1; touch {}) & sleep 30'", marker.display());

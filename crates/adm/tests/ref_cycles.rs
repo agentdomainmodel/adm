@@ -1,5 +1,5 @@
 //! `ref-cycle` is judged per group of Entities that reach each other, in time linear in the references
-//! (`spec/01` 5.2, `D120`). Listing every simple path took 16 s for 30 Entities with no cycle at all.
+//!. Listing every simple path took 16 s for 30 Entities with no cycle at all.
 
 mod common;
 

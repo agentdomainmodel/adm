@@ -1,4 +1,4 @@
-//! Scalar types: `number` and `date` (`spec/02` 3.1, `spec/04` 2.3). One parser each.
+//! Scalar types: `number` and `date`. One parser each.
 
 use std::cmp::Ordering;
 
@@ -46,7 +46,7 @@ pub fn parse_number(s: &str) -> Option<f64> {
     s.parse::<f64>().ok().filter(|v| v.is_finite())
 }
 
-/// The largest integer every JSON reader holds exactly (2^53, `D119`).
+/// The largest integer every JSON reader holds exactly (2^53).
 pub const MAX_EXACT_INTEGER: f64 = 9_007_199_254_740_992.0;
 
 /// Normalize a valid JSON number string to its exact mathematical decimal form
@@ -91,7 +91,7 @@ pub fn number_is_exact(text: &str, v: f64) -> bool {
     }
 }
 
-/// Whether a number literal is an integer too large to hold exactly (`D119`): `type-mismatch`.
+/// Whether a number literal is an integer too large to hold exactly: `type-mismatch`.
 pub fn integer_too_large(text: &str, v: f64) -> bool {
     !text.contains(['.', 'e', 'E']) && (v.abs() > MAX_EXACT_INTEGER || !number_is_exact(text, v))
 }
@@ -114,7 +114,7 @@ pub enum DateVal {
     Offset(jiff::Timestamp, jiff::civil::DateTime),
 }
 
-/// `YYYY-MM-DD` or `YYYY-MM-DDTHH:MM[:SS[.fff]][Z|±HH:MM]` (`spec/02` 3.1).
+/// `YYYY-MM-DD` or `YYYY-MM-DDTHH:MM[:SS[.fff]][Z|±HH:MM]`.
 pub fn parse_date(s: &str) -> Option<DateVal> {
     let b = s.as_bytes();
     let digits = |r: std::ops::Range<usize>| r.end <= b.len() && b[r].iter().all(u8::is_ascii_digit);
@@ -180,7 +180,7 @@ pub fn parse_date(s: &str) -> Option<DateVal> {
     Some(DateVal::Offset(ts, local))
 }
 
-/// Compare two dates (`spec/04` 2.3). `None` when they cannot be compared
+/// Compare two dates. `None` when they cannot be compared
 /// (one has an offset and the other is a local date-time).
 pub fn compare_dates(a: &DateVal, b: &DateVal) -> Option<Ordering> {
     use DateVal::*;

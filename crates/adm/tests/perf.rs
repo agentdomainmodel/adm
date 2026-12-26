@@ -1,4 +1,4 @@
-//! Performance budgets (`impl/architecture.md` 6). Run with:
+//! Performance budgets. Run with:
 //! `cargo test --release -p adm --test perf -- --ignored --nocapture`
 
 use adm_core::command::{Anchor, Context};
@@ -134,7 +134,7 @@ fn budgets() {
     let world = adm_core::command::world::World::open(&model).expect("world");
     use adm_core::command::search::SearchArgs;
     let mut search = |label: &str, args: SearchArgs| {
-        // Most of the candidates match: every one is judged on its canonical form (`impl/architecture.md` 6).
+        // Most of the candidates match: every one is judged on its canonical form.
         let r = adm_core::command::search::search(&ctx, &world, &args).expect("search");
         let budget = if r.total * 2 > N { 40 } else { 20 };
         let r = b.time(label, Some(budget), || adm_core::command::search::search(&ctx, &world, &args).expect("search"));
@@ -162,5 +162,32 @@ fn budgets() {
     let line = format!("{{\"id\":\"big\",\"tags\":[{}]}}", items.join(","));
     assert!(line.len() > 3_000_000);
     b.time("one jsonl line of 3+ MB, parsed", Some(1000), || adm_core::media::json::parse(&line, 1).is_ok());
-    assert!(b.0.is_empty(), "over budget (impl/architecture.md 6):\n{}", b.0.join("\n"));
+
+    // 8,000-line jsonl + 1 appended line incremental reindex (was 3.6 s due to O(N^2) FTS delete).
+    let jroot = std::env::temp_dir().join("adm-perf-jsonl-8k");
+    let _ = std::fs::remove_dir_all(&jroot);
+    std::fs::create_dir_all(jroot.join(".adm")).expect("dir");
+    std::fs::create_dir_all(jroot.join("adm_instances")).expect("dir");
+    std::fs::write(
+        jroot.join(".adm/model.adm"),
+        "model perf (성능) {\n  summary 성능\n}\n\nentity Log (기록) {\n  summary 기록\n  identity 기록\n  repository jsonl\n  text (내용) text required\n}\n",
+    )
+    .expect("model");
+    let mut base = String::new();
+    for i in 0..8_000 {
+        base.push_str(&format!("{{\"id\":\"l-{i}\",\"text\":\"관측 기록 {i} obs{i}\"}}\n"));
+    }
+    std::fs::write(jroot.join("adm_instances/Log.jsonl"), &base).expect("jsonl");
+    let jmodel = Model::load(&jroot, &LoadOptions::default()).expect("jmodel");
+    let _ = Index::open(&jmodel).expect("initial jsonl index");
+    let mut seq = 0usize;
+    b.time("jsonl 8k + 1 line reindex", Some(1000), || {
+        seq += 1;
+        let appended = format!("{base}{{\"id\":\"extra-{seq}\",\"text\":\"새로 추가 {seq}\"}}\n");
+        std::fs::write(jroot.join("adm_instances/Log.jsonl"), &appended).expect("append");
+        Index::open(&jmodel).expect("reindex")
+    });
+    let _ = std::fs::remove_dir_all(&jroot);
+
+    assert!(b.0.is_empty(), "over budget:\n{}", b.0.join("\n"));
 }

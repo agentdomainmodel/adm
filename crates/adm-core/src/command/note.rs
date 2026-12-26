@@ -1,4 +1,4 @@
-//! What every report shares in its JSON form (`spec/04` 4, `D113`): places are objects, computed facts
+//! What every report shares in its JSON form: places are objects, computed facts
 //! are typed, and the text output builds its sentences from these fields.
 
 use schemars::JsonSchema;
@@ -38,11 +38,11 @@ impl Location {
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, JsonSchema)]
 #[serde(tag = "kind", rename_all = "snake_case")]
 pub enum Note {
-    /// Declaration errors: instance checks did not run (`spec/03` 0).
+    /// Declaration errors: instance checks did not run.
     InstanceChecksSkipped,
     /// The declaration file holds nothing yet: there is nothing to check.
     NoModelDeclared,
-    /// Declaration errors: values computed from instances are left out (`spec/03` 0).
+    /// Declaration errors: values computed from instances are left out.
     InstanceDataSkipped,
     /// References from this `external` Entity are not in the index.
     ExternalIncomingNotIndexed { entity: String },
@@ -62,7 +62,7 @@ pub enum Note {
     InvalidValues { count: usize },
     /// Instances left unmatched because a date comparison mixed offsets.
     IncomparableDates { count: usize },
-    /// Files of another medium left in the Entity's default place after a medium change (`spec/04` 3.2).
+    /// Files of another medium left in the Entity's default place after a medium change.
     OldFilesRemain { place: String, single_file: bool },
     /// One or more `deprecated-*` declaration warnings appeared: point the agent at `adm guide upgrade`.
     DeprecatedDeclarations,

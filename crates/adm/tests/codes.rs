@@ -1,4 +1,4 @@
-//! Every stable diagnostic code is produced by at least one conformance case (`impl/architecture.md` 5).
+//! Every stable diagnostic code is produced by at least one conformance case.
 
 use std::path::Path;
 

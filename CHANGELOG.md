@@ -47,6 +47,13 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
   - Handles multi-space `ref` declarations, `where` values containing ` (` or trailing `{`, fields named `use`/`upstream`, full dotted child-Entity `where` paths (`Day.Stop exists`), `ref`-typed instance addresses in `where` values (without misclassifying `id`/`<Child>.id` or `text` conditions), and prose slots starting with `(` while preventing cross-Entity `body`/`where` false positives and deduplicating normalized `SKILL.md` paths.
   - Stopped reporting false `0 instances` lists for `external` Entities, child Entities, fields, and `choice` options—reporting `Note::ExternalNotSearched` (and `Note::ExternalIncomingNotIndexed` on root `Entity` targets referenced by `external` Entities) instead—while surfacing `Note::UnreadablePlaces` for unparsed instances across all targets.
   - Fixed multiline field values in `adm impact` text list output (`AddressLine::detail`) to fold line breaks onto one line and truncate >120 chars with `…` (keeping full raw values in JSON).
+- Hardened core validation, rendering, execution, and index performance:
+  - Added `ref` field `where` value validation (must be a valid `<Entity>/<id>` address targeting one of the field's declared target Entities) for both `spec where` (`where-invalid`) and `adm search --where` (`invalid-argument`).
+  - Fixed `adm read <Entity>/<id> <inside>` to accept odd-segment nested child-kind paths (such as `Day/day-1/Stop`) for both built-in and `external` Entities, so every `next: adm read … --offset …` pagination hint succeeds.
+  - Fixed `jsonc` rendering of `jsonl`/`external` instances so string values containing ` // →` are never corrupted by collapsed-child comment comma insertion.
+  - Added a captured `stderr` cap (1 MiB, UTF-8 boundary-safe truncation notice, bounded drain per poll tick so continuous `stderr` cannot starve `stdout` or bypass timeouts) for captured `run`/`op get` executions.
+  - Eliminated O(N²) FTS5 delete scans during incremental `jsonl` reindexing (aligning `fts.rowid` with `instances.rowid`, adding `field_values_path`, and switching bulk `yaml` edits to a single-pass rebuild) and made `.adm` parser column tracking O(1) on long single-line declarations.
+  - Cleaned removed internal `docs/spec` references from Rust comments, CLI `--help` (`adm run --help`), and generated `schemas/*.json` descriptions.
 
 ### Agents & Model Upgrades
 - Separated static session-start base rules (`adm prompt`) from dynamic model maps (`adm brief`) and on-demand reference guides (`adm guide modeling` / `adm guide upgrade`), preventing agents from re-opening base rules mid-session.
@@ -62,8 +69,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 - **Versions (`0.2` development cycle)**:
   - `ir_version`: `0.1.0` → `0.2.0`
   - `protocol_version`: `0.1` → `0.2`
-  - SQLite index `FORMAT_VERSION`: `7` → `9` (dropped `refs.to_upstream` in `8`; added `unreadable_places` and `invalid_values` tables in `9`; existing `.adm/index.db` caches rebuild automatically).
+  - SQLite index `FORMAT_VERSION`: `7` → `10` (dropped `refs.to_upstream` in `8`; added `unreadable_places` and `invalid_values` tables in `9`; aligned `fts.rowid` with `instances.rowid` and added `field_values_path` index in `10`; existing `.adm/index.db` caches rebuild automatically).
 - **`adm serve`**:
+  - **Breaking (`0.2`)**: Removed the `"watch": false` field from `initialize` responses and removed the special `watch`/`unwatch` error branch (they now return the standard `-32601` `method not found: <method>` error, keeping `adm serve` a pure stateless request/response protocol).
+  - Reject unknown parameter keys on every `adm serve` method with `-32602` (`invalid-argument`), preventing typos such as `dryRun` on `import` or removed params like `with_rules`/`field` from silently running with defaults.
   - Added `prompt` (no `root` required, 1:1 with `adm prompt --json`) and `init` (`{ root }`, 1:1 with `adm init --json`) to `initialize.methods`.
   - Added `guide` (no `root` required, 1:1 with `adm guide --json`) to `initialize.methods`. Calling `guide({ topic: "upgrade", from })` returns structured `upgrade` metadata (`impact`: `none` | `meaning_preserving` | `meaning_changing`, `milestones[]` with `version`, `track`, `summary`, `diagnostic_codes`) alongside the guide text, and rejects invalid SemVer or downgrade ranges with `-32602` (`invalid-argument`).
   - Removed `with_rules` from `brief` params. Hosts and plugins injecting session context should call `prompt` and `brief` separately.
@@ -76,6 +85,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
   - Added `awareness` (`AwarenessModel[]` / `AwarenessTarget` / `AwarenessTargetKind`), optional `awareness_warnings` (omitted when `0`), and optional `awareness_error` to `schemas/brief.json` (`BriefReport`).
   - Added `schemas/prompt.json` (`PromptReport`), `schemas/init.json` (`InitReport`, `InitStatus`), and `schemas/guide.json` (`GuideReport`, `UpgradeInfo`, `UpgradeMilestone`, `UpgradeImpact`, `UpgradeTrack`).
   - Removed upstream and shared-policy structures across `ir.json` (`IrModel.upstreams`, `Element::Policy/Use`, `PolicyScope::Shared`, `Policy.applied_to`, `Entity.uses/applied_policies`, `IrReport.upstream_problems`), `brief.json` (`BriefReport.upstreams`, `BriefUpstream`, `MapNote`, `MapKind::UseEntity/UseService`, `MapItem.upstream/note`), `model.json` (`ModelKind::Upstream`, `Latent*`, `AppliedPolicy`, `DeclFrom`, `RunsIn`, `OutRef.resolved`, `PolicyReach` upstream/shared variants, and upstream-only fields; added `ModelReport.run`), `check.json` (`RefStatus::Unavailable/Unchecked`, `RefLine.reason`), `impact.json` (`ImpactKind::Upstream*`, `ListKind::UpstreamRefs`), and shared `Note` (`UpstreamSkipped`, `UpstreamUnreadable`, `DownstreamUnknown`, and `IndexUnavailable.alias`).
+  - Fixed `adm ir --instance-schema`: stopped escaping `-` in `ref` target regex patterns (ensuring JavaScript `u`-mode / ECMA-262 compatibility) and allowed arbitrary JSON objects (`type: "object"` without `additionalProperties: false`) for fieldless `external` Entities whose `op get` output passes through as-is.
+  - Cleaned removed internal `spec/*` citations from generated `schemas/*.json` descriptions.
 
 ## [0.1.0] - 2026-12-23
 

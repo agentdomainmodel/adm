@@ -1,4 +1,4 @@
-//! `adm brief`: the entry map of a session (`spec/04` 1).
+//! `adm brief`: the entry map of a session.
 
 use super::world::World;
 use super::{Anchor, CmdError, Context};
@@ -23,7 +23,7 @@ pub enum MapKind {
     Service,
 }
 
-/// How a Service on the brief map is performed (`spec/04` 1.2).
+/// How a Service on the brief map is performed.
 #[derive(Debug, Clone, Serialize, JsonSchema)]
 #[serde(tag = "form", rename_all = "snake_case")]
 pub enum ServiceBrief {
@@ -72,7 +72,7 @@ pub struct MapItem {
     /// How a Service is performed (skill, run or prose).
     #[serde(skip_serializing_if = "Option::is_none")]
     pub service: Option<ServiceBrief>,
-    /// Policies of an Entity, by title: signposts that `adm model` unfolds in full (`spec/04` 1.2).
+    /// Policies of an Entity, by title: signposts that `adm model` unfolds in full.
     #[serde(skip_serializing_if = "Vec::is_empty", default)]
     pub policies: Vec<Titled>,
     /// Methods of an Entity, by title.
@@ -95,14 +95,14 @@ pub struct BriefReport {
     pub summary: Option<String>,
     /// The declaration file holds nothing yet: there is no map until the first model is designed.
     pub model_declared: bool,
-    /// A syntax error: there is no map (`spec/04` 1.3).
+    /// A syntax error: there is no map.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub syntax_error: Option<Diagnostic>,
     pub declaration_errors: usize,
     /// Number of `deprecated-*` declaration warnings in this model.
     #[serde(default, skip_serializing_if = "is_zero")]
     pub deprecation_warnings: usize,
-    /// Instance counts are left out because the declarations do not hold (`spec/03` 0).
+    /// Instance counts are left out because the declarations do not hold.
     pub instance_data_skipped: bool,
     /// Computed facts, such as unreadable places skipped while counting instances.
     pub notes: Vec<super::Note>,

@@ -1,4 +1,4 @@
-//! `adm serve` as a host drives it (`spec/05` 1): Content-Length framing, several model roots in one
+//! `adm serve` as a host drives it: Content-Length framing, several model roots in one
 //! process, answers current without a watcher, results equal to the CLI's `--json`, JSON-RPC errors.
 
 use serde_json::{Value, json};
@@ -81,7 +81,7 @@ fn a_host_session() {
     assert_eq!(init["result"]["protocol_version"], "0.2");
     assert_eq!(init["result"]["ir_version"], "0.2.0");
     assert_eq!(init["result"]["adm_version"], adm_core::VERSION);
-    assert_eq!(init["result"]["watch"], false);
+    assert!(init["result"].get("watch").is_none(), "watch field removed: {init}");
     assert!(init["result"]["methods"].as_array().is_some_and(|m| m.iter().any(|x| x == "guide")));
     assert!(init["result"]["methods"].as_array().is_some_and(|m| m.iter().any(|x| x == "prompt")));
     assert!(init["result"]["methods"].as_array().is_some_and(|m| m.iter().any(|x| x == "init")));
@@ -162,6 +162,22 @@ fn a_host_session() {
     assert_eq!(params["error"]["code"], -32602);
     let watch = h.call("watch", json!({ "root": one }));
     assert_eq!(watch["error"]["code"], -32601);
+    assert_eq!(watch["error"]["message"], "method not found: watch");
+    let unwatch = h.call("unwatch", json!({ "root": one }));
+    assert_eq!(unwatch["error"]["code"], -32601);
+    assert_eq!(unwatch["error"]["message"], "method not found: unwatch");
+    // Unknown arguments (such as camelCase typo `dryRun`) are rejected with -32602 without writing.
+    let bad_import = h.call(
+        "import",
+        json!({ "root": two, "entity": "Note", "instances": [{ "id": "typo", "text": "must not write" }], "dryRun": true }),
+    );
+    assert_eq!(bad_import["error"]["code"], -32602);
+    assert_eq!(bad_import["error"]["data"]["code"], "invalid-argument");
+    assert!(!two.join("adm_instances/Note/typo.yaml").exists(), "unknown arg typo must not write");
+    assert_eq!(h.call("brief", json!({ "root": one, "with_rules": true }))["error"]["code"], -32602);
+    assert_eq!(h.call("prompt", json!({ "extra": 1 }))["error"]["code"], -32602);
+    assert_eq!(h.call("guide", json!({ "topic": "modeling", "extra": true }))["error"]["code"], -32602);
+    assert_eq!(h.call("search", json!({ "root": one, "field": "text", "pattern": "a" }))["error"]["code"], -32602);
     // Export and import through the protocol.
     let exported = h.call("export", json!({ "root": one, "entity": "Note" }));
     assert_eq!(exported["result"].as_array().map(Vec::len), Some(2));
@@ -210,7 +226,7 @@ fn frame(body: &str) -> String {
 
 #[test]
 fn an_oversized_body_is_a_frame_error_and_ends_the_session() {
-    // spec/05 1.1, D114: a body over 64 MiB is answered with -32700 and the process ends; it is never allocated.
+    // a body over 64 MiB is answered with -32700 and the process ends; it is never allocated.
     let mut input = String::from("Content-Length: 99999999999999999\r\n\r\n{}");
     input.push_str(&frame(r#"{"jsonrpc":"2.0","id":2,"method":"shutdown"}"#));
     let (answers, _) = serve_raw(input.as_bytes());
@@ -223,7 +239,7 @@ fn an_oversized_body_is_a_frame_error_and_ends_the_session() {
 
 #[test]
 fn request_and_argument_errors_have_their_codes() {
-    // spec/05 1.1, D121: request shape errors -32600, wrong argument types and core invalid-argument -32602;
+    // request shape errors -32600, wrong argument types and core invalid-argument -32602;
     // a wrongly typed argument is never replaced by a default.
     let s = std::env::temp_dir().join(format!("adm-serve-args-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&s);

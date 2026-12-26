@@ -1,4 +1,4 @@
-//! Conformance cases: fixture model roots and expected command output (`impl/architecture.md` 5).
+//! Conformance cases: fixture model roots and expected command output.
 //!
 //! Each `tests/conformance/<area>/<case>.md` runs its commands in `<case>.in/`;
 //! `<case>.toml` cases set an environment or a working directory of their own.

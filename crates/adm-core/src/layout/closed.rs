@@ -1,16 +1,16 @@
-//! Layer 2: closed places hold only what the declarations say (`spec/02` 1.3, `spec/03` 4.1).
+//! Layer 2: closed places hold only what the declarations say.
 
 use super::{is_instance_name, jsonl_attachment_base};
 use crate::diag::{Diagnostic, codes};
 use crate::model::Model;
 use std::collections::BTreeSet;
 
-/// OS and git files that never count (`spec/02` 1.3).
+/// OS and git files that never count.
 pub fn is_meta(name: &str) -> bool {
     name == ".DS_Store" || name == ".gitkeep" || name.starts_with("._")
 }
 
-/// Why an entry can never be part of a closed place, whatever the place (`spec/02` 1.3, `D118`).
+/// Why an entry can never be part of a closed place, whatever the place.
 fn refusal(name: &std::ffi::OsStr, link: bool) -> Option<&'static str> {
     if link {
         Some("a symbolic link: adm does not follow links in closed places")
@@ -27,12 +27,12 @@ struct Entry {
     name: String,
     dir: bool,
     /// Why the entry can never be part of a closed place, whatever the place: a hidden name, a symbolic
-    /// link (adm does not follow them), a name that is not UTF-8 (`spec/02` 1.3, `D118`).
+    /// link (adm does not follow them), a name that is not UTF-8.
     refused: Option<&'static str>,
 }
 
 /// The entries of a closed place. A place that is not there has none; one that cannot be read is a
-/// diagnostic, not an empty place (`D117`).
+/// diagnostic, not an empty place.
 fn list(m: &Model, rel: &str, problems: &mut Vec<Diagnostic>) -> Option<Vec<Entry>> {
     let cannot =
         |what: &str, e: std::io::Error| Diagnostic::error(codes::PARSE_ERROR, what, 1, None, format!("cannot read the folder: {e}"));
@@ -77,7 +77,7 @@ fn list(m: &Model, rel: &str, problems: &mut Vec<Diagnostic>) -> Option<Vec<Entr
     Some(out)
 }
 
-/// First symlink component along `rel` inside `root`, if any (`spec/02` 1.3, `D118`).
+/// First symlink component along `rel` inside `root`, if any.
 pub fn symlink_along(root: &std::path::Path, rel: &str) -> Option<String> {
     let mut cur = std::path::PathBuf::new();
     let mut cur_rel = String::new();

@@ -1,4 +1,4 @@
-//! `where` conditions and their one judgment function (`spec/04` 2.3), and `pattern` matching (2.4).
+//! `where` conditions and their one judgment function, and `pattern` matching (2.4).
 //!
 //! `spec … where` and `adm search --where` share this code. The index only narrows candidates.
 
@@ -151,7 +151,7 @@ fn eval_entity(
             let field_path = join_dot(kind_prefix, &head);
             eval_field(&mut sub, f, e.field(&head).map(|c| &c.val), &group, &field_path, place, witness)
         } else {
-            false // not declared here: never matches (`spec/04` 2.4)
+            false // not declared here: never matches
         };
         if !ok {
             if !sub.invalid && !sub.incomparable {

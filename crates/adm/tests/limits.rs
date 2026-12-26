@@ -1,5 +1,5 @@
-//! Input safety limits (`spec/04` 0.3, `D114`): just under the nesting limit everything still works on an
-//! ordinary 2 MiB thread stack (a host links the core into its own threads, `spec/05` 1), and the rest of
+//! Input safety limits: just under the nesting limit everything still works on an
+//! ordinary 2 MiB thread stack (a host links the core into its own threads), and the rest of
 //! the engine (IR, checks, canonical form) never recurses deeper than the parsers let in.
 
 mod common;

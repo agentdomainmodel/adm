@@ -1,4 +1,4 @@
-//! `adm impact <target>`: what follows a change before making it (`spec/04` 3.1).
+//! `adm impact <target>`: what follows a change before making it.
 
 use super::world::World;
 use super::{Anchor, CmdError, Context};
@@ -8,7 +8,7 @@ use schemars::JsonSchema;
 use serde::Serialize;
 use std::collections::BTreeSet;
 
-/// Addresses listed before `--all` (`spec/04` 0.3).
+/// Addresses listed before `--all`.
 pub const GUARD: usize = 20;
 
 #[derive(Debug, Clone, Serialize, JsonSchema)]
@@ -140,7 +140,7 @@ pub struct ImpactReport {
     pub notes: Vec<super::Note>,
     /// Structural mentions in declarations (`ref` types, `body` lists, `where` paths).
     pub declarations: Vec<Mention>,
-    /// Instance data: `None` when declaration errors keep it out (`spec/03` 0).
+    /// Instance data: `None` when declaration errors keep it out.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub instances: Option<Vec<AddressList>>,
     /// Where the key or the title appears in text: letter matches, so there can be false positives.

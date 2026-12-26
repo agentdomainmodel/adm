@@ -1,4 +1,4 @@
-//! Where instances live: places, addresses and names (`spec/02` 1·2).
+//! Where instances live: places, addresses and names.
 
 pub mod closed;
 
@@ -52,7 +52,7 @@ pub fn clean(p: &Path) -> PathBuf {
     out
 }
 
-/// Default instance place of a root Entity (`spec/02` 1.1).
+/// Default instance place of a root Entity.
 pub fn default_place(entity: &str, medium: &str) -> String {
     match medium {
         "jsonl" => format!("adm_instances/{entity}.jsonl"),
@@ -65,12 +65,12 @@ pub fn place(entity: &ir::Entity) -> Option<String> {
     entity.repository.as_ref()?.resolved_path.clone()
 }
 
-/// The attachment folder base of a `jsonl` file: the path without `.jsonl` (`spec/02` 1.4).
+/// The attachment folder base of a `jsonl` file: the path without `.jsonl`.
 pub fn jsonl_attachment_base(place: &str) -> String {
     place.strip_suffix(".jsonl").unwrap_or(place).to_string()
 }
 
-/// Instance names: lowercase kebab-case (`spec/02` 2.1).
+/// Instance names: lowercase kebab-case.
 pub fn is_instance_name(s: &str) -> bool {
     !s.is_empty()
         && !s.starts_with('-')
@@ -79,7 +79,7 @@ pub fn is_instance_name(s: &str) -> bool {
         && s.chars().all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '-')
 }
 
-/// An address: `<Entity>/<id>`, split at the first `/` (`spec/02` 2.2).
+/// An address: `<Entity>/<id>`, split at the first `/`.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, PartialOrd, Ord)]
 pub struct Address {
     pub entity: String,
@@ -103,7 +103,7 @@ impl std::fmt::Display for Address {
 }
 
 /// Whether an I/O error says the path is not there: not found, or a parent that is not a folder.
-/// Any other error is a failure to read, reported as such (`D117`).
+/// Any other error is a failure to read, reported as such.
 pub fn absent(e: &std::io::Error) -> bool {
     matches!(e.kind(), std::io::ErrorKind::NotFound | std::io::ErrorKind::NotADirectory)
 }

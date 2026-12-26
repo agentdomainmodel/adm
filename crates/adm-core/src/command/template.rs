@@ -1,4 +1,4 @@
-//! Instance templates: how a file of an Entity is written, in the declaration's words (`spec/04` 2.1).
+//! Instance templates: how a file of an Entity is written, in the declaration's words.
 
 use crate::model::ir;
 

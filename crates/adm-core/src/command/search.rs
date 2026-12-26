@@ -1,4 +1,4 @@
-//! `adm search`: find instances by conditions across the closed world (`spec/04` 2.4).
+//! `adm search`: find instances by conditions across the closed world.
 
 use super::world::World;
 use super::{Anchor, CmdError, Context};
@@ -13,7 +13,7 @@ use schemars::JsonSchema;
 use serde::Serialize;
 use std::collections::{BTreeMap, BTreeSet};
 
-/// Results shown before `--all` (`spec/04` 2.4).
+/// Results shown before `--all`.
 pub const GUARD: usize = 20;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -130,7 +130,7 @@ fn is_file(e: &ir::Entity) -> bool {
     e.repository.as_ref().is_some_and(|r| r.medium != "external")
 }
 
-/// The Entities to search (`spec/04` 2.4 `<Entity>…`).
+/// The Entities to search (`<Entity>…`).
 fn targets<'w>(world: &'w World<'w>, names: &[String], notes: &mut Vec<super::Note>) -> Result<Vec<Target<'w>>, CmdError> {
     let mut out = Vec::new();
     if names.is_empty() {
@@ -160,7 +160,7 @@ fn targets<'w>(world: &'w World<'w>, names: &[String], notes: &mut Vec<super::No
     Ok(out)
 }
 
-/// Find a Specification: `<Spec>` or `<Entity>.<Spec>` (`spec/04` 2.4).
+/// Find a Specification: `<Spec>` or `<Entity>.<Spec>`.
 fn find_spec(world: &World, arg: &str, entities: &[String]) -> Result<(String, ir::Spec), CmdError> {
     let parts: Vec<&str> = arg.split('.').collect();
     let mut all: Vec<(String, ir::Spec)> = Vec::new();
@@ -243,7 +243,7 @@ pub fn search(ctx: &Context, world: &World, args: &SearchArgs) -> Result<SearchR
     let mut targets = targets(world, &names, &mut notes)?;
     let initial_decls: Vec<&ir::Entity> = targets.iter().map(|t| t.decl).collect();
     // A condition path must exist in some target and its value must fit some target; Entities without
-    // the path, or that cannot take the value (another choice, another type), never match (`spec/04` 2.4, `D116`).
+    // the path, or that cannot take the value (another choice, another type), never match.
     let fits = |decl: &ir::Entity, c: &Cond| -> Option<Result<(), String>> {
         let p = c.path.join(".");
         path::resolve_query(decl, &p).ok()?;
@@ -261,7 +261,7 @@ pub fn search(ctx: &Context, world: &World, args: &SearchArgs) -> Result<SearchR
     targets.retain(|t| conds.iter().all(|c| matches!(fits(t.decl, c), Some(Ok(())))));
     let active_decls: Vec<&ir::Entity> = targets.iter().map(|t| t.decl).collect();
     let check_decls: &[&ir::Entity] = if active_decls.is_empty() { &initial_decls } else { &active_decls };
-    // --values and --in name a field that holds values in some target (`spec/04` 2.4).
+    // --values and --in name a field that holds values in some target.
     let value_field = |decl: &ir::Entity, p: &str| -> Option<Result<(), String>> {
         let r = path::resolve(decl, p).ok()?;
         Some(match r.target {
@@ -590,7 +590,7 @@ pub fn search(ctx: &Context, world: &World, args: &SearchArgs) -> Result<SearchR
     Ok(report)
 }
 
-/// Instances worth judging: narrowed by the index, never judged by it (`impl/architecture.md` 3.4).
+/// Instances worth judging: narrowed by the index, never judged by it.
 fn candidates(
     t: &Target,
     conds: &[Cond],
@@ -650,7 +650,7 @@ fn candidates(
             (CmpOp::Eq | CmpOp::Gt | CmpOp::Ge | CmpOp::Lt | CmpOp::Le, "date") => {
                 // Written dates sort as text; a two-day margin covers offsets and date-only rules.
                 // Only a date-only value is comparable with every written date; otherwise judge all so
-                // offset mismatches are counted (`spec/04` 2.3).
+                // offset mismatches are counted.
                 let Some(crate::value::scalar::DateVal::Date(day)) = crate::value::scalar::parse_date(v) else {
                     continue;
                 };
@@ -684,7 +684,7 @@ fn candidates(
     }
 }
 
-/// Literals that begin every match of a pattern, lowercased: the index narrows by them (`spec/03` 2.2).
+/// Literals that begin every match of a pattern, lowercased: the index narrows by them.
 /// `None` when the pattern has no such finite set.
 pub fn literals(pattern: &str, case_insensitive: bool) -> Option<Vec<String>> {
     use regex_syntax::hir::literal::{ExtractKind, Extractor};
@@ -763,7 +763,7 @@ fn pattern_matches(ent: &CEnt, id: &str, re: &regex::Regex, field: Option<&str>)
     out
 }
 
-/// Addresses that point at `a` (and, with `both`, that `a` points at), with the field of each reference (`spec/04` 2.4).
+/// Addresses that point at `a` (and, with `both`, that `a` points at), with the field of each reference.
 fn related(
     world: &World,
     a: &Address,

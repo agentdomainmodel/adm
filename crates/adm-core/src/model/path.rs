@@ -1,4 +1,4 @@
-//! Field paths against a declaration (`spec/04` 2.3): `status`, `travelers.name`,
+//! Field paths against a declaration: `status`, `travelers.name`,
 //! `Day.Stop.place`, `payment.card.last4`.
 
 use super::ir;
@@ -210,9 +210,20 @@ pub fn check_condition(entity: &ir::Entity, path: &str, op: CmpOp, value: Option
                         return Err(format!("`{v}` is not an option of `{}`", f.key));
                     }
                 }
-                "text" | "ref" => {
+                "text" => {
                     if ordered {
-                        return Err(format!("`{}` is {}: use = or != (pattern for partial matches)", f.key, f.kind));
+                        return Err(format!("`{}` is text: use = or != (pattern for partial matches)", f.key));
+                    }
+                }
+                "ref" => {
+                    if ordered {
+                        return Err(format!("`{}` is ref: use = or != (pattern for partial matches)", f.key));
+                    }
+                    let Some(addr) = crate::layout::Address::parse(v) else {
+                        return Err(format!("`{v}` is not an address `<Entity>/<id>`"));
+                    };
+                    if !f.targets.contains(&addr.entity) {
+                        return Err(format!("`{}` targets {}, not `{}`", f.key, f.targets.join(" | "), addr.entity));
                     }
                 }
                 "number" if scalar::parse_number(v).is_none() => {

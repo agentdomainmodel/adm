@@ -1,4 +1,4 @@
-//! Layer 1: declaration checks (`spec/03` 4.1, `spec/01` 8.5).
+//! Layer 1: declaration checks.
 
 use super::{Model, path, read_skill};
 use crate::diag::{Diagnostic, codes};
@@ -38,7 +38,7 @@ impl<'a> Ck<'a> {
         self.out.push(Diagnostic::error(code, self.file.clone(), line, None, msg));
     }
 
-    /// Exactly one / at most one of a slot (`spec/01` 8.5).
+    /// Exactly one / at most one of a slot.
     fn count<T>(&mut self, items: &[T], pos_of: impl Fn(&T) -> Pos, at: Pos, slot: &str, what: &str, required: bool) {
         if required && items.is_empty() {
             self.err(codes::SLOT_MISSING, at, format!("{what} needs `{slot}`"));
@@ -85,7 +85,7 @@ impl<'a> Ck<'a> {
         }
     }
 
-    /// Model-level names: root Entities, Services, model-level Policies (`spec/01` 2).
+    /// Model-level names: root Entities, Services, model-level Policies.
     fn top_names(&mut self) {
         let mut seen: HashMap<String, &str> = HashMap::new();
         let mut file_media: HashMap<String, String> = HashMap::new();
@@ -154,7 +154,7 @@ impl<'a> Ck<'a> {
                 );
             }
         }
-        // Names inside the Entity block share one scope (including repository ops, `spec/01` 2).
+        // Names inside the Entity block share one scope (including repository ops).
         let mut seen: BTreeMap<String, &str> = BTreeMap::new();
         let mut names: Vec<(&ast::Word, &str)> = Vec::new();
         names.extend(e.fields.iter().map(|f| (&f.key, "field")));
@@ -402,7 +402,7 @@ impl<'a> Ck<'a> {
         }
     }
 
-    /// Common body checks for `op`, `method` and `service` (`spec/01` 5.5, 8.5).
+    /// Common body checks for `op`, `method` and `service` (8.5).
     fn activity(&mut self, a: &ast::Activity, kind: &str) {
         let what = format!("{kind} `{}`", a.name.value);
         self.count(&a.runs, |w| w.pos, a.name.pos, "run", &what, false);
@@ -445,7 +445,7 @@ impl<'a> Ck<'a> {
         }
     }
 
-    /// References between kinds must not form a cycle; self references are fine (`spec/01` 5.2).
+    /// References between kinds must not form a cycle; self references are fine.
     fn ref_cycles(&mut self) {
         let mut graph: BTreeMap<String, Vec<(String, Pos)>> = BTreeMap::new();
         fn collect(fields: &[ast::Field], out: &mut Vec<(String, Pos)>) {
@@ -474,7 +474,7 @@ impl<'a> Ck<'a> {
             }
         }
         // One report per group of Entities that reach each other (strongly connected component), in
-        // O(V + E): a cycle through its first member, at the edge that closes it (`D120`).
+        // O(V + E): a cycle through its first member, at the edge that closes it.
         for group in strong_components(&graph) {
             if group.len() < 2 {
                 continue;
@@ -569,7 +569,7 @@ fn strong_components(graph: &BTreeMap<String, Vec<(String, Pos)>>) -> Vec<Vec<St
 }
 
 /// Whether a model-relative path lies in `.adm/`: its first segment, ignoring case (`.Adm/x` is,
-/// `.admin/x` is not; `spec/02` 1.2, `D118`).
+/// `.admin/x` is not;).
 fn in_adm(rel: &str) -> bool {
     rel.split('/').next().is_some_and(|first| first.eq_ignore_ascii_case(".adm"))
 }

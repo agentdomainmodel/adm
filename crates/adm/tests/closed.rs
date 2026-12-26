@@ -1,4 +1,4 @@
-//! Closed places (`spec/02` 1.3, `D118`): a name that is not UTF-8 is an undeclared entry, not skipped.
+//! Closed places: a name that is not UTF-8 is an undeclared entry, not skipped.
 //! File systems that refuse such names (APFS) cannot hold the case; the test then checks nothing more.
 
 mod common;

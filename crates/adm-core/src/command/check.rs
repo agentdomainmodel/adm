@@ -1,4 +1,4 @@
-//! `adm check`: format checks in three layers (`spec/03` 4, `spec/04` 2.5).
+//! `adm check`: format checks in three layers.
 
 use super::world::World;
 use super::{Anchor, CmdError, Context, locate, not_found};
@@ -19,7 +19,7 @@ pub struct CheckArgs {
     pub all: bool,
 }
 
-/// How many diagnostics the text output shows before `--all` (`spec/04` 0.3).
+/// How many diagnostics the text output shows before `--all`.
 pub const GUARD: usize = 200;
 
 #[derive(Debug, Clone, Serialize, JsonSchema)]
@@ -33,7 +33,7 @@ pub struct CheckReport {
     pub warnings: usize,
     /// Computed facts, such as skipped layers.
     pub notes: Vec<super::Note>,
-    /// The single-instance part: Invariants and References (`spec/04` 2.5).
+    /// The single-instance part: Invariants and References.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub instance: Option<InstanceCheck>,
     /// Whether the text output may cut the list (`--all` lifts it).
@@ -251,7 +251,7 @@ fn check_external_payload_refs(
     Ok(())
 }
 
-/// `--check-external`: run `op get` once per external address the instances point at (`spec/03` 4.3).
+/// `--check-external`: run `op get` once per external address the instances point at.
 fn external_problems(world: &World, suppressed: &mut SuppressedUnreadable) -> Result<Vec<Diagnostic>, CmdError> {
     use crate::instance::external::{Got, get};
     use std::collections::BTreeMap;

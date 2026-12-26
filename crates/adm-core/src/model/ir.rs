@@ -1,4 +1,4 @@
-//! Standard model data (IR, `spec/04` 4). The Rust types are the schema's source of truth.
+//! Standard model data (IR). The Rust types are the schema's source of truth.
 
 use schemars::JsonSchema;
 use serde::Serialize;
@@ -103,7 +103,7 @@ pub struct Repository {
     pub span: Span,
 }
 
-/// Common IR shape for `op`, `method` and `service` (`spec/01` 5.5).
+/// Common IR shape for `op`, `method` and `service`.
 #[derive(Debug, Clone, Serialize, JsonSchema)]
 pub struct Activity {
     pub name: String,

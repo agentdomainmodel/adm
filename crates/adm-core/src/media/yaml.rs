@@ -1,4 +1,4 @@
-//! YAML → raw value tree with positions, no type coercion (`spec/02` 3.1).
+//! YAML → raw value tree with positions, no type coercion.
 //!
 //! Every scalar keeps the exact written text and whether it was quoted, so the
 //! declared type decides what it means. Duplicate keys are found here.
@@ -29,7 +29,7 @@ impl Node {
         }
     }
 
-    /// Unquoted `null`, `~` or nothing: no value in every type (`spec/02` 3.1).
+    /// Unquoted `null`, `~` or nothing: no value in every type.
     pub fn is_null(&self) -> bool {
         matches!(self, Node::Scalar { text, style: Style::Plain, .. } if text.is_empty() || text == "null" || text == "~")
     }
@@ -82,13 +82,13 @@ struct Builder {
     root: Option<Node>,
     docs: u32,
     line_offset: u32,
-    /// Nodes added by aliases so far (`spec/04` 0.3 input limit).
+    /// Nodes added by aliases so far (input limit).
     unfolded: usize,
 }
 
 /// Why a parse error that falls inside the value of a `<key>: <value>` line happened, and how to write the
 /// value instead: a text written plain breaks on `: `, on a YAML indicator at its start, or on text after
-/// a closing quote. A `|-` block takes every character as written (`spec/02` 3.1).
+/// a closing quote. A `|-` block takes every character as written.
 fn plain_value_hint(src: &str, at: At, line_offset: u32) -> Option<String> {
     let line = src.lines().nth(at.line.checked_sub(line_offset + 1)? as usize)?;
     let chars: Vec<char> = line.chars().collect();
@@ -254,7 +254,7 @@ mod tests {
 
     #[test]
     fn tags_are_ignored() {
-        // D126: a tag does not change what was written; the declaration gives the type.
+        // a tag does not change what was written; the declaration gives the type.
         let m = map("a: !!str 5\nb: !!int \"5\"\n");
         assert!(matches!(&m[0].1, Node::Scalar { text, style: Style::Plain, .. } if text == "5"));
         assert!(matches!(&m[1].1, Node::Scalar { text, style: Style::Quoted, .. } if text == "5"));

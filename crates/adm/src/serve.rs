@@ -1,7 +1,7 @@
-//! `adm serve`: stdio JSON-RPC 2.0 with LSP framing for hosts in other languages (`spec/05` 1).
+//! `adm serve`: stdio JSON-RPC 2.0 with LSP framing for hosts in other languages.
 //!
 //! Each request opens its model root afresh: the one-level `stat` comparison keeps every answer
-//! current without a watcher (`spec/03` 1.3). `watch`·`unwatch` are not offered in this version (`D100`).
+//! current without a file watcher.
 
 use adm_core::command::{self, Anchor, CmdError, Context};
 use serde_json::{Value, json};
@@ -84,7 +84,7 @@ pub fn serve(home: Option<PathBuf>, path: Option<std::ffi::OsString>) -> u8 {
                 continue;
             }
         };
-        // A batch, or a request without a string method, is not a request this server takes (`D121`).
+        // A batch, or a request without a string method, is not a request this server takes.
         let Some(obj) = msg.as_object() else {
             send(&mut out, &error(&Value::Null, -32600, "invalid request: send one JSON object per message (no batches)", None));
             continue;
@@ -101,7 +101,6 @@ pub fn serve(home: Option<PathBuf>, path: Option<std::ffi::OsString>) -> u8 {
                 "ir_version": adm_core::model::ir::IR_VERSION,
                 "adm_version": adm_core::VERSION,
                 "methods": METHODS,
-                "watch": false,
             })),
             "shutdown" => {
                 if let Some(id) = &id {
@@ -110,7 +109,6 @@ pub fn serve(home: Option<PathBuf>, path: Option<std::ffi::OsString>) -> u8 {
                 return 0;
             }
             "exit" => return 0,
-            "watch" | "unwatch" => Err((-32601, format!("method not found: {method} is not available in this version"), None)),
             m if METHODS.contains(&m) => call(m, &params, home.clone(), path.clone()).map_err(|e| {
                 let data = json!({ "code": e.code, "message": e.message });
                 let code = if e.code == "invalid-argument" { -32602 } else { -32000 };
@@ -130,7 +128,7 @@ fn bad(msg: impl Into<String>) -> CmdError {
     CmdError::cannot_run("invalid-argument", msg)
 }
 
-/// An argument of the wrong type is an error, never a default (`spec/05` 1.1, `D121`).
+/// An argument of the wrong type is an error, never a default.
 fn given<'v>(p: &'v Value, k: &str) -> Option<&'v Value> {
     p.get(k).filter(|v| !v.is_null())
 }
@@ -173,18 +171,30 @@ fn to_value<T: serde::Serialize>(r: &T) -> Result<Value, CmdError> {
     serde_json::to_value(r).map_err(|e| CmdError::failed("internal", e.to_string()))
 }
 
-/// One command method: the same report as the CLI's `--json` (`spec/04` 4).
+fn reject_unknown_keys(p: &Value, method: &str, allowed: &[&str]) -> Result<(), CmdError> {
+    let Some(obj) = p.as_object() else { return Ok(()) };
+    let mut unknown: Vec<&str> = obj.keys().map(String::as_str).filter(|k| !allowed.contains(k)).collect();
+    unknown.sort_unstable();
+    if let Some(first) = unknown.first() {
+        return Err(bad(format!("unknown argument `{first}` for `{method}`")));
+    }
+    Ok(())
+}
+
+/// One command method: the same report as the CLI's `--json`.
 fn call(method: &str, p: &Value, home: Option<PathBuf>, path: Option<std::ffi::OsString>) -> Result<Value, CmdError> {
     if method == "prompt" {
         if !(p.is_null() || p.is_object()) {
             return Err(bad("`params` must be an object"));
         }
+        reject_unknown_keys(p, method, &[])?;
         return to_value(&adm_core::guide::prompt());
     }
     if method == "guide" {
         if !(p.is_null() || p.is_object()) {
             return Err(bad("`params` must be an object"));
         }
+        reject_unknown_keys(p, method, &["topic", "part", "from"])?;
         let topic = s(p, "topic")?;
         let part = s(p, "part")?;
         let from = s(p, "from")?;
@@ -194,6 +204,7 @@ fn call(method: &str, p: &Value, home: Option<PathBuf>, path: Option<std::ffi::O
         if !p.is_object() {
             return Err(bad("init takes `root`: the folder to initialize"));
         }
+        reject_unknown_keys(p, method, &["root"])?;
         let root = s(p, "root")?.ok_or_else(|| bad("init takes `root`: the folder to initialize"))?;
         if root.is_empty() {
             return Err(bad("`root` cannot be empty"));
@@ -202,6 +213,40 @@ fn call(method: &str, p: &Value, home: Option<PathBuf>, path: Option<std::ffi::O
         let root = adm_core::layout::clean(&cwd.join(adm_core::layout::expand_home(&root, home.as_deref())));
         return to_value(&command::init::run(&root, home.as_deref())?);
     }
+    if !p.is_object() {
+        return Err(bad("every method takes `root`: the model root"));
+    }
+    let allowed: &[&str] = match method {
+        "brief" => &["root"],
+        "model" => &["root", "target"],
+        "read" => &["root", "address", "inside", "depth", "offset", "limit", "all"],
+        "search" => &[
+            "root",
+            "entities",
+            "where",
+            "spec",
+            "pattern",
+            "case_sensitive",
+            "in",
+            "show",
+            "ref_to",
+            "related_to",
+            "values",
+            "count",
+            "sort",
+            "offset",
+            "limit",
+            "all",
+        ],
+        "check" => &["root", "address", "check_external", "all"],
+        "impact" => &["root", "target", "all"],
+        "export" => &["root", "entity", "out"],
+        "import" => &["root", "entity", "instances", "file", "dry_run"],
+        "run" => &["root", "target", "args"],
+        "ir" => &["root", "instance_schema"],
+        _ => return Err(bad(format!("unknown method {method}"))),
+    };
+    reject_unknown_keys(p, method, allowed)?;
     let root = s(p, "root")?.ok_or_else(|| bad("every method takes `root`: the model root"))?;
     if root.is_empty() {
         return Err(bad("`root` cannot be empty"));

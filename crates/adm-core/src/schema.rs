@@ -1,4 +1,4 @@
-//! JSON Schemas: the IR and every `--json` report (generated from the Rust types, `spec/04` 4),
+//! JSON Schemas: the IR and every `--json` report (generated from the Rust types),
 //! and the canonical form of one Entity (`adm ir --instance-schema`).
 
 use crate::model::ir;
@@ -73,12 +73,24 @@ fn fields_object(fields: &[ir::Field], children: &[ir::Entity]) -> Map<String, V
     obj
 }
 
+/// Escape a literal for an ECMA-262 regex (compatible with JS `u` mode, where `\-` outside a character class is invalid).
+fn escape_ecma_regex(s: &str) -> String {
+    let mut out = String::with_capacity(s.len());
+    for c in s.chars() {
+        if matches!(c, '\\' | '^' | '$' | '.' | '*' | '+' | '?' | '(' | ')' | '[' | ']' | '{' | '}' | '|' | '/') {
+            out.push('\\');
+        }
+        out.push(c);
+    }
+    out
+}
+
 fn scalar(f: &ir::Field) -> Value {
     match f.kind.as_str() {
         "number" => json!({"type": "number"}),
         "date" => json!({"type": "string", "pattern": DATE}),
         "ref" => {
-            let alts: Vec<String> = f.targets.iter().map(|t| regex::escape(t)).collect();
+            let alts: Vec<String> = f.targets.iter().map(|t| escape_ecma_regex(t)).collect();
             json!({"type": "string", "pattern": format!("^({})/.+$", alts.join("|"))})
         }
         "group" => Value::Object(fields_object(&f.fields, &[])),
@@ -123,12 +135,19 @@ fn field(f: &ir::Field) -> Value {
 }
 
 /// JSON Schema (Draft 2020-12) of an Entity's canonical form: closed objects, `title` and `description`
-/// from the declaration (`spec/04` 4). `"id"` is not part of the canonical form.
+/// from the declaration. `"id"` is not part of the canonical form.
+/// An `external` Entity with no declared fields or child Entities accepts any JSON object (`op get` passes through).
 pub fn instance_schema(e: &ir::Entity) -> Value {
     let mut obj = Map::new();
     obj.insert("$schema".into(), json!("https://json-schema.org/draft/2020-12/schema"));
     obj.insert("title".into(), json!(e.title));
     obj.insert("description".into(), json!(e.summary));
-    obj.extend(fields_object(&e.fields, &e.entities));
+    let passthrough_external =
+        e.repository.as_ref().is_some_and(|r| r.medium == "external") && e.fields.is_empty() && e.entities.is_empty();
+    if passthrough_external {
+        obj.insert("type".into(), json!("object"));
+    } else {
+        obj.extend(fields_object(&e.fields, &e.entities));
+    }
     Value::Object(obj)
 }

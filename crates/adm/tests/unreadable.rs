@@ -1,4 +1,4 @@
-//! What cannot be read is a diagnostic, not "nothing" (`D117`, `impl/architecture.md` 1 principle 7):
+//! What cannot be read is a diagnostic, not "nothing" (principle 7):
 //! folders and files the process may not read, made so with permissions.
 
 #![cfg(unix)]

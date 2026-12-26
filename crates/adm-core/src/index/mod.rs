@@ -1,7 +1,7 @@
-//! `index.db`: a purely derived cache of the file instances (`spec/03` 0~2).
+//! `index.db`: a purely derived cache of the file instances.
 //!
-//! Freshness comes from a one-level `stat` comparison on every open (`spec/03` 1.2).
-//! The index narrows candidates; final judgments read the canonical form (`impl/architecture.md` 1).
+//! Freshness comes from a one-level `stat` comparison on every open.
+//! The index narrows candidates; final judgments read the canonical form.
 
 use crate::diag::{Diagnostic, Severity};
 use crate::instance::{self, Instance};
@@ -16,7 +16,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
 
 /// Bump when the tables or what goes in them change: every index rebuilds itself.
-pub const FORMAT_VERSION: &str = "9";
+pub const FORMAT_VERSION: &str = "10";
 
 #[derive(Debug, thiserror::Error)]
 #[error("index: {message}")]
@@ -32,12 +32,12 @@ impl From<rusqlite::Error> for IndexError {
 }
 
 impl IndexError {
-    /// The file is not an SQLite database or is damaged: remove it and build it again (`spec/03` 0).
+    /// The file is not an SQLite database or is damaged: remove it and build it again.
     fn is_broken(&self) -> bool {
         matches!(self.code, Some(rusqlite::ErrorCode::NotADatabase | rusqlite::ErrorCode::DatabaseCorrupt))
     }
 
-    /// The index cannot be written here (a read-only model root): an in-memory index serves (`spec/03` 3).
+    /// The index cannot be written here (a read-only model root): an in-memory index serves.
     fn is_unwritable(&self) -> bool {
         matches!(self.code, Some(rusqlite::ErrorCode::ReadOnly | rusqlite::ErrorCode::CannotOpen | rusqlite::ErrorCode::PermissionDenied))
     }
@@ -70,6 +70,7 @@ const INDEXES: &str = "
 CREATE INDEX IF NOT EXISTS instances_path ON instances(path);
 CREATE INDEX IF NOT EXISTS field_values_lookup ON field_values(entity, field_path, text_val);
 CREATE INDEX IF NOT EXISTS field_values_id ON field_values(entity, id);
+CREATE INDEX IF NOT EXISTS field_values_path ON field_values(path);
 CREATE INDEX IF NOT EXISTS field_values_num ON field_values(entity, field_path, num_val) WHERE num_val IS NOT NULL;
 CREATE INDEX IF NOT EXISTS refs_to ON refs(to_entity, to_id);
 CREATE INDEX IF NOT EXISTS refs_from ON refs(from_entity, from_id);
@@ -82,14 +83,14 @@ CREATE INDEX IF NOT EXISTS invalid_values_path ON invalid_values(path);
 
 const DROP_INDEXES: &str = "
 DROP INDEX IF EXISTS instances_path; DROP INDEX IF EXISTS field_values_lookup; DROP INDEX IF EXISTS field_values_id;
-DROP INDEX IF EXISTS field_values_num; DROP INDEX IF EXISTS refs_to; DROP INDEX IF EXISTS refs_from;
-DROP INDEX IF EXISTS refs_path; DROP INDEX IF EXISTS problems_path;
+DROP INDEX IF EXISTS field_values_path; DROP INDEX IF EXISTS field_values_num; DROP INDEX IF EXISTS refs_to;
+DROP INDEX IF EXISTS refs_from; DROP INDEX IF EXISTS refs_path; DROP INDEX IF EXISTS problems_path;
 DROP INDEX IF EXISTS invalid_values_entity_field; DROP INDEX IF EXISTS invalid_values_entity_id;
 DROP INDEX IF EXISTS invalid_values_path;
 ";
 
 /// Lowercase letter by letter, without the context rules of whole strings (a word-final `Σ` stays `σ`), and
-/// `ς` as `σ`: the folding case-insensitive matching uses, so narrowing never drops a match (`spec/04` 2.4).
+/// `ς` as `σ`: the folding case-insensitive matching uses, so narrowing never drops a match.
 pub fn fold(s: &str) -> String {
     s.chars().flat_map(char::to_lowercase).map(|c| if c == 'ς' { 'σ' } else { c }).collect()
 }
@@ -135,7 +136,7 @@ struct Stat {
     ino: i64,
 }
 
-/// Nanoseconds since 1970 of a time, negative before it (`spec/03` 1.2).
+/// Nanoseconds since 1970 of a time, negative before it.
 pub fn unix_ns(t: std::time::SystemTime) -> i64 {
     match t.duration_since(std::time::UNIX_EPOCH) {
         Ok(d) => i64::try_from(d.as_nanos()).unwrap_or(i64::MAX),
@@ -149,7 +150,7 @@ fn stat(p: &Path) -> Option<Stat> {
     let m = match std::fs::metadata(p) {
         Ok(m) => m,
         Err(e) if crate::layout::absent(&e) => return None,
-        // There but its fingerprint cannot be taken: track it untrusted, so reading it reports why (`D117`).
+        // There but its fingerprint cannot be taken: track it untrusted, so reading it reports why.
         Err(_) => return Some(Stat { mtime_ns: i64::MIN, size: -1, ino: 0 }),
     };
     let mtime_ns = m.modified().map(unix_ns).unwrap_or(i64::MIN);
@@ -177,7 +178,7 @@ pub struct UnreadablePlace {
     pub message: String,
 }
 
-/// The current instance files and unreadable places: one level per place (`spec/03` 1.1).
+/// The current instance files and unreadable places: one level per place.
 fn scan(m: &Model) -> (Vec<Tracked>, Vec<UnreadablePlace>) {
     let mut out = Vec::new();
     let mut unreadable = Vec::new();
@@ -186,7 +187,7 @@ fn scan(m: &Model) -> (Vec<Tracked>, Vec<UnreadablePlace>) {
         let Some(place) = &r.resolved_path else { continue };
         match r.medium.as_str() {
             "jsonl" => {
-                // A symbolic link is refused by `adm check` and never read (`spec/02` 1.3, `D118`).
+                // A symbolic link is refused by `adm check` and never read.
                 if let Some(link) = crate::layout::closed::symlink_along(&m.root, place) {
                     unreadable.push(UnreadablePlace {
                         entity: e.name.clone(),
@@ -245,7 +246,7 @@ struct Parsed {
 /// The longest text the `where` equality lookup index holds (bytes); longer ones are narrowed by FTS.
 const LOOKUP_MAX_BYTES: usize = 256;
 
-/// The time unit within which a same-size edit cannot be told apart by the fingerprint (`D115`).
+/// The time unit within which a same-size edit cannot be told apart by the fingerprint.
 const RACY_UNIT_NS: i64 = 1_000_000_000;
 
 fn parse_file(m: &Model, t: &Tracked) -> Parsed {
@@ -286,7 +287,7 @@ impl Row {
     }
 
     /// The canonical form, read back through the declaration. Stored data the index cannot read back is
-    /// an index fault, not an empty instance (`D117`).
+    /// an index fault, not an empty instance.
     pub fn canonical(&self, decl: &ir::Entity) -> Result<CEnt, IndexError> {
         let raw = json::parse(&self.data, 1).map_err(|e| IndexError {
             message: format!("stored data of {}/{} cannot be read: {}", self.entity, self.id, e.message),
@@ -319,7 +320,7 @@ fn ensure_gitignore(root: &Path) {
 
 impl Index {
     /// Open (or create) the model's index and bring it up to date. A broken `index.db` is removed and built
-    /// again; a model root where the index cannot be written gets an in-memory index (`spec/03` 0·3, `D117`).
+    /// again; a model root where the index cannot be written gets an in-memory index.
     pub fn open(m: &Model) -> Result<Index, IndexError> {
         let path = m.root.join(".adm/index.db");
         let mut rebuilt = false;
@@ -367,7 +368,7 @@ impl Index {
                 let format: Option<String> =
                     tx.query_row("SELECT value FROM meta WHERE key='format_version'", [], |r| r.get(0)).optional()?;
                 if format.as_deref() != Some(FORMAT_VERSION) {
-                    // Another format: drop everything; the tables are rebuilt from the files (`spec/03` 0).
+                    // Another format: drop everything; the tables are rebuilt from the files.
                     tx.execute_batch(
                         "DROP TABLE IF EXISTS files; DROP TABLE IF EXISTS instances; DROP TABLE IF EXISTS field_values;
                          DROP TABLE IF EXISTS refs; DROP TABLE IF EXISTS problems; DROP TABLE IF EXISTS unreadable_places;
@@ -389,7 +390,7 @@ impl Index {
         Ok(ix)
     }
 
-    /// Stat comparison: re-read added and changed files, drop removed ones (`spec/03` 1.2).
+    /// Stat comparison: re-read added and changed files, drop removed ones.
     /// What changed since the index was last brought up to date.
     fn plan<'t>(
         conn: &Connection,
@@ -415,7 +416,7 @@ impl Index {
             for row in rows {
                 let (p, s, indexed_ns) = row?;
                 // Modified in the same second as it was indexed, or later: the fingerprint cannot tell
-                // a same-size edit apart, so the file is read again (racy-git, `D115`).
+                // a same-size edit apart, so the file is read again (racy-git).
                 if s.mtime_ns == i64::MIN || s.mtime_ns.div_euclid(RACY_UNIT_NS) >= indexed_ns.div_euclid(RACY_UNIT_NS) {
                     racy.insert(p.clone());
                 }
@@ -430,10 +431,15 @@ impl Index {
         let changed: Vec<&Tracked> = current.iter().filter(|t| stored.get(&t.rel) != Some(&t.stat) || racy.contains(&t.rel)).collect();
         let present: BTreeSet<&str> = current.iter().map(|t| t.rel.as_str()).collect();
         let removed: Vec<String> = stored.keys().filter(|p| !present.contains(p.as_str())).cloned().collect();
+        // When a bulk edit touches most files in a large model, dropping secondary indexes and
+        // rebuilding in one pass is much faster than maintaining every index per deleted/inserted row.
+        if !full && changed.len() + removed.len() >= 1000 && (changed.len() + removed.len()) * 2 >= current.len().max(1) {
+            return Ok(SyncPlan { full: true, changed: current.iter().collect(), removed: vec![], unreadable_changed: true });
+        }
         Ok(SyncPlan { full, changed, removed, unreadable_changed })
     }
 
-    /// Stat comparison: re-read added and changed files, drop removed ones (`spec/03` 1.2).
+    /// Stat comparison: re-read added and changed files, drop removed ones.
     /// The decision is made again under the write lock, so concurrent callers never apply stale plans.
     fn sync(&mut self, m: &Model) -> Result<(), IndexError> {
         let (current, current_unreadable) = scan(m);
@@ -442,7 +448,7 @@ impl Index {
             return Ok(());
         }
         if first.full {
-            // A pure cache: a lost write only means a rebuild on the next call (`spec/03` 0).
+            // A pure cache: a lost write only means a rebuild on the next call.
             self.conn.execute_batch("PRAGMA synchronous=OFF;")?;
         }
         let tx = self.conn.transaction_with_behavior(rusqlite::TransactionBehavior::Immediate)?;
@@ -476,26 +482,28 @@ impl Index {
             }
         }
         {
-            let mut del_files = tx.prepare("DELETE FROM files WHERE path=?")?;
-            let mut del_inst = tx.prepare("DELETE FROM instances WHERE path=?")?;
-            let mut del_vals = tx.prepare("DELETE FROM field_values WHERE entity=? AND id=?")?;
-            let mut del_refs = tx.prepare("DELETE FROM refs WHERE path=?")?;
-            let mut del_probs = tx.prepare("DELETE FROM problems WHERE path=?")?;
-            let mut del_inv = tx.prepare("DELETE FROM invalid_values WHERE path=?")?;
-            let mut sel_fts = tx.prepare("SELECT entity, id FROM instances WHERE path=?")?;
-            let mut del_fts = tx.prepare("DELETE FROM fts WHERE entity=? AND id=?")?;
-            let gone = removed.iter().chain(changed.iter().map(|t| &t.rel));
-            for p in gone {
-                let ids: Vec<(String, String)> = sel_fts.query_map([p], |r| Ok((r.get(0)?, r.get(1)?)))?.collect::<Result<_, _>>()?;
-                for (e, id) in ids {
-                    del_fts.execute(params![e, id])?;
-                    del_vals.execute(params![e, id])?;
+            if !full {
+                let mut del_files = tx.prepare("DELETE FROM files WHERE path=?")?;
+                let mut del_inst = tx.prepare("DELETE FROM instances WHERE path=?")?;
+                let mut del_vals = tx.prepare("DELETE FROM field_values WHERE path=?")?;
+                let mut del_refs = tx.prepare("DELETE FROM refs WHERE path=?")?;
+                let mut del_probs = tx.prepare("DELETE FROM problems WHERE path=?")?;
+                let mut del_inv = tx.prepare("DELETE FROM invalid_values WHERE path=?")?;
+                let mut sel_fts = tx.prepare("SELECT rowid FROM instances WHERE path=?")?;
+                let mut del_fts = tx.prepare("DELETE FROM fts WHERE rowid=?")?;
+                let gone = removed.iter().chain(changed.iter().map(|t| &t.rel));
+                for p in gone {
+                    let rowids: Vec<i64> = sel_fts.query_map([p], |r| r.get(0))?.collect::<Result<_, _>>()?;
+                    for rid in rowids {
+                        del_fts.execute([rid])?;
+                    }
+                    del_vals.execute([p])?;
+                    del_files.execute([p])?;
+                    del_inst.execute([p])?;
+                    del_refs.execute([p])?;
+                    del_probs.execute([p])?;
+                    del_inv.execute([p])?;
                 }
-                del_files.execute([p])?;
-                del_inst.execute([p])?;
-                del_refs.execute([p])?;
-                del_probs.execute([p])?;
-                del_inv.execute([p])?;
             }
             let mut ins_file = tx.prepare("INSERT OR REPLACE INTO files VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)")?;
             let mut ins_inst = tx.prepare("INSERT OR IGNORE INTO instances VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)")?;
@@ -503,7 +511,7 @@ impl Index {
             let mut ins_ref = tx.prepare("INSERT INTO refs VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)")?;
             let mut ins_prob = tx.prepare("INSERT INTO problems VALUES (?, ?, ?, ?, ?, ?)")?;
             let mut ins_inv = tx.prepare("INSERT INTO invalid_values VALUES (?, ?, ?, ?, ?)")?;
-            let mut ins_fts = tx.prepare("INSERT INTO fts(tokens, entity, id) VALUES (?, ?, ?)")?;
+            let mut ins_fts = tx.prepare("INSERT INTO fts(rowid, tokens, entity, id) VALUES (?, ?, ?, ?)")?;
             for p in &parsed {
                 let t = &p.file;
                 ins_file.execute(params![
@@ -524,7 +532,12 @@ impl Index {
                 for i in &p.instances {
                     let data = i.data.to_json().to_string();
                     let (off, len) = i.offset.map_or((None, None), |(o, l)| (Some(o as i64), Some(l as i64)));
-                    ins_inst.execute(params![i.entity, i.id, t.rel, i.line, off, len, i.mtime_ms, i.broken, data, i.unparsed])?;
+                    let inserted =
+                        ins_inst.execute(params![i.entity, i.id, t.rel, i.line, off, len, i.mtime_ms, i.broken, data, i.unparsed])?;
+                    if inserted == 0 {
+                        continue;
+                    }
+                    let rid = tx.last_insert_rowid();
                     for slot in &i.invalid_slots {
                         ins_inv.execute(params![i.entity, i.id, slot.child_path, slot.field_path, t.rel])?;
                     }
@@ -537,7 +550,7 @@ impl Index {
                         text.push('\n');
                         text.push_str(&l.text);
                     }
-                    ins_fts.execute(params![bigrams(&text).join(" "), i.entity, i.id])?;
+                    ins_fts.execute(params![rid, bigrams(&text).join(" "), i.entity, i.id])?;
                     if let Some(decl) = decl {
                         for r in canon::refs(decl, &i.data) {
                             let Some(a) = Address::parse(&r.target) else { continue };
@@ -837,7 +850,7 @@ impl Index {
         Ok(st.query_map([], Self::ref_row)?.collect::<Result<_, _>>()?)
     }
 
-    /// References whose target is missing among file instances (a join, `spec/03` 4).
+    /// References whose target is missing among file instances (a join).
     pub fn dangling_local(&self) -> Result<Vec<RefRow>, IndexError> {
         let mut st = self.conn.prepare(
             "SELECT r.from_entity, r.from_id, r.from_path, r.field_path, r.to_entity, r.to_id, r.line, r.col, r.path
@@ -876,7 +889,7 @@ impl Index {
 
     /// Instances with a leaf at `field_path` equal to `text`.
     /// Long texts (over 256 bytes) are not stored for lookups, which keeps a rebuild in budget
-    /// (`impl/architecture.md` 6): for them the answer is `None` and the caller narrows another way.
+    ///: for them the answer is `None` and the caller narrows another way.
     pub fn ids_with_text(&self, entity: &str, field_path: &str, text: &str) -> Result<Option<BTreeSet<String>>, IndexError> {
         if text.len() > LOOKUP_MAX_BYTES {
             return Ok(None);
@@ -904,7 +917,7 @@ impl Index {
 mod version_tests {
     use super::*;
 
-    /// An index written by another adm version is rebuilt (`spec/03` 0, `D115`).
+    /// An index written by another adm version is rebuilt.
     #[test]
     fn another_adm_version_rebuilds() {
         let root = std::env::temp_dir().join(format!("adm-index-version-{}", std::process::id()));

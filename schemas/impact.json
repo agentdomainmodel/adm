@@ -32,7 +32,7 @@
       }
     },
     "instances": {
-      "description": "Instance data: `None` when declaration errors keep it out (`spec/03` 0).",
+      "description": "Instance data: `None` when declaration errors keep it out.",
       "type": [
         "array",
         "null"
@@ -61,7 +61,7 @@
   ],
   "$defs": {
     "Anchor": {
-      "description": "How the model root was chosen (`spec/04` 1.5).",
+      "description": "How the model root was chosen.",
       "oneOf": [
         {
           "description": "`ADM_ROOT`.",
@@ -100,7 +100,7 @@
       "description": "A computed fact a report adds to its result: the state behind a `→` line of the text output.",
       "oneOf": [
         {
-          "description": "Declaration errors: instance checks did not run (`spec/03` 0).",
+          "description": "Declaration errors: instance checks did not run.",
           "type": "object",
           "properties": {
             "kind": {
@@ -126,7 +126,7 @@
           ]
         },
         {
-          "description": "Declaration errors: values computed from instances are left out (`spec/03` 0).",
+          "description": "Declaration errors: values computed from instances are left out.",
           "type": "object",
           "properties": {
             "kind": {
@@ -302,7 +302,7 @@
           ]
         },
         {
-          "description": "Files of another medium left in the Entity's default place after a medium change (`spec/04` 3.2).",
+          "description": "Files of another medium left in the Entity's default place after a medium change.",
           "type": "object",
           "properties": {
             "kind": {

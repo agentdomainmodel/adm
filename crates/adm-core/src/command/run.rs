@@ -1,4 +1,4 @@
-//! `adm run <target> [args…]`: run any declared `run` activity (`op`, `method`, `service`) (`spec/04` 3.3).
+//! `adm run <target> [args…]`: run any declared `run` activity (`op`, `method`, `service`).
 
 use super::{Anchor, CmdError, Context};
 use crate::model::{Model, ir};
@@ -88,7 +88,7 @@ pub fn run(ctx: &Context, target: &str, args: &[String], capture_stderr: bool) -
     })
 }
 
-/// Run an activity directly on the CLI: inherit stdio with no time or output cap (`spec/04` 3.3).
+/// Run an activity directly on the CLI: inherit stdio with no time or output cap.
 pub fn stream(ctx: &Context, target: &str, args: &[String]) -> Result<i32, CmdError> {
     let model = ctx.open()?;
     let act = resolve(&model, target)?;
