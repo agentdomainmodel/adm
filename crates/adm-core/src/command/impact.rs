@@ -3,6 +3,7 @@
 use super::world::World;
 use super::{Anchor, CmdError, Context};
 use crate::model::{Model, ir};
+use crate::syntax::ast;
 use schemars::JsonSchema;
 use serde::Serialize;
 use std::collections::BTreeSet;
@@ -72,14 +73,27 @@ pub struct AddressLine {
 }
 
 impl AddressLine {
-    /// The text after the address: `Day/day-1 › stay → Lodging/x`, `Day/day-1 › 한라산`.
+    /// The single-line text after the address: `Day/day-1 › stay → Lodging/x`, `Day/day-1 › 한라산`.
     pub fn detail(&self) -> String {
         let inside = if self.inside.is_empty() { String::new() } else { format!("{} › ", self.inside) };
         match (&self.field, &self.to, &self.value) {
             (Some(f), Some(t), _) => format!("{inside}{f} → {t}"),
-            (_, _, Some(v)) => format!("{inside}{v}"),
+            (_, _, Some(v)) => format!("{inside}{}", one_line_value(v)),
             _ => String::new(),
         }
+    }
+}
+
+const VALUE_MAX_CHARS: usize = 120;
+
+fn one_line_value(v: &str) -> String {
+    let flat = v.replace("\r\n", " ").replace(['\n', '\r'], " ");
+    if flat.chars().count() > VALUE_MAX_CHARS {
+        let mut cut: String = flat.chars().take(VALUE_MAX_CHARS).collect();
+        cut.push('…');
+        cut
+    } else {
+        flat
     }
 }
 
@@ -205,72 +219,264 @@ fn resolve<'m>(m: &'m Model, t: &str) -> Result<Target<'m>, CmdError> {
     }
 }
 
-/// The declaration lines of a model that mention a word in a structural slot.
-fn structural(m: &Model, wanted: &dyn Fn(&str) -> bool) -> Vec<Mention> {
-    let mut out = Vec::new();
-    for (i, line) in m.source.lines().enumerate() {
-        let t = line.trim();
-        let Some((kw, rest)) = t.split_once(char::is_whitespace) else { continue };
-        let words: Vec<&str> = match kw {
-            "body" => rest.split_whitespace().collect(),
-            _ => {
-                // `<key> (<title>) ref A | B`, and `where` conditions `<path> <op> …`.
-                if let Some(pos) = t.find(") ref ") {
-                    t[pos + 6..].split(['|', ' ']).filter(|w| !w.is_empty() && *w != "many" && *w != "required" && *w != "{").collect()
-                } else if crate::syntax::parse_condition(t, 0).is_ok() && !t.contains(" (") {
-                    vec![kw]
-                } else {
-                    vec![]
-                }
-            }
-        };
-        if words.iter().any(|w| wanted(w)) {
-            out.push(Mention { file: m.file_label(), line: i as u32 + 1, text: t.trim_end_matches('{').trim_end().to_string() });
+fn line_text(m: &Model, line: u32, strip_open_brace: bool) -> String {
+    let t = m.source_lines(line, line);
+    let t = t.trim();
+    if strip_open_brace { t.trim_end_matches('{').trim_end().to_string() } else { t.to_string() }
+}
+
+fn finalize_mentions(out: &mut Vec<Mention>) {
+    out.sort_by(|a, b| a.file.cmp(&b.file).then_with(|| a.line.cmp(&b.line)));
+    out.dedup_by(|a, b| a.file == b.file && a.line == b.line);
+}
+
+fn is_ref_or_unresolved(m: &Model, root_name: &str, field_path: &str) -> bool {
+    let Some(root) = m.entity(root_name) else { return true };
+    match crate::model::path::resolve_query(root, field_path) {
+        Ok(crate::model::path::QueryResolved { target: crate::model::path::QueryTarget::Field(f), .. }) => f.kind == "ref",
+        Ok(crate::model::path::QueryResolved {
+            target: crate::model::path::QueryTarget::Entity(_) | crate::model::path::QueryTarget::Id,
+            ..
+        }) => false,
+        Err(_) => true,
+    }
+}
+
+fn collect_ref_fields_in_fields(m: &Model, fields: &[ast::Field], target_entity: &str, out: &mut Vec<Mention>) {
+    for f in fields {
+        if let ast::TypeExpr::Ref(targets) = &f.ty
+            && targets.iter().any(|w| w.value == target_entity)
+        {
+            out.push(Mention { file: m.file_label(), line: f.lines.start, text: line_text(m, f.lines.start, f.has_block) });
+        }
+        collect_ref_fields_in_fields(m, &f.fields, target_entity, out);
+        for o in &f.options {
+            collect_ref_fields_in_fields(m, &o.fields, target_entity, out);
         }
     }
+}
+
+fn collect_ref_fields_in_entity(m: &Model, e: &ast::EntityBlock, target_entity: &str, out: &mut Vec<Mention>) {
+    collect_ref_fields_in_fields(m, &e.fields, target_entity, out);
+    for c in &e.entities {
+        collect_ref_fields_in_entity(m, c, target_entity, out);
+    }
+}
+
+fn for_each_where_condition(e: &ast::EntityBlock, mut f: impl FnMut(&ast::Condition)) {
+    for s in &e.specs {
+        for w in &s.wheres {
+            for c in &w.conditions {
+                f(c);
+            }
+        }
+    }
+}
+
+fn entity_declarations(m: &Model, target_entity: &str) -> Vec<Mention> {
+    let mut out = Vec::new();
+    let prefix = format!("{target_entity}/");
+    for item in &m.ast.items {
+        let ast::TopItem::Entity(e) = item else { continue };
+        collect_ref_fields_in_entity(m, e, target_entity, &mut out);
+        for_each_where_condition(e, |c| {
+            if c.value.as_deref().is_some_and(|v| v.starts_with(&prefix)) && is_ref_or_unresolved(m, &e.name.value, &c.path.value) {
+                out.push(Mention { file: m.file_label(), line: c.pos.line, text: line_text(m, c.pos.line, false) });
+            }
+        });
+    }
+    finalize_mentions(&mut out);
     out
 }
 
-/// Text slots and `SKILL.md` files where the key or the title appears.
+fn inside_declarations(m: &Model, root_name: &str, path: &[String]) -> Vec<Mention> {
+    let mut out = Vec::new();
+    let Some(e) = m.entity_ast(root_name) else { return out };
+    let full = path.join(".");
+    let prefix = format!("{full}.");
+    if path.len() == 1 {
+        for r in &e.repositories {
+            for b in &r.bodies {
+                for w in b {
+                    if w.value == full {
+                        out.push(Mention { file: m.file_label(), line: w.pos.line, text: line_text(m, w.pos.line, false) });
+                    }
+                }
+            }
+        }
+    }
+    for_each_where_condition(e, |c| {
+        if c.path.value == full || c.path.value.starts_with(&prefix) {
+            out.push(Mention { file: m.file_label(), line: c.pos.line, text: line_text(m, c.pos.line, false) });
+        }
+    });
+    finalize_mentions(&mut out);
+    out
+}
+
+fn field_declarations(m: &Model, root_name: &str, path: &str) -> Vec<Mention> {
+    let mut out = Vec::new();
+    let Some(e) = m.entity_ast(root_name) else { return out };
+    let prefix = format!("{path}.");
+    if !path.contains('.') {
+        for r in &e.repositories {
+            for b in &r.bodies {
+                for w in b {
+                    if w.value == path {
+                        out.push(Mention { file: m.file_label(), line: w.pos.line, text: line_text(m, w.pos.line, false) });
+                    }
+                }
+            }
+        }
+    }
+    for_each_where_condition(e, |c| {
+        if c.path.value == path || c.path.value.starts_with(&prefix) {
+            out.push(Mention { file: m.file_label(), line: c.pos.line, text: line_text(m, c.pos.line, false) });
+        }
+    });
+    finalize_mentions(&mut out);
+    out
+}
+
+fn option_declarations(m: &Model, root_name: &str, field: &str, option: &str) -> Vec<Mention> {
+    let mut out = Vec::new();
+    let Some(e) = m.entity_ast(root_name) else { return out };
+    let fp = format!("{field}.{option}");
+    let prefix = format!("{fp}.");
+    for_each_where_condition(e, |c| {
+        if c.path.value == fp || c.path.value.starts_with(&prefix) || (c.path.value == field && c.value.as_deref() == Some(option)) {
+            out.push(Mention { file: m.file_label(), line: c.pos.line, text: line_text(m, c.pos.line, false) });
+        }
+    });
+    finalize_mentions(&mut out);
+    out
+}
+
+fn instance_declarations(m: &Model, addr: &crate::layout::Address) -> Vec<Mention> {
+    let mut out = Vec::new();
+    let key = addr.to_string();
+    for item in &m.ast.items {
+        let ast::TopItem::Entity(e) = item else { continue };
+        for_each_where_condition(e, |c| {
+            if c.value.as_deref() == Some(key.as_str()) && is_ref_or_unresolved(m, &e.name.value, &c.path.value) {
+                out.push(Mention { file: m.file_label(), line: c.pos.line, text: line_text(m, c.pos.line, false) });
+            }
+        });
+    }
+    finalize_mentions(&mut out);
+    out
+}
+
+fn scan_text(m: &Model, t: &ast::Text, hit: &dyn Fn(&str) -> bool, out: &mut Vec<Mention>) {
+    if t.multiline {
+        for (idx, l) in t.value.split('\n').enumerate() {
+            if hit(l) {
+                let line = t.pos.line + idx as u32;
+                out.push(Mention { file: m.file_label(), line, text: snippet(m.source_lines(line, line).trim()) });
+            }
+        }
+    } else if hit(&t.value) {
+        let line = t.pos.line;
+        out.push(Mention { file: m.file_label(), line, text: snippet(m.source_lines(line, line).trim()) });
+    }
+}
+
+fn scan_texts(m: &Model, texts: &[ast::Text], hit: &dyn Fn(&str) -> bool, out: &mut Vec<Mention>) {
+    for t in texts {
+        scan_text(m, t, hit, out);
+    }
+}
+
+fn scan_policy_texts(m: &Model, p: &ast::PolicyBlock, hit: &dyn Fn(&str) -> bool, out: &mut Vec<Mention>) {
+    scan_texts(m, &p.summary, hit, out);
+    scan_texts(m, &p.rule, hit, out);
+    scan_texts(m, &p.rationale, hit, out);
+}
+
+fn scan_field_texts(m: &Model, f: &ast::Field, hit: &dyn Fn(&str) -> bool, out: &mut Vec<Mention>) {
+    scan_texts(m, &f.descriptions, hit, out);
+    for sub in &f.fields {
+        scan_field_texts(m, sub, hit, out);
+    }
+    for o in &f.options {
+        scan_texts(m, &o.descriptions, hit, out);
+        for sub in &o.fields {
+            scan_field_texts(m, sub, hit, out);
+        }
+    }
+}
+
+fn scan_entity_texts(m: &Model, e: &ast::EntityBlock, hit: &dyn Fn(&str) -> bool, out: &mut Vec<Mention>) {
+    scan_texts(m, &e.summary, hit, out);
+    scan_texts(m, &e.identity, hit, out);
+    scan_texts(m, &e.invariants, hit, out);
+    for r in &e.repositories {
+        scan_texts(m, &r.ids, hit, out);
+        for op in &r.ops {
+            scan_texts(m, &op.descriptions, hit, out);
+        }
+    }
+    for f in &e.fields {
+        scan_field_texts(m, f, hit, out);
+    }
+    for p in &e.policies {
+        scan_policy_texts(m, p, hit, out);
+    }
+    for s in &e.specs {
+        scan_texts(m, &s.criteria, hit, out);
+    }
+    for method in &e.methods {
+        scan_texts(m, &method.descriptions, hit, out);
+    }
+    for c in &e.entities {
+        scan_entity_texts(m, c, hit, out);
+    }
+}
+
+/// Text slots (parsed from the AST) and `SKILL.md` files where the key or the title appears.
 fn text_candidates(m: &Model, unreadable: &mut Vec<super::Note>, key: &str, title: &str) -> Vec<Mention> {
     let word = regex::Regex::new(&format!(r"(^|[^A-Za-z0-9_-]){}($|[^A-Za-z0-9_-])", regex::escape(key))).ok();
     let hit = |s: &str| word.as_ref().is_some_and(|w| w.is_match(s)) || (!title.is_empty() && s.contains(title));
     let mut out = Vec::new();
-    let slots = ["summary", "identity", "description", "invariant", "rule", "rationale", "criteria", "id"];
-    let mut in_multi = false;
-    for (i, line) in m.source.lines().enumerate() {
-        let t = line.trim();
-        if in_multi {
-            if t == "\"\"\"" {
-                in_multi = false;
-            } else if hit(t) {
-                out.push(Mention { file: m.file_label(), line: i as u32 + 1, text: snippet(t) });
-            }
-            continue;
-        }
-        let Some((kw, rest)) = t.split_once(char::is_whitespace) else { continue };
-        if !slots.contains(&kw) || rest.trim_start().starts_with('(') && !rest.contains(") ") {
-            continue;
-        }
-        if rest.trim() == "\"\"\"" {
-            in_multi = true;
-            continue;
-        }
-        if hit(rest) {
-            out.push(Mention { file: m.file_label(), line: i as u32 + 1, text: snippet(t) });
+    scan_texts(m, &m.ast.model.summary, &hit, &mut out);
+    for p in &m.ast.model.policies {
+        scan_policy_texts(m, p, &hit, &mut out);
+    }
+    for item in &m.ast.items {
+        match item {
+            ast::TopItem::Entity(e) => scan_entity_texts(m, e, &hit, &mut out),
+            ast::TopItem::Service(s) => scan_texts(m, &s.descriptions, &hit, &mut out),
         }
     }
+    finalize_mentions(&mut out);
     // SKILL.md files of the model's own Skills.
     let mut skills: BTreeSet<String> = BTreeSet::new();
+    let mut push_skill = |path: &str| {
+        if let Ok(norm) = crate::layout::normalize_rel(path) {
+            skills.insert(norm);
+        }
+    };
     for e in m.root_entities() {
-        skills.extend(e.methods.iter().filter_map(|x| x.skill.as_ref().map(|s| s.path.clone())));
+        for x in &e.methods {
+            if let Some(s) = &x.skill {
+                push_skill(&s.path);
+            }
+        }
         if let Some(r) = &e.repository {
-            skills.extend(r.ops.iter().filter_map(|x| x.skill.as_ref().map(|s| s.path.clone())));
+            for x in &r.ops {
+                if let Some(s) = &x.skill {
+                    push_skill(&s.path);
+                }
+            }
         }
     }
-    skills.extend(m.services().filter_map(|s| s.skill.as_ref().map(|sk| sk.path.clone())));
+    for s in m.services() {
+        if let Some(sk) = &s.skill {
+            push_skill(&sk.path);
+        }
+    }
     for p in skills {
-        let rel = format!("{}/SKILL.md", p.trim_end_matches('/'));
+        let rel = format!("{p}/SKILL.md");
         let text = match std::fs::read(m.root.join(&rel)).map(crate::media::decode) {
             Ok(Ok(t)) => t,
             // A missing SKILL.md is adm check's to report; one that cannot be read loses its mentions.
@@ -356,11 +562,12 @@ pub fn run(ctx: &Context, target: &str, all: bool) -> Result<ImpactReport, CmdEr
         Target::Entity(e) => {
             r.kind = ImpactKind::Entity;
             r.title = e.title.clone();
-            let name = e.name.clone();
-            r.declarations = structural(&model, &|w| w == name);
+            r.declarations = entity_declarations(&model, &e.name);
             r.candidates = text_candidates(&model, &mut r.notes, &e.name, &e.title);
             if let Some(w) = &world {
-                if e.repository.as_ref().is_some_and(|x| x.medium != "external") {
+                if e.repository.as_ref().is_some_and(|x| x.medium == "external") {
+                    r.notes.push(super::Note::ExternalNotSearched { entity: e.name.clone() });
+                } else if e.repository.is_some() {
                     unreadable_entities.insert(e.name.clone());
                     let mut lines: Vec<AddressLine> = w
                         .own
@@ -384,6 +591,13 @@ pub fn run(ctx: &Context, target: &str, all: bool) -> Result<ImpactReport, CmdEr
                 let listed: BTreeSet<String> = refs.addresses.iter().map(|a| a.address.clone()).collect();
                 collect_incoming_unverified(w, &e.name, &listed, &mut unreadable_entities, &mut invalid_count)?;
                 lists.push(refs);
+                for other in model.root_entities() {
+                    if other.repository.as_ref().is_some_and(|x| x.medium == "external")
+                        && super::check::targets_of(other).contains(&e.name)
+                    {
+                        r.notes.push(super::Note::ExternalIncomingNotIndexed { entity: other.name.clone() });
+                    }
+                }
             }
         }
         Target::Inside { root, path } => {
@@ -394,15 +608,17 @@ pub fn run(ctx: &Context, target: &str, all: bool) -> Result<ImpactReport, CmdEr
                 Ok(crate::model::path::Target::Entity(c)) => c.title.clone(),
                 _ => String::new(),
             };
-            r.declarations = structural(&model, &|w| w == leaf || w.starts_with(&format!("{}.", path.join("."))));
+            r.declarations = inside_declarations(&model, &root.name, path);
             r.candidates = text_candidates(&model, &mut r.notes, &leaf, &r.title);
             if let Some(w) = &world {
-                if root.repository.as_ref().is_some_and(|x| x.medium != "external") {
+                if root.repository.as_ref().is_some_and(|x| x.medium == "external") {
+                    r.notes.push(super::Note::ExternalNotSearched { entity: root.name.clone() });
+                } else {
                     unreadable_entities.insert(root.name.clone());
+                    let (list, inv) = holders(w, root, &path.join("."), None)?;
+                    invalid_count += inv;
+                    lists.push(list);
                 }
-                let (list, inv) = holders(w, root, &path.join("."), None)?;
-                invalid_count += inv;
-                lists.push(list);
             }
         }
         Target::Field { root, path } => {
@@ -413,16 +629,17 @@ pub fn run(ctx: &Context, target: &str, all: bool) -> Result<ImpactReport, CmdEr
             };
             r.title = f.map(|f| f.title.clone()).unwrap_or_default();
             let leaf = path.rsplit('.').next().unwrap_or(path).to_string();
-            let p = path.clone();
-            r.declarations = structural(&model, &|w| w == leaf || w == p || w.starts_with(&format!("{p}.")));
+            r.declarations = field_declarations(&model, &root.name, path);
             r.candidates = text_candidates(&model, &mut r.notes, &leaf, &r.title);
             if let Some(w) = &world {
-                if root.repository.as_ref().is_some_and(|x| x.medium != "external") {
+                if root.repository.as_ref().is_some_and(|x| x.medium == "external") {
+                    r.notes.push(super::Note::ExternalNotSearched { entity: root.name.clone() });
+                } else {
                     unreadable_entities.insert(root.name.clone());
+                    let (list, inv) = holders(w, root, path, None)?;
+                    invalid_count += inv;
+                    lists.push(list);
                 }
-                let (list, inv) = holders(w, root, path, None)?;
-                invalid_count += inv;
-                lists.push(list);
             }
         }
         Target::Option { root, field, option } => {
@@ -433,29 +650,17 @@ pub fn run(ctx: &Context, target: &str, all: bool) -> Result<ImpactReport, CmdEr
                 }
                 _ => String::new(),
             };
-            let fp = format!("{field}.{option}");
-            let fq = field.clone();
-            let opt = option.clone();
-            r.declarations = structural(&model, &|w| w == fp || w.starts_with(&format!("{fp}.")));
-            // `where` conditions `<field> = <option>`.
-            for (i, line) in model.source.lines().enumerate() {
-                if let Ok(c) = crate::syntax::parse_condition(line.trim(), 0)
-                    && c.path.value == fq
-                    && c.value.as_deref() == Some(opt.as_str())
-                    && !line.contains(" (")
-                {
-                    r.declarations.push(Mention { file: model.file_label(), line: i as u32 + 1, text: line.trim().into() });
-                }
-            }
-            r.declarations.sort_by_key(|m| m.line);
+            r.declarations = option_declarations(&model, &root.name, field, option);
             r.candidates = text_candidates(&model, &mut r.notes, option, &r.title);
             if let Some(w) = &world {
-                if root.repository.as_ref().is_some_and(|x| x.medium != "external") {
+                if root.repository.as_ref().is_some_and(|x| x.medium == "external") {
+                    r.notes.push(super::Note::ExternalNotSearched { entity: root.name.clone() });
+                } else {
                     unreadable_entities.insert(root.name.clone());
+                    let (list, inv) = holders(w, root, field, Some(option))?;
+                    invalid_count += inv;
+                    lists.push(list);
                 }
-                let (list, inv) = holders(w, root, field, Some(option))?;
-                invalid_count += inv;
-                lists.push(list);
             }
         }
         Target::Policy(p) => {
@@ -478,6 +683,7 @@ pub fn run(ctx: &Context, target: &str, all: bool) -> Result<ImpactReport, CmdEr
             r.kind = ImpactKind::Instance;
             r.title = title.clone();
             let key = addr.to_string();
+            r.declarations = instance_declarations(&model, addr);
             r.candidates = text_candidates(&model, &mut r.notes, &key, "");
             if let Some(w) = &world {
                 let refs = references(w.own.refs_to(addr).map_err(ix_err)?, key);

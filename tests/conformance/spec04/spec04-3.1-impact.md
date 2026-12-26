@@ -7,6 +7,7 @@ and text mentions as candidates.
 $ adm impact LodgingBooking
 → model root [CWD] (found from cwd)
 # impact of LodgingBooking (숙소 예약) · entity
+→ incoming refs from external Entity PartnerMessage are not indexed
 
 ## Declarations
 - .adm/model.adm:118 `booking (예약) ref LodgingBooking`
