@@ -12,7 +12,6 @@ Use these rules when writing or editing scripts that support an `adm` model: `.a
   - Standalone `run` command script (`op`, `method`, or `service`) → `.adm/scripts/` (invoked via `adm run <target>`).
   - Multi-step `skill` procedure helper (`op`, `method`, or `service`) → `.adm/skills/<skill-name>/scripts/`.
   - Instance-specific script → sibling attachment folder `<id>/` beside that instance.
-  - Domain-agnostic utility shared across models → a `Service` (`run` in `.adm/scripts/` or `skill` with `scripts/`) in a shared `upstream` model.
 
 ---
 
@@ -20,7 +19,8 @@ Use these rules when writing or editing scripts that support an `adm` model: `.a
 
 - **Read `adm` through machine outputs, never by scraping text**:
   - Single instance: `adm read <address> --json` (exact typed canonical JSON under `data`).
-  - Filtered list / reverse refs / counts: `adm search … --json` (pass `--all` when you need every match).
+  - Filtered list / scalar projection / reverse refs / counts: `adm search … --json` (supports `--where`, `--spec`, `--pattern` + `--in`, `--show`, `--ref-to`, `--related-to`, `--values`, `--count`; pass `--all` when you need every match). Always check the report's `notes` array for unverified/skipped warnings (`unreadable_places`, `invalid_values`, `incomparable_dates`, `external_outgoing_not_listed`) rather than treating incomplete results as authoritative.
+  - Cross-model reads: pass `--root <path>` to target another model root explicitly (symmetric with `adm serve`'s `root`).
   - Full Entity dump: `adm export <Entity>` (canonical JSONL, one instance per line with top-level `"id"`).
   - Model schema / IR: `adm ir` or `adm ir --instance-schema <Entity>`.
   - Validation: `adm check --json` or `adm check <address> --json`.
@@ -28,9 +28,9 @@ Use these rules when writing or editing scripts that support an `adm` model: `.a
   - **Never open `.adm/index.db` directly.** It is a pure derived cache whose internal schema may change.
 - **Activity `run` execution rules (`op`, `method`, `service`)**:
   - `adm` executes `run <command>` **without a shell** (whitespace-split with `'...'`/`"..."` quoting only—no pipes, globs, or `$VAR` expansion). Put any multi-step logic inside the script file.
-  - Working directory and `ADM_ROOT` are set automatically to the **declaring model's root** (for an upstream element, the upstream's model root; for a `method` added in a local `use` block, the local model root), so calling `adm` inside the script targets the right model.
+  - Working directory and `ADM_ROOT` are set automatically to this model's root, so calling `adm` inside the script targets the same model without extra flags.
   - Inherited environment variables are passed through as-is.
-  - Direct CLI `adm run <target> [args…]` streams `stdout`/`stderr` and returns the exit code without time or size limits. Engine-captured calls (`op get` via `adm read`/`adm check`, `adm run --json`, and `adm serve` `run`) enforce the default execution guards (**30 seconds** timeout, **1 MiB** `stdout`).
+  - Direct CLI `adm run <target> [args…]` streams `stdout`/`stderr` and returns the exit code without time or size limits. Engine-captured calls (`op get` via `adm read`/`adm check`, `adm run --json`, and `adm serve` `run`) enforce the default execution guards (**30 seconds** timeout, **1 MiB** `stdout` limit, **1 MiB** captured `stderr` cap).
 - **`op get` contract (`repository external`)**:
   - Print a single canonical JSON object to `stdout` matching the Entity's declared fields and child Entities. Top-level `"id"` is optional; if present, it must match the requested `<id>`.
   - When the requested `<id>` does **not** exist, print `null` to `stdout` and exit **`0`**.

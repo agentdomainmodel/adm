@@ -251,25 +251,31 @@ impl PartialOrd for SemVer {
 pub const GUIDES: &[Guide] = &[
     Guide {
         name: "modeling",
-        summary: "designing, evolving and scripting a model: start here",
+        summary: "designing, reviewing, evolving, revising and scripting a model: start here",
         text: include_str!("../guide/modeling.md"),
         parts: &[
             Guide {
+                name: "evolution",
+                summary: "work closure, starting and reviewing a model, bidirectional evolution and splitting models",
+                text: include_str!("../guide/modeling/evolution.md"),
+                parts: &[],
+            },
+            Guide {
                 name: "judgment",
-                summary: "concepts, boundaries, fields, rules and placement: read before proposing",
+                summary: "concepts, boundaries, detail-slot cost discipline, fields, rules and placement: read before proposing",
                 text: include_str!("../guide/modeling/judgment.md"),
                 parts: &[],
             },
             Guide {
-                name: "syntax",
-                summary: "`.adm` syntax, instance formats and `adm check` errors",
-                text: include_str!("../guide/modeling/syntax.md"),
+                name: "revision",
+                summary: "revising models with existing instances, meaning-based migration and lossless built-in media switches",
+                text: include_str!("../guide/modeling/revision.md"),
                 parts: &[],
             },
             Guide {
-                name: "evolution",
-                summary: "starting a model, refactoring, media switches, splitting and upstream models",
-                text: include_str!("../guide/modeling/evolution.md"),
+                name: "syntax",
+                summary: "`.adm` syntax, `.admaware`, instance formats and `adm check` diagnostics",
+                text: include_str!("../guide/modeling/syntax.md"),
                 parts: &[],
             },
             Guide {

@@ -1,116 +1,111 @@
-# Model Evolution, Media Transitions, and Upstream Models
+# Work Closure, Model Review, and Evolution
 
-Models are not designed completely upfront—they start small and grow with the work. Because changing declarations immediately reinterprets existing instances, evolve models deliberately.
-
----
-
-## 1. Initializing a New Model
-
-Modeling does not require waiting for work to repeat. Enter cleanly from whichever situation you face:
-
-- **Upfront structure**: Even before work repeats, model the core concepts and clear standing rules when the domain's backbone is already visible or the user wants order from day one. Keep it lean—establish the real backbone without inventing speculative detail fields.
-- **Excavating messy ongoing work**: When stepping into scattered folders, spreadsheets, or ad-hoc habits, do not copy the existing clutter. Dig into the underlying purpose, distinctions, and decisions through conversation with the user (*Knowledge Crunching*) and name concepts in the user's domain language (`title`).
-- **Emergent promotion**: Leave genuinely uncertain areas in the open workspace and pull concepts, rules, or procedures into the model as real patterns settle.
-- **Bootstrap**: `adm init` leaves an empty `.adm/model.adm` (the brief says `no model declared yet`); without it, create the file. Write the `model` block (key, `title` in the user's language, `summary`) and the initial declarations agreed with the user, then run `adm check` and `adm brief`. `adm` automatically creates `.adm/index.db` and `.adm/.gitignore` on first run.
+This guide governs the macro view of a model: whether the work itself is closed inside the model, how to establish a new model, how to audit an existing one without rubber-stamping it, how to grow and subtract symmetrically, and when to split models. For individual element design, see `adm guide modeling judgment`; for migrating existing instances or switching built-in media, see `adm guide modeling revision`.
 
 ---
 
-## 2. Five Movements of Model Growth
+## 1. Is the Work Closed Inside the Model? (`Work Closure`)
+
+**Declaration closure is not work closure.** `adm` allows an open world outside declared places, so a model can pass `adm check` with 0 errors while the real work remains wide open in general knowledge, live state, ad-hoc notes, or code folders.
+
+Closure has nothing to do with size or part count: a small model with zero activities can close its work completely, while a large model packed with Policies and Skills stays unclosed if the subjects, baselines, and states those rules depend on are missing.
+
+### Three Faces of Unclosed Work
+
+1. **Archive-only unclosure**: Real decisions and tools live outside in ad-hoc habits or scripts; the model holds only an after-the-fact log or reference shelf.
+2. **Porous unclosure**: Broad responsibility, Policies, or Services are declared, but the concrete targets, baselines, exception states, or standing criteria they must check against are missing from the model—forcing every session back onto memory and improvisation.
+3. **Drifted unclosure**: The model once closed the work, but the work's purpose, scale, or center of gravity moved outside the original frame so real work now bypasses the model without friction.
+
+### Four Diagnostic Questions for Work Closure
+
+Test any model—new or existing—against these four questions:
+
+1. **Purpose and responsibility**: Does `model summary` merely label a broad topic (*"things related to X"*), or does it close what outcomes and boundaries this model actually owns?
+2. **Core loop and baselines**: Are the work's core judgments, state transitions, and the exact targets, baselines, exceptions, and recurring means that declared Policies and activities rely on closed inside model slots?
+3. **Blank-session self-sufficiency**: Could a stateless session with no prior memory read only this model (plus its `.admaware` targets) and carry out routine work using this domain's closed criteria rather than filling gaps from common sense or verbal reminders?
+4. **Boundary friction**: When reality shifts or an exception/new demand arrives, does it collide with a closed boundary and surface—or does everything slip past with 0 errors? *(Closure is not rigidity; it is the foothold that makes evolution signals visible.)*
+
+### Allowed Openness vs False Closure
+
+Keeping one task's live progress, waiting state, open questions, unverified guesses, or genuine early exploration in the open world is healthy. False closure happens when ongoing standing work keeps running while its core judgments, baselines, or tools remain outside—yet passing `adm check` makes the model look "healthy."
+
+---
+
+## 2. Starting a New Model and Active Crystallization
+
+Modeling does not require waiting for work to repeat. Enter from whichever state you face:
+
+- **Upfront backbone**: When the domain's purpose and standing rules are already visible (or the user wants order from day one), establish a lean backbone without inventing speculative detail fields.
+- **Excavating messy ongoing work**: When stepping into scattered folders, spreadsheets, or habits, never copy the existing clutter. Excavate the underlying purpose, distinctions, and decisions in the user's language (*Knowledge Crunching*).
+- **Emergent promotion**: Leave genuinely uncertain areas in the open world and promote concepts, rules, or procedures as real patterns settle.
+
+**Crystallize actively from `model summary` downward**: Do not settle for a vague topic label in `model summary`. State the purpose and ownership boundary, run the four Work Closure questions to spot blank or porous axes, and propose targeted questions plus a minimal concrete backbone draft so the user can react to something sharp.
+
+**Bootstrap**: `adm init` creates an empty `.adm/model.adm` (`adm brief` reports `no model declared yet`). Write the agreed `model` block and initial declarations, then verify with `adm check` and `adm brief`. `adm` creates `.adm/index.db` and `.adm/.gitignore` automatically on first run.
+
+---
+
+## 3. Double-Loop Model Review (Audit and Retrospective)
+
+When the user asks to review, inspect, or reflect on a model—or when a mid-work evolution signal fires:
+
+- **Hard rule**: Never inspect `.adm/model.adm` syntax alone and conclude *"the backbone fits well and `adm check` is clean."*
+- **Cross-check three inputs together**:
+  1. **`.adm/model.adm` (internal porous-unclosure check)**: Does every responsibility claimed in `model summary` have a closed place? Does any `Policy`, `Invariant`, or `Service` rely on targets, baselines, approved exceptions, or states that are not declared anywhere in the model?
+  2. **Actual instance distribution**: Inspect live instances (`adm search --values`, `--count`, reading samples). Look for fields empty in >50% of instances, prose accumulating history or multi-topic bloat, identical bundles copied across instances, 0-instance declarations, or `choice` values under constant friction.
+  3. **Open-world traces**: Inspect active workspace files, notes, READMEs, project-code scripts, and accumulated friction records. Look for standing constraints, recurring decisions, or reusable commands leaking outside the model.
+- **Distinguish two levels before proposing edits**:
+  - **Local tuning**: The backbone and Work Closure still hold; trim bloat, sharpen definitions, or fix local misalignment.
+  - **Backbone redesign**: One or more Work Closure questions fail (archive-only, porous, or drifted unclosure) or the work's gravity has shifted. Do not treat the existing Entities as sacred—propose a clean target backbone first.
+- **First-turn review discipline**:
+  1. Surface concrete evidence of unclosure, internal gaps, instance skew, and open-world leakage first.
+  2. Present targeted questions for any vague/porous axis alongside a concrete backbone direction draft so the user can align on direction *before* diving into field-level design (`judgment`) or migration (`revision`).
+
+---
+
+## 4. Bidirectional Evolution: Raising and Lowering
+
+Healthy evolution moves in **both** directions. Subtraction is an equal half of evolution, not an afterthought.
+
+### Raising (Growth)
 
 | Movement | Signal | Action |
 |---|---|---|
-| **Open world → Model** | Ad-hoc files, notes, or repeated procedures settle into a recurring concept or workflow | Promote tracked subjects to `Entity`, repeated procedures to `method`/`service`, and move individual facts into instances. |
-| **Field → `Entity`** | A value needs its own name, lifecycle, or is referenced from multiple Entities | Promote to a root `Entity` and replace the old field with a `ref`. |
-| **Implicit judgment → Rule** | You repeatedly explain or risk forgetting a classification or decision principle | Declare a `spec` (classification) or `policy` with `rationale` (principle). |
-| **Storage medium transition** | Workload changes (prose grows long, or record volume scales up) | Switch losslessly between `yaml`, `markdown`, and `jsonl` (§3). |
-| **Prose → Code** *(always last)* | Inputs and outputs of a procedure have stabilized into a purely mechanical step | Extract a script following `adm guide modeling scripts`. Never freeze still-shifting judgment in code. |
+| **Open world → Model** | Ad-hoc notes, baselines, or repeated steps settle into standing work | Promote tracked subjects to `Entity`, repeated procedures to `method`/`service`, and move facts into instances. |
+| **Field → `Entity`** | A value needs its own identity, lifecycle, or cross-Entity references | Promote to a root `Entity` and replace the old field with `ref`. |
+| **Implicit judgment → Rule** | You repeatedly explain or brake the same distinction or constraint | Declare a `spec` (classification), `policy` (standing principle with `rationale`), or `invariant` (consistency condition). |
+| **Prose → Code** *(always last)* | Inputs and outputs of a procedure have stabilized into a purely mechanical step | Extract a script following `adm guide modeling scripts`. Never freeze shifting judgment in code. |
+
+### Lowering and Subtracting (Simplification)
+
+- **Remove unused or non-binding slots**: Drop fields, `ref`s, `Policy` rules, `Spec`s, or `Service`s that do not change real decisions or queries.
+- **Relax over-structured types to `text`**: When `choice`, `number`, `date`, or `ref` fights real-world fluidity without paying for itself, return it to natural-language `text`.
+- **Demote an `Entity` to a field**: When an Entity no longer carries independent lifecycle, identity, or references, fold it back into a field or `group`.
+- **Return premature code to prose**: When a script keeps breaking because domain judgment is still moving, replace it with a prose `description` or `SKILL.md`.
+- **Move dated facts out of declarations**: Move growing dated knowledge out of `.adm/model.adm` into Entity instances.
+
+### What to Wait On vs What to Build Now
+
+Do not confuse restraint on detail bloat with hesitation on backbone boundaries:
+- **Wait on**: Speculative detail fields with no current decision need, or premature multi-model generalization before a second consumer exists.
+- **Build now**: The core backbone required to close the model's declared purpose, and **standing rules or shared activities that belong to a distinct essence boundary**—do not misuse *"wait for a second case"* to leave a core boundary or reusable command buried in project code or ad-hoc notes.
 
 ---
 
-## 3. Switching Storage Media
+## 5. Vetting External Patterns and Skill Bundles
 
-### Built-in Media Transition (`yaml` ↔ `markdown` ↔ `jsonl`)
-
-Transitions among built-in file media are **100% lossless** at any nesting depth: addresses (`<Entity>/<id>`), `ref`s, attachment folders (`<id>/`), and rules carry over unchanged.
-
-1. **Export** under the old declaration:
-   ```bash
-   adm export <Entity> --out /tmp/<entity>.jsonl
-   ```
-   *(If `adm export` stops with `export-blocked`, fix existing format errors first with `adm check`.)*
-2. **Edit `.adm/model.adm`**: Change the Entity's `repository` to the new medium (e.g., `repository yaml` → `repository jsonl`, or `repository markdown { body content }`).
-3. **Validate and import** under the new declaration:
-   ```bash
-   adm import <Entity> /tmp/<entity>.jsonl --dry-run
-   adm import <Entity> /tmp/<entity>.jsonl
-   ```
-   - `adm import` is all-or-nothing and refuses overwriting existing IDs.
-   - If switching to `markdown` fails with `medium-unfit`, the message states why a `body` text cannot round-trip cleanly (e.g., leading `#`/`##` heading, `\r`, leading/trailing blank lines). Adjust the text or reconsider `markdown`.
-4. **Clean up old files and verify**: Remove the old medium's files (keep `<id>/` attachment folders intact—at default locations they stay in place automatically; if `path` changed, move `<id>/` folders to `<new-path-without-ext>/<id>/`), then run `adm check` and delete the temporary export file.
-
-### Built-in ↔ `external`
-
-Moving between built-in file media and `external` changes storage boundaries, access contracts, and often identifier schemes. Treat it as a **model revision** (§4), not a simple medium switch.
+When adopting an external methodology, workflow bundle, or skill pack into a model:
+- Never copy external files 1:1 into `Entity` declarations or external skills 1:1 into `method`/`service` entries.
+- First evaluate the import against the **four Work Closure questions** and check overlap/seams with your existing model: absorb only the concepts, rules, and activities that close *this* work's actual purpose and boundaries, named in the user's language.
 
 ---
 
-## 4. Safe Model Evolution and Refactoring
+## 6. Splitting and Merging Models
 
-Changing a declaration immediately changes how every existing instance is read. Separate **getting the model right** from **handling existing data**:
+Large instance counts are **not** a reason to split a model (`adm` handles thousands of instances inside one model). Split only when **language, concerns, or fate units** genuinely diverge:
 
-1. **Design the target model from domain essence first**: When rethinking how the work should be structured, do not warp Entities, fields, or boundaries to preserve awkward legacy fields or avoid migration effort. Getting the domain right matters more than keeping legacy data shape intact; solve data preservation or loss as a follow-up problem *on top of* the right target model.
-2. **Check blast radius**:
-   ```bash
-   adm impact <target>
-   ```
-   Review structural declaration mentions, affected instances and references, and prose candidates in declarations and `SKILL.md` files. Remember that `adm` cannot see downstream models that register this model as `upstream`.
-3. **Align meaning-changing edits with the user**: Additive changes (new Entity or optional field) are safe; splitting/renaming fields, changing `choice` options, splitting/merging Entities, or redefining an existing element's meaning must be confirmed with the user—along with how any non-mapping legacy data will be handled.
-4. **Bridge existing data (`Expand → Migrate → Contract`)**:
-   - **Expand**: Add the new Entity, field, or option alongside the old one before removing the old declaration.
-   - **Migrate (reconstruct meaning, not blind copying)**: Re-read existing instances and surrounding domain records to populate the new structure faithfully—including creating instances for newly introduced Entities from existing work records rather than leaving them empty. If the scope is large, tell the user and complete it cleanly. For mechanical bulk rewrites, script against `adm export` / `adm search --json` and verify with `adm import --dry-run` or `adm check`. Update incoming `ref`s, `<id>/` attachment paths, `SKILL.md` files, and `scripts/`. When old data does not fit the new model, decide openly with the user whether to archive raw sources outside the model or consciously drop obsolete data rather than distorting the new model.
-   - **Contract**: Remove old instance files/fields and delete the obsolete declaration.
-5. **Verify**: Run `adm check` (0 errors). Use `git` for snapshots and rollback before large restructures.
+- **Language collision**: The same term acquires conflicting fields and rules across two areas of work.
+- **Disjoint concerns**: The brief splits into independent clusters that rarely interact, adding noise to every session.
+- **Independent work and fate unit**: A subject has its own ownership, cadence, or repository lifecycle.
 
----
-
-## 5. Keeping Context Clear and Splitting Models
-
-### Clarifying Within One Model
-
-Every added field, Policy, or top-level element has an ongoing context cost. Periodically prune:
-- Shrink Aggregates when opening an instance pulls in unrelated details; drop fields that never affect decisions.
-- Merge overlapping top-level elements and remove unused Policies, Specs, or Services from the brief.
-- Move accumulating dated facts out of `.adm/model.adm` into Entity instances.
-
-### When to Split into Multiple Models
-
-Large instance counts are **not** a reason to split a model. Split only when **language, concerns, or fate units** diverge:
-- **Language collision**: The same term acquires conflicting fields and rules in two parts of the work (e.g., procurement `Product` vs logistics `Product`).
-- **Disjoint concerns**: The brief splits into two clusters that rarely reference each other, adding noise to every session.
-- **Shared foundation or independent repo**: A common set of concepts or an independent code repository needs to be shared by multiple models or versioned separately. Extract it only when a second consumer actually appears—do not over-abstract upfront.
-
----
-
-## 6. Upstream Models (`upstream`) and the `use` Gateway
-
-`adm` connects models through explicit, **unidirectional `upstream` registration**—never directory inheritance.
-
-- **Alias registration**: Declare `upstream <alias> <path>` inside `model { … }`. All references use `<alias>`, insulating your model if the upstream renames itself.
-- **Non-transitive**: An upstream's own `upstream`s do not carry over; register them directly if needed.
-- **No ownership in `adm`**: `adm` does not lock upstream instances to one agent. Whether and how a downstream session may edit an upstream's instances is governed by the **upstream model's Policies** (plus filesystem/host permissions).
-- **Latent vs reality (`use` is the single gateway)**:
-  - An upstream's **Model Policies** (`model` block) always apply here and appear in `adm brief`.
-  - Everything else in the upstream is **latent** until imported via `use`:
-    - Top-level `use <alias>.<Entity>` (optionally with a block adding local `policy`, `use <Policy>`, `spec`, or `method`—never overriding or removing upstream items) or `use <alias>.<Service>` brings it into your closed-world `Map`.
-    - You **must** `use <alias>.<Entity>` at top level before declaring `ref <alias>.<Entity>`.
-    - Inside an Entity, `use <alias>.<Policy>` attaches an upstream shared Policy.
-
-### Three Ways to Relate to an Upstream Element
-
-| Pattern | When to use | How |
-|---|---|---|
-| **Latent lookup** | Occasional reference; not a core concept in this model | Do not `use`. Explore on demand with `adm model <alias>.`, `adm read <alias>.<Entity>/<id>`, or `adm search <alias>.<Entity>`. |
-| **Import (`use`)** | Same real-world identity participates directly in this model, optionally with local rules/specs/methods | Add top-level `use <alias>.<Entity> { … }`. Shares the upstream's instances; local additions stay private to this model. |
-| **Local Entity + `ref`** | This model tracks its own lifecycle or attributes attached to an upstream target | `use <alias>.<Entity>`, then declare a local Entity with `ref <alias>.<Entity>`. Never pollute upstream instances with domain-specific fields. |
-
-*(Do not copy an upstream Entity's schema to store separate instances—unidirectional dependency means upstream meaning changes would silently corrupt copied instances.)*
+**Connecting independent models (`Awareness`)**: Each split model stands completely on its own. When one model needs read-only visibility into another model's Entities or root instances, list them outside declarations in `.admaware` (so they appear under `## Awareness` in `adm brief` and are read via `adm --root <path>`). If an instance must point at a target in another model, store its address as a plain value (see `adm guide modeling judgment` §5).
