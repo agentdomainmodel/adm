@@ -61,8 +61,22 @@ $ adm guide upgrade --from 0.1.0 --json
   "text": "[..]",
   "upgrade": {
     "from": "0.1.0",
-    "impact": "none",
-    "milestones": []
+    "impact": "meaning_changing",
+    "milestones": [
+      {
+        "version": "0.2.0",
+        "track": "meaning_changing",
+        "summary": "Independent models (.admaware + --root replacing upstream/use/cross-model ref), 2-tier Policy scope, container-existence where semantics, and --field -> --in",
+        "diagnostic_codes": [
+          "removed-upstream",
+          "removed-use",
+          "removed-shared-policy",
+          "removed-cross-model-ref",
+          "reserved-key",
+          "where-invalid"
+        ]
+      }
+    ]
   }
 }
 

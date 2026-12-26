@@ -82,7 +82,25 @@ pub struct MilestoneSpec {
 
 /// Model-affecting transitions introduced after the `0.1.0` baseline, in release order.
 /// Routine bug fixes, runtime rule improvements, and non-breaking additions do not appear here.
-pub const UPGRADE_MILESTONES: &[MilestoneSpec] = &[];
+pub const UPGRADE_MILESTONES: &[MilestoneSpec] = &[MilestoneSpec {
+    version: "0.2.0",
+    track: UpgradeTrack::MeaningChanging,
+    summary: "Independent models (.admaware + --root replacing upstream/use/cross-model ref), 2-tier Policy scope, container-existence where semantics, and --field -> --in",
+    diagnostic_codes: &[
+        "removed-upstream",
+        "removed-use",
+        "removed-shared-policy",
+        "removed-cross-model-ref",
+        "reserved-key",
+        "where-invalid",
+    ],
+    details: "\
+- **Remove `upstream`, `use`, and cross-model `ref`** (`removed-upstream`, `removed-use`, `removed-cross-model-ref`): Models are now self-contained. Move read-only cross-model visibility to a model-root `.admaware` file (`<model-path> <Entity | Entity/id>`) and query other models with `adm --root <path>`. For each former `use` or cross-model `ref`, align with the user using the Awareness 3-step ladder (`adm guide modeling judgment` §5): awareness-only, a `text` address value, or a local `Entity`.
+- **Two-tier `Policy` scope** (`removed-shared-policy`, `removed-use`): Top-level shared `policy` and Entity-level `use <Policy>` are removed. Move each shared policy into the `model` block (if it genuinely applies model-wide) or into the specific `entity` block where it belongs.
+- **Audit `spec where` under the container-existence premise** *(semantic—not always caught by `adm check`)*: Nested `where` paths (`group`, `choice` branches, `many` structs, child `Entity`) now evaluate to `false` (including `absent` and `!=`) when their enclosing container is absent or a different `choice` branch is selected. Review every existing `spec where` on nested paths and confirm intent with the user.
+- **Update scripts/skills for `--field` → `--in` and `ref` `where` validation**: Replace `adm search --field` with `--in` (and `adm serve` `search` param `field` with `in`), update any `spec where` on a `ref` field to use a valid `<Entity>/<id>` targeting a declared Entity (`where-invalid`), and rename any child `Entity` named `id` (`reserved-key`).
+- **Migration guide**: Follow `adm guide modeling revision` for meaning-changing edits (or `adm guide modeling evolution` first if removing `upstream`/`use` calls for rethinking model boundaries).",
+}];
 
 /// One model-affecting version transition reported in JSON (`adm guide upgrade --json`, `adm serve` `guide`).
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, JsonSchema)]
@@ -369,15 +387,16 @@ fn report_for_version(
             }
             None => None,
         };
+        let ceiling = SemVer { major: current.major, minor: current.minor, patch: current.patch, pre: vec![] };
         let mut matched: Vec<&MilestoneSpec> = Vec::new();
         for m in milestones {
             let mv = SemVer::parse(m.version)
                 .ok_or_else(|| CmdError::failed("internal", format!("invalid milestone version `{}`", m.version)))?;
-            if mv > current {
+            if mv > ceiling {
                 continue;
             }
             if let Some(ref f) = from_ver
-                && mv <= *f
+                && (mv <= *f || *f == current)
             {
                 continue;
             }
@@ -492,14 +511,22 @@ mod tests {
     #[test]
     fn upgrade_milestones_table_is_valid_and_ordered() {
         let current = SemVer::parse(crate::VERSION).expect("valid crate version");
+        let ceiling = SemVer { major: current.major, minor: current.minor, patch: current.patch, pre: vec![] };
         let mut prev: Option<SemVer> = None;
         for m in UPGRADE_MILESTONES {
             let v = SemVer::parse(m.version).unwrap_or_else(|| panic!("bad milestone version {}", m.version));
-            assert!(v <= current, "milestone {} is newer than crate version {}", m.version, crate::VERSION);
+            assert!(v <= ceiling, "milestone {} is newer than crate version {}", m.version, crate::VERSION);
             if let Some(ref p) = prev {
                 assert!(v >= *p, "milestones out of order: {} after {:?}", m.version, p);
             }
             assert!(!m.summary.trim().is_empty(), "empty summary in milestone {}", m.version);
+            for code in m.diagnostic_codes {
+                assert!(
+                    crate::diag::codes::ALL.contains(code) || code.starts_with(crate::diag::codes::DEPRECATED_PREFIX),
+                    "unknown diagnostic code `{code}` in milestone {}",
+                    m.version
+                );
+            }
             prev = Some(v);
         }
     }
@@ -552,6 +579,18 @@ mod tests {
         let GuideReport::Guide { upgrade: Some(u), .. } = r else { panic!("expected upgrade guide") };
         assert_eq!(u.milestones.len(), 1);
         assert_eq!(u.milestones[0].version, "0.3.0");
+
+        // Pre-release build (e.g. 0.2.0-dev / 0.2.0-rc.1) surfaces 0.2.0 milestones from 0.1.0,
+        // and reports impact `none` when `from` equals the running pre-release version.
+        let r = report_for_version(Some("upgrade"), None, Some("0.1.0"), "0.2.0-dev", SAMPLE).expect("prerelease from 0.1.0");
+        let GuideReport::Guide { upgrade: Some(u), .. } = r else { panic!("expected upgrade guide") };
+        assert_eq!(u.impact, UpgradeImpact::MeaningPreserving);
+        assert_eq!(u.milestones.len(), 1);
+        assert_eq!(u.milestones[0].version, "0.2.0");
+        let r = report_for_version(Some("upgrade"), None, Some("0.2.0-dev"), "0.2.0-dev", SAMPLE).expect("same prerelease");
+        let GuideReport::Guide { upgrade: Some(u), .. } = r else { panic!("expected upgrade guide") };
+        assert_eq!(u.impact, UpgradeImpact::None);
+        assert!(u.milestones.is_empty());
 
         // Downgrade and bad inputs are explicit invalid-argument errors.
         let err = report_for_version(Some("upgrade"), None, Some("0.4.0"), "0.3.0", SAMPLE).expect_err("downgrade error");
