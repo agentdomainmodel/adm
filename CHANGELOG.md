@@ -12,6 +12,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-27
+
 ### Users & Model Authors
 - Removed `AGENTS.md` marker-block management and revision tracking from `adm` core so the engine stays provider-neutral and never modifies project instruction files.
 - Simplified `adm init [dir] [--json]` into a pure model-root initializer that creates only an empty `.adm/model.adm` when missing and leaves existing files untouched.
@@ -67,8 +69,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
   - Aligns all guides with the `v0.2.0` surface (`.admaware` / `## Awareness` / `--root`, 2-tier `Policy`, intra-model `ref`, `where` container-existence premise, `adm search --in`/`--show`, scoped `id` reserved key, common unverified `Note`s, 1 MiB captured `stderr` cap, and all 44 diagnostic codes).
 
 ### Hosts & Providers (Machine Contract)
-- **Versions (`0.2` development cycle)**:
-  - `adm_version`: `0.1.0` → `0.2.0-dev` (finalized to `0.2.0` at release; pre-release builds surface `0.2.0` milestones for `--from 0.1.0` while returning `impact: "none"` for `--from 0.2.0-dev`)
+- **Versions**:
+  - `adm_version`: `0.1.0` → `0.2.0`
   - `ir_version`: `0.1.0` → `0.2.0`
   - `protocol_version`: `0.1` → `0.2`
   - SQLite index `FORMAT_VERSION`: `7` → `10` (dropped `refs.to_upstream` in `8`; added `unreadable_places` and `invalid_values` tables in `9`; aligned `fts.rowid` with `instances.rowid` and added `field_values_path` index in `10`; existing `.adm/index.db` caches rebuild automatically).
