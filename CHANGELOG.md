@@ -12,6 +12,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-28
+
 ### Users & Model Authors
 - Grouped top-level `adm --help` into four clear sections (*Model & Guidance*, *Instances & Activities*, *Verification & Impact*, *Data & Host Integration*), aligned `adm brief` help text to mention awareness, and added consistent `--json` option descriptions across commands.
 - Removed `--root <PATH>` from subcommand `--help` on rootless commands (`init`, `guide`, `prompt`, `serve`) so `--help` matches runtime validation, while preserving both `adm --root <PATH> <CMD>` and `adm <CMD> --root <PATH>` on all 11 model-targeting commands (and rejecting duplicate `--root`).
@@ -22,14 +24,16 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 - Updated `adm guide modeling` and `adm guide modeling evolution` §5 to route bundle authoring, adoption, and external methodology vetting directly to `adm guide modeling bundle`.
 
 ### Agents & Model Upgrades
-- **Track 1 (Meaning-preserving)**: No edits required for existing `0.2` models.
+- **Track 1 (Meaning-preserving)**: No edits required for existing `0.2` models (`adm guide upgrade --from 0.2.1` reports `no model-affecting transitions`).
 - **Track 2 (Meaning-changing)**: None.
 - Updated `adm guide modeling scripts` to reference `adm schema <Entity>` instead of `adm ir --instance-schema <Entity>`.
 
 ### Hosts & Providers (Machine Contract)
 - **Versions**:
-  - `protocol_version`: `0.2` → `0.3`
+  - `adm_version`: `0.2.1` → `0.3.0`
   - `ir_version`: unchanged (`0.2.0`)
+  - `protocol_version`: `0.2` → `0.3`
+  - SQLite index `FORMAT_VERSION`: unchanged (`10`)
 - **`adm serve`**:
   - **Breaking (`0.3`)**: Split `ir({ root, instance_schema })` into a dedicated `schema({ root, entity })` method (added `"schema"` to `initialize.methods` for 14 command methods total; `ir` now accepts `{ root }` only and always returns `IrReport`).
   - **Breaking (`0.3`)**: Made `target` required (non-empty string) on `model` (missing or empty `target` now returns `-32602` `invalid-argument`).

@@ -1,8 +1,8 @@
 # `adm` Normative Specification — Index & Conformance
 
 - **Specification Series**: `adm` (Agent Domain Model) Official Documentation, Part 2 (Normative)
-- **Target Baseline**: `adm v0.2.0` (Pre-1.0)
-- **Contract Versions**: `adm_version = "0.2.x"` (pre-`0.3.0`), `ir_version = "0.2.0"`, `protocol_version = "0.3"`
+- **Target Baseline**: `adm v0.3.0` (Pre-1.0)
+- **Contract Versions**: `adm_version = "0.3.0"`, `ir_version = "0.2.0"`, `protocol_version = "0.3"`
 
 This specification defines the normative requirements for **`adm` (Agent Domain Model)**: its declaration language, storage media, cross-model awareness format, command-line contract, JSON-RPC wire protocol, diagnostic catalog, and versioning policy.
 
