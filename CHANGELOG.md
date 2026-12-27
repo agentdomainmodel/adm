@@ -12,6 +12,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+### Users & Model Authors
+- Replaced the legacy Korean `v0.1` concepts draft (`docs/concepts/`) and brief README with official English `v0.2.0` documentation (Part 1 — Informative Guides): rewritten `README.md`, documentation portal (`docs/index.md`), hands-on `docs/getting-started.md`, `docs/guide/core-concepts.md`, `docs/guide/modeling.md`, and `docs/guide/integration.md`.
+
 ## [0.2.0] - 2026-12-27
 
 ### Users & Model Authors

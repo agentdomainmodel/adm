@@ -1,0 +1,171 @@
+# Host & Provider Integration Guide
+
+This guide is for engineers building **host applications** (such as multi-agent workspaces and web viewers), **official provider plugins** (for coding agents like Claude Code, Codex, or `agy`), and **developer tooling** on top of `adm v0.2.0`.
+
+---
+
+## 1. Architectural Boundaries of `adm` Core
+
+Understanding what `adm` core intentionally **excludes** keeps integrations clean and prevents fighting the engine:
+
+- **Provider-neutral entry**: `adm` never creates, modifies, or tracks `AGENTS.md`, `CLAUDE.md`, or IDE/plugin config files. Session-start context injection is owned by hosts and provider plugins.
+- **No write gate**: `adm` does not expose a generic write RPC or CLI mutation wrapper for built-in files. Agents, humans, and host editors modify plain-text files directly and validate afterward with `check`.
+- **No file watcher or push notifications**: `adm serve` is a pure synchronous request–response protocol. File watching, debouncing, and UI refresh loops belong to the host; `adm serve` performs lightweight `stat` checks on every request so answers are always fresh.
+- **No network self-update**: `adm` makes no network calls and has no `self-update` command. Dedicated hosts bundle a pinned binary aligned to a single contract version; standalone users update via package managers or official releases.
+- **No automatic semantic rewriting**: `adm` never auto-edits `.adm/model.adm` or instances on engine upgrades. It exposes structured upgrade metadata and embedded guides so hosts and agents orchestrate upgrades safely.
+
+---
+
+## 2. Session Context Injection (`prompt`, `brief`, `guide`)
+
+`adm` separates agent-facing text into three orthogonal surfaces shipped inside the binary:
+
+| Surface | Model root required? | Dynamic? | Integration role |
+|---|---|---|---|
+| `prompt` | No | Static per `adm` version | Inject once at session start as the agent's base working rules |
+| `brief` | Yes | Dynamic per model | Inject at session start right after `prompt` (depth-0 map, Model Policies, `## Awareness`) |
+| `guide` | No | Static per `adm` version | Opened on demand by the agent (`modeling`, `upgrade`); also queried by hosts for upgrade metadata |
+
+### Recommended Session-Start Flow
+
+1. **Inject `adm prompt` + `adm brief`** (for example, via a provider `SessionStart` hook or host system prompt assembly).
+   - If the host adds open-world context (such as open tasks, schedules, or multi-agent directory), append it *after* `adm prompt` and `adm brief`.
+   - Avoid duplicating static `adm prompt` text inside your plugin or host source code—read it directly from the installed `adm` binary so rules never drift across versions.
+2. **Do not pre-load `adm guide modeling` or `adm guide upgrade`** into every session. `adm prompt` already carries the exact triggers telling the agent when to open each on-demand guide.
+3. **Deduplicating host + plugin injection**: If a user runs a global provider plugin inside a dedicated host that already injects `adm prompt` and `adm brief`, handle deduplication at the host/plugin layer (for example, via an environment marker). `adm` core stays unaware of runtime harnesses.
+
+---
+
+## 3. CLI (`--json`) vs. `adm serve` (JSON-RPC 2.0)
+
+Every core capability is exposed symmetrically across three interfaces:
+
+- **CLI text output**: Optimized for humans and agents reading terminal output directly.
+- **CLI `--json`**: Structured JSON conforming to [`schemas/`](../../schemas/). Ideal for one-shot scripts, hooks, and provider plugins.
+- **`adm serve`**: Long-lived stdio JSON-RPC 2.0 server using `Content-Length` framing (identical to LSP). Ideal for desktop apps, web viewers, and multi-agent daemons querying multiple model roots repeatedly.
+
+### `adm serve` Handshake and Methods
+
+Start `adm serve` with stdio pipes and send an `initialize` request:
+
+```http
+Content-Length: 59
+
+{"jsonrpc":"2.0","id":1,"method":"initialize","params":{}}
+```
+
+Response (`v0.2.0`):
+
+```json
+{
+  "jsonrpc": "2.0",
+  "id": 1,
+  "result": {
+    "protocol_version": "0.2",
+    "ir_version": "0.2.0",
+    "adm_version": "0.2.0",
+    "methods": [
+      "brief",
+      "model",
+      "read",
+      "search",
+      "check",
+      "impact",
+      "export",
+      "import",
+      "run",
+      "ir",
+      "guide",
+      "prompt",
+      "init"
+    ]
+  }
+}
+```
+
+Key protocol guarantees in `v0.2.0`:
+
+- **Stateless per request**: Model-targeting methods accept an explicit `root` parameter (symmetric with CLI `--root <path>`). `prompt` and `guide` do not take `root`. An empty `root: ""` is rejected with `-32602` (`invalid-argument`).
+- **Strict parameter validation**: Unknown parameter keys on any method are rejected with `-32602` (`invalid-argument`) so typos or removed `v0.1` keys (`with_rules`, `field`) never silently fall back to defaults.
+- **No `watch`/`unwatch`**: Unsupported methods return standard JSON-RPC `-32601` (`method not found`).
+- **Fresh on every call**: A single `adm serve` process can serve any number of model roots; internal SQLite caches (`.adm/index.db`) revalidate automatically against filesystem state.
+
+---
+
+## 4. Machine Contracts, IR, and Version Alignment
+
+### Three Orthogonal Version Axes
+
+`adm` separates compatibility across three independent version axes returned by `initialize` (and embedded in JSON outputs):
+
+1. **`adm_version`** (`0.2.0`): Overall engine release version (CLI, embedded guides, features).
+2. **`ir_version`** (`0.2.0`): Schema version of the standard Intermediate Representation (`adm ir`).
+3. **`protocol_version`** (`0.2`): `adm serve` JSON-RPC contract version.
+
+Before `1.0.0`, all three remain `0.x` to signal pre-1.0 evolution. At `1.0.0`, all three freeze simultaneously: within the same major version, JSON outputs only add new optional fields (consumers must ignore unknown fields), and new `adm serve` methods are advertised through `initialize.methods`.
+
+### Recommended Host Compatibility Pattern
+
+- **Dedicated hosts** (like `agent-home`): Pin and bundle one `adm` binary aligned to a single contract version rather than supporting multiple `adm` versions simultaneously. Validate `protocol_version` and `ir_version` on `initialize`.
+- **External plugins / CLI wrappers**: Check `initialize` (or `adm --version` / JSON report versions) at startup and verify compatibility against your minimum supported version range.
+
+### Standard Model Data (`adm ir`) and JSON Schemas
+
+Use `adm ir` (or `serve` method `ir`) to drive visual work maps, entity browsers, forms, and schema-driven editors without writing a `.adm` parser:
+
+- `adm ir`: Returns the full parsed model structure (Entities, fields, types, choices, references, rules, activities, repositories, and declaration source spans).
+- `adm ir --instance-schema <Entity>`: Emits an ECMA-262-compatible JSON Schema for validating or rendering forms for an Entity's instances.
+- [`schemas/`](../../schemas/): Contains all 13 canonical JSON Schema files (`brief.json`, `check.json`, `error.json`, `guide.json`, `impact.json`, `import.json`, `init.json`, `ir.json`, `model.json`, `prompt.json`, `read.json`, `run.json`, `search.json`) validated continuously by `cargo test -p adm --test schemas`.
+
+### Handling Unified Unverified `Note`s
+
+Never present an incomplete query or check result as "0 matches" or "all clean." Across `brief`, `model`, `search`, `impact`, `import`, and `check`, `adm v0.2.0` emits structured `notes` whenever results are partial or unverified—such as `unreadable_places`, `invalid_values`, `incomparable_dates`, `external_outgoing_not_listed`, `external_not_searched`, or `deprecated_declarations`. Surface these notes visibly in host UIs and diagnostics.
+
+---
+
+## 5. Orchestrating Agent-Led Semantic Model Upgrades
+
+Because `.adm` models carry domain meaning in natural language, hosts and plugins—not `adm` core—orchestrate model upgrades when a newer `adm` binary ships.
+
+### Standard Host Upgrade Flow
+
+1. **Track baseline version in host state**: Store `last_adm_version` per workspace/model in the host's own state store (not inside the user's model files).
+2. **Query transitions when `adm_version` advances**: Call `guide({ topic: "upgrade", from: last_adm_version })` via `adm serve` (or `adm guide upgrade --from <last_adm_version> --json`).
+   The response includes a structured `upgrade` object alongside the full guide text:
+   ```json
+   {
+     "from": "0.1.0",
+     "impact": "meaning_changing",
+     "milestones": [
+       {
+         "version": "0.2.0",
+         "track": "meaning_changing",
+         "summary": "Independent models (.admaware + --root replacing upstream/use/cross-model ref), 2-tier Policy scope, container-existence where semantics, and --field -> --in",
+         "diagnostic_codes": [
+           "removed-upstream",
+           "removed-use",
+           "removed-shared-policy",
+           "removed-cross-model-ref",
+           "reserved-key",
+           "where-invalid"
+         ]
+       }
+     ]
+   }
+   ```
+3. **Branch on `impact` and `diagnostic_codes`**:
+   - **`impact: "none"`**: No model-affecting transitions. Advance `last_adm_version` silently without interrupting users or agents.
+   - **`impact: "meaning_preserving"` (Track 1)**: If every milestone specifies `diagnostic_codes`, run `check` first and target only models that actually emit those diagnostics. An agent can perform meaning-preserving syntax/deprecation cleanup autonomously (stopping to ask the user if any domain ambiguity surfaces).
+   - **`impact: "meaning_changing"` (Track 2)**: Do not auto-edit. Create a user-visible upgrade task or prompt instructing an agent to read `adm guide upgrade --from <prev>` and align with the user before migrating via `adm guide modeling revision`. Note that milestones with an empty `diagnostic_codes` array indicate semantic changes not fully detectable by `check`, so all existing models should be reviewed.
+4. **Surface lightweight CLI/UI signposts**: `brief` reports `deprecation_warnings` and `awareness_warnings` (omitted when `0`) so hosts can show subtle upgrade/warning badges without crowding the agent's context.
+
+---
+
+## 6. Security & Execution Boundaries
+
+Hosts integrating `adm` should account for four built-in engine boundaries:
+
+- **Local execution of `run` and `external` `op`**: Declared `run` commands and `external` repository `op` commands execute local processes directly (without invoking a shell—whitespace-split arguments only, no shell expansion or pipes). Treat untrusted `.adm` models like untrusted repositories (`Makefile`, `package.json` scripts) and apply host-level sandboxing or approval policies before executing `adm run` or `adm check --check-external`.
+- **Captured `stderr` cap**: Captured `run` and `op get` processes cap `stderr` at 1 MiB (UTF-8 boundary-safe truncation) with bounded draining so noisy commands cannot exhaust memory or starve `stdout`.
+- **Symbolic link rejection**: `adm` never follows symbolic links inside closed places (`adm_instances/`, custom `repository` `path` directories/files, or symlinked ancestors). Symlinks fail `adm check` (`undeclared-entry`), block `adm export`, are skipped with `unreadable_places` in read/search, and are never overwritten by `adm import`.
+- **Atomic `import` & stale recovery**: `adm import` uses `0700` staging directories, preserves existing `jsonl` file permissions, detects concurrent writes, and rolls back on failure. Interrupted runs leave `.adm/import-*` directories that raise a `stale-import` warning on `adm check` and block subsequent imports until inspected and removed.
