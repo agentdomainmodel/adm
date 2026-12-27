@@ -24,7 +24,7 @@ All three axes are exposed together in the `adm serve` `initialize` response:
 {
   "protocol_version": "0.3",
   "ir_version": "0.2.0",
-  "adm_version": "0.3.0",
+  "adm_version": "0.3.1",
   "methods": ["brief", "model", "read", "search", "check", "impact", "export", "import", "run", "ir", "schema", "guide", "prompt", "init"]
 }
 ```
