@@ -12,6 +12,19 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+### Users & Model Authors
+- Added open-standard repository files (`LICENSE` MIT, `SECURITY.md`, `CODE_OF_CONDUCT.md`, `CONTRIBUTING.md`) and package metadata in `Cargo.toml`.
+- Added SHA-256-verified prebuilt installer scripts (`install.sh` for macOS/Linux and `install.ps1` for Windows) targeting GitHub Releases.
+- Added two standalone example domain models in `examples/` (`trip-planner` and `service-ops`) covering `yaml`, `markdown`, `jsonl`, child `Entity`, `ref`, `Invariant`, `Policy`, `Specification`, `Method`, and `Service`.
+- Synchronized official English documentation (`README.md`, `docs/index.md`, `docs/getting-started.md`, `docs/guide/`, and `docs/spec/`) to `v0.3`, added *Model Bundle* to Core Concepts and the Modeling Guide, and added copy-paste coding agent setup recipes (including Claude Code `SessionStart` hook).
+
+### Agents & Model Upgrades
+- **Track 1 (Meaning-preserving)**: No edits required for existing models.
+- **Track 2 (Meaning-changing)**: None.
+
+### Hosts & Providers (Machine Contract)
+- No IR, JSON Schema, or `adm serve` protocol changes.
+
 ## [0.3.0] - 2026-12-28
 
 ### Users & Model Authors

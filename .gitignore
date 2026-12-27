@@ -1,2 +1,5 @@
 /target
 .DS_Store
+.adm/index.db
+.adm/index.db-shm
+.adm/index.db-wal

@@ -7,6 +7,11 @@ version = "0.3.0"
 edition = "2024"
 license = "MIT"
 rust-version = "1.100"
+repository = "https://github.com/myeongjoon8848/adm"
+documentation = "https://github.com/myeongjoon8848/adm/blob/main/docs/index.md"
+readme = "README.md"
+keywords = ["agent", "domain-model", "ddd", "ai", "cli"]
+categories = ["command-line-utilities", "development-tools"]
 
 [workspace.lints.rust]
 unsafe_code = "forbid"

@@ -2,15 +2,42 @@
 
 This guide walks you through installing `adm`, creating your first domain model, recording and validating an instance, and connecting `adm` to a coding agent.
 
-**Prerequisites**: Rust toolchain (as pinned in [`rust-toolchain.toml`](../rust-toolchain.toml)) to build from source, or a prebuilt `adm` `v0.2.0` binary.
+**Prerequisites**: None for prebuilt binaries (macOS, Linux, Windows), or the Rust toolchain pinned in [`rust-toolchain.toml`](../rust-toolchain.toml) to build from source.
 
 ---
 
 ## 1. Install `adm`
 
-From a local clone of this repository:
+### macOS & Linux (Recommended)
+
+Download and verify the latest prebuilt binary from GitHub Releases (verifies `SHA256SUMS.txt` automatically and installs to `~/.local/bin` by default):
 
 ```sh
+curl -LsSf https://raw.githubusercontent.com/myeongjoon8848/adm/main/install.sh | sh
+```
+
+To pin a specific version or custom directory:
+
+```sh
+ADM_VERSION=v0.3.1 ADM_INSTALL_DIR=/usr/local/bin \
+  curl -LsSf https://raw.githubusercontent.com/myeongjoon8848/adm/main/install.sh | sh
+```
+
+### Windows (PowerShell)
+
+```powershell
+irm https://raw.githubusercontent.com/myeongjoon8848/adm/main/install.ps1 | iex
+```
+
+### Prebuilt Archives (Manual Verification)
+
+Download the archive for your platform (`aarch64-apple-darwin`, `x86_64-apple-darwin`, `x86_64-unknown-linux-gnu`, `aarch64-unknown-linux-gnu`, or `x86_64-pc-windows-msvc`) and `SHA256SUMS.txt` from [GitHub Releases](https://github.com/myeongjoon8848/adm/releases), verify the checksum, and place `adm` on your `PATH`.
+
+### Build from Source (Rust)
+
+```sh
+cargo install --git https://github.com/myeongjoon8848/adm --locked adm
+# Or from a local clone:
 cargo install --path crates/adm --locked
 ```
 
@@ -18,7 +45,7 @@ Verify the installed version:
 
 ```sh
 adm --version
-# adm 0.2.0
+# adm 0.3.x
 ```
 
 > **Note for host users**: If you use `adm` inside a dedicated host that bundles its own sidecar binary (such as `agent-home`), prefer the host-managed binary rather than maintaining a separate global installation to avoid version drift.
@@ -160,9 +187,36 @@ adm impact Booking.status
 
 Host applications (such as `agent-home`) and official provider plugins inject `adm prompt` and `adm brief` automatically via session-start hooks or `adm serve`. See the [Host & Provider Integration Guide](guide/integration.md) for wiring details.
 
-### Manual Bootstrap (Any Coding Agent)
+### Claude Code (`SessionStart` Hook Recipe)
 
-In any CLI or IDE coding agent without a dedicated plugin, start the session by giving the agent this prompt:
+To load `adm prompt` and `adm brief` automatically whenever Claude Code opens a workspace containing `.adm/model.adm`, add a `SessionStart` hook in `.claude/settings.json` (project-local) or `~/.claude/settings.json`:
+
+```json
+{
+  "hooks": {
+    "SessionStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "if [ -f .adm/model.adm ]; then adm prompt && printf '\\n' && adm brief; fi"
+          }
+        ]
+      }
+    ]
+  }
+}
+```
+
+### Codex, Cursor, or Any CLI / IDE Coding Agent
+
+For agents that read a project instruction file (`AGENTS.md`, `CLAUDE.md`, or workspace rules), add a brief pointer rather than pasting static `adm` rules (so instructions stay aligned with the installed `adm` binary):
+
+```markdown
+This folder is managed with `adm`. At session start (and after context compaction), run `adm prompt` and `adm brief`, and follow the working rules. Before creating or changing `.adm/model.adm`, read `adm guide modeling`.
+```
+
+Or bootstrap any coding agent manually on turn one with:
 
 > Set up `adm` in this folder. Run `adm init`, then run `adm prompt` and `adm brief`, and follow the working rules. Before writing `.adm/model.adm`, read `adm guide modeling` and design the model with me. Verify with `adm check`.
 
@@ -187,8 +241,26 @@ To keep read-only visibility into another model's root `Entity` or root instance
 
 ---
 
+## 7. Try the Bundled Examples
+
+The repository ships two complete, standalone example models in [`examples/`](../examples/) that run immediately with zero host setup:
+
+```sh
+# 1. Personal / planning domain (yaml + markdown, Aggregate children, Invariant, Policy, Spec)
+adm --root examples/trip-planner brief
+adm --root examples/trip-planner check
+adm --root examples/trip-planner search Booking --spec Active --show vendor --show check_in
+
+# 2. Engineering operations domain (yaml + markdown + jsonl, ref, Method, Service, .admaware)
+adm --root examples/service-ops brief
+adm --root examples/service-ops check
+adm --root examples/service-ops search Incident --spec Open --show severity --show service
+```
+
+---
+
 ## Next Steps
 
-- Understand the architecture and 18 foundational concepts in [Core Concepts](guide/core-concepts.md).
-- Learn how to draw clean boundaries, pick storage media, and evolve live models safely in the [Modeling & Evolution Guide](guide/modeling.md).
+- Understand the architecture and 19 foundational concepts (including Model Bundles) in [Core Concepts](guide/core-concepts.md).
+- Learn how to draw clean boundaries, pick storage media, evolve live models safely, and share Model Bundles in the [Modeling & Evolution Guide](guide/modeling.md).
 - Integrate `adm` into a host app, web viewer, or provider plugin with the [Host & Provider Integration Guide](guide/integration.md).

@@ -1,7 +1,7 @@
 # `adm` Command-Line Interface (CLI) Specification
 
 - **Document**: `docs/spec/cli.md`
-- **Target Baseline**: `adm v0.3.0`
+- **Target Baseline**: `adm v0.3`
 - **Related Specs**: [Index](index.md) · [Declaration Language](language.md) · [Storage & Awareness](storage-and-awareness.md) · [Protocol](protocol.md) · [Diagnostics](diagnostics.md)
 
 This document specifies the normative CLI contract for all 15 `adm` commands, model root resolution, exit codes, JSON output mode, query semantics, output size guards, the unified `Note` catalog, and `adm run` execution behavior.

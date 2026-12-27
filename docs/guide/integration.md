@@ -1,6 +1,6 @@
 # Host & Provider Integration Guide
 
-This guide is for engineers building **host applications** (such as multi-agent workspaces and web viewers), **official provider plugins** (for coding agents like Claude Code, Codex, or `agy`), and **developer tooling** on top of `adm v0.2.0`.
+This guide is for engineers building **host applications** (such as multi-agent workspaces and web viewers), **official provider plugins** (for coding agents like Claude Code, Codex, or `agy`), and **developer tooling** on top of `adm v0.3`.
 
 ---
 
@@ -84,7 +84,7 @@ Response (`protocol_version = "0.3"`):
 }
 ```
 
-Key protocol guarantees in `v0.2.0`:
+Key protocol guarantees in `v0.3`:
 
 - **Stateless per request**: Model-targeting methods accept an explicit `root` parameter (symmetric with CLI `--root <path>`). `prompt` and `guide` do not take `root`. An empty `root: ""` is rejected with `-32602` (`invalid-argument`).
 - **Strict parameter validation**: Unknown parameter keys on any method are rejected with `-32602` (`invalid-argument`) so typos or removed `v0.1` keys (`with_rules`, `field`) never silently fall back to defaults.
@@ -99,7 +99,7 @@ Key protocol guarantees in `v0.2.0`:
 
 `adm` separates compatibility across three independent version axes returned by `initialize` (and embedded in JSON outputs):
 
-1. **`adm_version`** (`0.2.0`): Overall engine release version (CLI, embedded guides, features).
+1. **`adm_version`** (`0.3.x`): Overall engine release version (CLI, embedded guides, features).
 2. **`ir_version`** (`0.2.0`): Schema version of the standard Intermediate Representation (`adm ir`).
 3. **`protocol_version`** (`0.3`): `adm serve` JSON-RPC contract version.
 
@@ -120,7 +120,7 @@ Use `adm ir` (or `serve` method `ir`) to drive visual work maps, entity browsers
 
 ### Handling Unified Unverified `Note`s
 
-Never present an incomplete query or check result as "0 matches" or "all clean." Across `brief`, `model`, `search`, `impact`, `import`, and `check`, `adm v0.2.0` emits structured `notes` whenever results are partial or unverified—such as `unreadable_places`, `invalid_values`, `incomparable_dates`, `external_outgoing_not_listed`, `external_not_searched`, or `deprecated_declarations`. Surface these notes visibly in host UIs and diagnostics.
+Never present an incomplete query or check result as "0 matches" or "all clean." Across `brief`, `model`, `search`, `impact`, `import`, and `check`, `adm` emits structured `notes` whenever results are partial or unverified—such as `unreadable_places`, `invalid_values`, `incomparable_dates`, `external_outgoing_not_listed`, `external_not_searched`, or `deprecated_declarations`. Surface these notes visibly in host UIs and diagnostics.
 
 ---
 

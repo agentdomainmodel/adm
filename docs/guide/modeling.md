@@ -185,3 +185,42 @@ adm import <Entity> /tmp/<entity>.jsonl         # 3. Validate & import atomicall
 ```
 
 Switching between built-in media and `external` changes storage boundaries and identifier schemes—treat it as a full structural revision rather than a media transition.
+
+---
+
+## 8. Sharing and Adopting Model Bundles
+
+When a domain capability is mature enough to share across teams or workspaces—or when you want to adopt someone else's domain methodology—package and consume it as a **Model Bundle** (`adm guide modeling bundle`).
+
+### Bundle Layout
+
+Every bundle is a self-contained, English-default `adm` model root (passing `adm --root <bundle> check` with 0 errors) plus open-world sharing files:
+
+```text
+<bundle-dir>/
+├── .adm/               # Required: host-/provider-neutral model.adm, optional skills/ & scripts/
+├── adm_instances/      # Optional: durable, time-invariant domain knowledge ONLY
+├── README.md           # Required: when to use/not use, core principles, adaptation guide, contents
+├── bundle.yaml         # Required when publishing: version, adm SemVer range, license, optional metadata
+├── CHANGELOG.md        # Recommended when publishing: semantic changes & upgrade notes
+├── adapters/           # Optional: host, provider, or external-tool binding recipes
+└── examples/           # Optional: sample instances and seed templates (outside closed world)
+```
+
+Exclude `.admaware` and `.adm/index.db` from published bundles, and never duplicate `model` name/title/summary in `bundle.yaml`.
+
+### Authoring and Adopting Discipline
+
+- **Authoring (Four Stages)**:
+  1. Confirm the capability actually needs tracked `Entity` / standing rules (otherwise ship a plain Skill, not a bundle).
+  2. Extract from a live model (replacing cross-axis `ref`s with minimal documented seam stubs and stripping local paths/secrets) or deconstruct an external skill pack into four buckets (*tracked subjects*, *standing rules*, *on-demand craft*, *tool bindings*)—writing standing rules into `.adm/model.adm` first.
+  3. Run the **standing-rule leak check**: if a consumer drops optional skills and keeps only `.adm/model.adm`, core principles must still hold.
+  4. Pass three gates before publishing: mechanical `adm check` (including overlaying `examples/` onto a scratch copy), a **blank-slate brief walkthrough** (reading only `adm brief` and `adm model` without `README.md` or skill bodies), and Work Closure subtraction.
+- **Adopting (Five Stages)**:
+  1. Pick the mode that fits your work: **whole bootstrap**, **semantic graft** into an existing model, or **standalone model + `.admaware`**.
+  2. Screen overlaps, replace seam stubs with your existing Entities, reconcile policy conflicts, and filter out wrong-phase or wrong-stack activities.
+  3. Translate declarations into your domain's ubiquitous language, tune storage media, apply matching `adapters/`, and treat `examples/` strictly as reference—never blind-copying sample records into `adm_instances/`.
+  4. Decide explicitly on backfill, run a subtraction pass, and verify `adm check` (0 errors).
+  5. Keep the adopted model independent (no forced bundle-tracking metadata inside `.adm/`); apply future upstream releases selectively from `CHANGELOG.md` diffs via `adm guide modeling revision`.
+
+For the full authoring and adoption workflow, run `adm guide modeling bundle`.

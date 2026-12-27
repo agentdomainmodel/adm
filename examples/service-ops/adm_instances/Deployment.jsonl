@@ -1,0 +1,3 @@
+{"id":"dep-2026-10-04-auth","service":"Service/auth-gateway","environment":"production","version":"v1.9.2","deployed_at":"2026-10-04","outcome":"succeeded"}
+{"id":"dep-2026-10-17-billing-stg","service":"Service/billing-api","environment":"staging","version":"v2.14.0","deployed_at":"2026-10-17","outcome":"succeeded"}
+{"id":"dep-2026-10-18-billing-prod","service":"Service/billing-api","environment":"production","version":"v2.14.0","deployed_at":"2026-10-18","outcome":"rolled-back"}

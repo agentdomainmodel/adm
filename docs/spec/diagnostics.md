@@ -1,7 +1,7 @@
 # `adm` Diagnostics & 3-Layer Validation Specification
 
 - **Document**: `docs/spec/diagnostics.md`
-- **Target Baseline**: `adm v0.2.0` (44 Stable Diagnostic Codes)
+- **Target Baseline**: `adm v0.3` (44 Stable Diagnostic Codes)
 - **Related Specs**: [Index](index.md) · [Declaration Language](language.md) · [Storage & Awareness](storage-and-awareness.md) · [CLI Contract](cli.md) · [Versioning](versioning.md)
 
 This document specifies `adm`'s 3-layer validation architecture, diagnostic structure and ordering, full vs. single-instance `adm check` behavior, `.admaware` warning handling, the `deprecated-*` warning infrastructure, and the complete normative catalog of all **44** stable diagnostic codes.
@@ -61,7 +61,7 @@ Runs only on full `adm check` (omitted on single-instance `adm check <Entity>/<i
 - Every `deprecated-*` diagnostic MUST have severity `warning` (never fails `adm check` exit code).
 - When `adm check` emits one or more `deprecated-*` warnings, it MUST append `Note::DeprecatedDeclarations` (`→ deprecated declarations found · run adm guide upgrade`).
 - When `adm brief` encounters `deprecated-*` warnings in Layer 1, it MUST set `deprecation_warnings` to their count and print an upgrade signpost line in text mode.
-- In `v0.2.0` (pre-1.0), removed `v0.1` constructs emit direct `removed-*` errors rather than `deprecated-*` warnings; zero active `deprecated-*` codes are emitted in `v0.2.0`.
+- In `v0.2+` (pre-1.0), removed `v0.1` constructs emit direct `removed-*` errors rather than `deprecated-*` warnings; zero active `deprecated-*` codes are emitted in `v0.3`.
 
 ---
 

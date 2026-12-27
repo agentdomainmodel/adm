@@ -1,6 +1,6 @@
 # `adm` Documentation
 
-Welcome to the official documentation for **`adm` (Agent Domain Model)** — `v0.2.0` (Pre-1.0).
+Welcome to the official documentation for **`adm` (Agent Domain Model)** — `v0.3` (Pre-1.0).
 
 `adm` is an open, local-first domain model engine designed for autonomous agents, humans, and host applications. This documentation is organized into two distinct layers following open-standard conventions:
 
@@ -18,7 +18,7 @@ Choose the path that matches your role:
 | **New to `adm`** | [Getting Started](getting-started.md) → [Core Concepts](guide/core-concepts.md) |
 | **Designing or evolving a domain model** | [Core Concepts](guide/core-concepts.md) → [Modeling & Evolution Guide](guide/modeling.md) |
 | **Building a host app, viewer, or provider plugin** | [Core Concepts](guide/core-concepts.md) → [Host & Provider Integration Guide](guide/integration.md) → [Protocol Spec](spec/protocol.md) · [`schemas/`](../schemas/) |
-| **Implementing or verifying against exact `v0.2.0` rules** | [Normative Specification Index](spec/index.md) → [Language](spec/language.md) · [Storage](spec/storage-and-awareness.md) · [CLI](spec/cli.md) · [Diagnostics](spec/diagnostics.md) |
+| **Implementing or verifying against exact `v0.3` rules** | [Normative Specification Index](spec/index.md) → [Language](spec/language.md) · [Storage](spec/storage-and-awareness.md) · [CLI](spec/cli.md) · [Diagnostics](spec/diagnostics.md) |
 | **Reviewing releases, upgrades, or machine contract diffs** | [Versioning & Compatibility Spec](spec/versioning.md) · [`CHANGELOG.md`](../CHANGELOG.md) · `adm guide upgrade --from <version>` |
 
 ---
@@ -28,8 +28,8 @@ Choose the path that matches your role:
 | Document | Audience | Scope |
 |---|---|---|
 | [Getting Started](getting-started.md) | Users, model authors, agent operators | Installation, 3-minute Quickstart, first model & instance, connecting coding agents (`adm prompt` + `adm brief`) |
-| [Core Concepts](guide/core-concepts.md) | All readers | Complete `v0.2.0` conceptual framework: closed/open worlds, Work Closure, structural elements, rules, activities, verification, Progressive Context, Awareness, and evolution |
-| [Modeling & Evolution Guide](guide/modeling.md) | Model authors, domain designers | Practical modeling discipline: Work Closure audit, Entity identity, detail-slot pruning, Aggregate boundaries, 3-step medium selection, `ref` vs Awareness, bidirectional evolution, and safe revision |
+| [Core Concepts](guide/core-concepts.md) | All readers | Complete `v0.3` 19-concept framework: closed/open worlds, Work Closure, structural elements, rules, activities, verification, Progressive Context, Awareness, evolution, and Model Bundles |
+| [Modeling & Evolution Guide](guide/modeling.md) | Model authors, domain designers | Practical modeling discipline: Work Closure audit, Entity identity, detail-slot pruning, Aggregate boundaries, 3-step medium selection, `ref` vs Awareness, bidirectional evolution, safe revision, and Model Bundles |
 | [Host & Provider Integration Guide](guide/integration.md) | Host developers, plugin authors | Provider-neutral session injection, CLI `--json` vs `adm serve` (JSON-RPC 2.0), IR & JSON Schemas, 3-axis version alignment, agent-led semantic upgrade orchestration, and security boundaries |
 
 ---
@@ -38,7 +38,7 @@ Choose the path that matches your role:
 
 ### Normative Specification Suite ([`docs/spec/`](spec/index.md))
 
-The normative specification defines `adm v0.2.0` using RFC 2119 (`MUST`/`SHOULD`/`MAY`) requirements, EBNF grammar, canonical data rules, wire contracts, and complete diagnostic catalogs:
+The normative specification defines `adm v0.3` using RFC 2119 (`MUST`/`SHOULD`/`MAY`) requirements, EBNF grammar, canonical data rules, wire contracts, and complete diagnostic catalogs:
 
 | # | Document | Normative Scope |
 |---|---|---|
@@ -55,6 +55,9 @@ The normative specification defines `adm v0.2.0` using RFC 2119 (`MUST`/`SHOULD`
 - **JSON Schemas ([`schemas/`](../schemas/))**: 13 canonical schemas governing `adm ir`, `adm serve`, and `--json` outputs (`brief`, `check`, `error`, `guide`, `impact`, `import`, `init`, `ir`, `model`, `prompt`, `read`, `run`, `search`).
 - **Conformance Suite ([`tests/conformance/`](../tests/conformance/))**: Executable behavioral fixtures covering declaration parsing, storage formats, CLI commands, and protocol contracts.
 - **Release & Contract History ([`CHANGELOG.md`](../CHANGELOG.md))**: Three-reader changelog (*Users & Model Authors*, *Agents & Model Upgrades*, *Hosts & Providers*).
+
+- **Examples ([`examples/`](../examples/))**: Ready-to-run standalone domain models (`trip-planner`, `service-ops`) showcasing `yaml`, `markdown`, `jsonl`, `ref`, `Policy`, `Invariant`, `Specification`, `Method`/`Service`, and `.admaware`.
+- **Governance & Security**: [`CONTRIBUTING.md`](../CONTRIBUTING.md) · [`SECURITY.md`](../SECURITY.md) · [`CODE_OF_CONDUCT.md`](../CODE_OF_CONDUCT.md) · [`LICENSE`](../LICENSE)
 
 ---
 

@@ -1,7 +1,7 @@
 # `adm` Protocol & Machine Contracts Specification
 
 - **Document**: `docs/spec/protocol.md`
-- **Target Baseline**: `adm v0.3.0` (`protocol_version = "0.3"`, `ir_version = "0.2.0"`)
+- **Target Baseline**: `adm v0.3` (`protocol_version = "0.3"`, `ir_version = "0.2.0"`)
 - **Related Specs**: [Index](index.md) · [CLI Contract](cli.md) · [Versioning & Compatibility](versioning.md)
 
 This document specifies the `adm serve` stdio JSON-RPC 2.0 wire protocol, the Intermediate Representation (`adm ir`), dynamic Entity instance JSON Schema generation (`adm schema`), and the authoritative mapping of all 13 JSON Schema files in [`schemas/`](../../schemas/).

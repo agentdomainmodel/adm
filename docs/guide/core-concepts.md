@@ -1,8 +1,8 @@
 # Core Concepts
 
-`adm` (Agent Domain Model) is built on a compact, mutually exclusive, collectively exhaustive (MECE) set of **18 concepts**. Rather than inventing arbitrary abstractions, `adm` adapts **Domain-Driven Design (DDD)** to the constraints of a stateless autonomous agent operating directly on a workspace with a finite context window.
+`adm` (Agent Domain Model) is built on a compact, mutually exclusive, collectively exhaustive (MECE) set of **19 concepts**. Rather than inventing arbitrary abstractions, `adm` adapts **Domain-Driven Design (DDD)** to the constraints of a stateless autonomous agent operating directly on a workspace with a finite context window.
 
-This guide defines each concept, its boundaries, and the invariant principles that hold across `adm v0.2.0`.
+This guide defines each concept, its boundaries, and the invariant principles that hold across `adm v0.3`.
 
 ---
 
@@ -271,3 +271,17 @@ An **Activity** is an established, repeatable procedure unique to this domain th
 - **Bidirectional movement**: Subtraction (dropping unused slots/rules, relaxing over-typed fields to `text`, demoting Entities to fields, returning premature scripts to prose) is an equal half of evolution alongside growth.
 - **Classified by retroactive meaning change**: Even a zero-syntax-change edit to `identity`, `description`, `criteria`, or `Policy` can silently reinterpret every existing instance (**silent semantic revision**). Classify every change by whether even one existing instance reads differently before and after.
 - **Target model first & honest migration**: Design the right target model without warping it for legacy shapes, inspect blast radius with `adm impact`, align with the user, cross via **`Expand → Reconstruct Meaning → Contract`**, and handle non-fitting legacy records honestly (archive outside the model or drop explicitly—never fabricate guessed values).
+
+---
+
+### 19. Model Bundle
+
+A **Model Bundle** is the portable distribution unit for sharing a domain capability across people or workspaces: a **self-contained, host-neutral `adm` domain model** paired with an **open-world sharing layer** that explains fit, boundaries, adaptation, and host bindings.
+
+- **One directory = one valid model root**: Even a small single-axis bundle meant for partial grafting is a complete `adm` model with a `model` block so `adm --root <bundle> check` (0 errors) and `adm --root <bundle> brief` work directly without a special fragment format. Local files (`.admaware`, `.adm/index.db`) are excluded from distribution.
+- **Separate open-world sharing layer**: Human and agent onboarding lives in `README.md` (when to use / not use, core principles, adaptation guide), semantic version history lives in `CHANGELOG.md`, machine distribution metadata (`version`, compatible `adm` SemVer range, `license`, optional `authors`/`source`/`tags`/`hosts`) lives in `bundle.yaml` without duplicating `model` name/title/summary or inventing a global `id`, and host/tool bindings live in `adapters/`.
+- **Three kinds of companion data**:
+  1. **`external` sources**: Declared via `repository external` + `.adm/scripts/` using environment variables, never hardcoded secrets or paths.
+  2. **Durable domain knowledge (`adm_instances/`)**: Only time- and environment-invariant reference facts maintained with bundle releases—never time-decaying observations or live inventories.
+  3. **Seeds and reference examples (`examples/`)**: Kept outside `adm_instances/` in the open world so a blind copy cannot make an agent mistake sample data for settled facts.
+- **Semantic adoption, not file copy**: Adopting a bundle means deciding between whole bootstrap, semantic grafting into an existing model, or standalone model + `.admaware` awareness—screening overlapping Entities and seam stubs, translating into your domain language, and adapting media/rules. Once adopted, the model belongs to your domain; upstream updates are applied selectively by meaning rather than overwriting files.

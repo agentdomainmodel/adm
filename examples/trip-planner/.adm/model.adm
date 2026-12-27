@@ -1,0 +1,86 @@
+model trip (Family Trip) {
+  summary Plans and tracks confirmed bookings and daily itineraries for a family trip.
+
+  policy ConfirmBeforePaying (Confirm with the user before paying) {
+    summary Never finalize a paid or non-refundable booking without explicit user confirmation.
+    rule Present the total cost, cancellation deadline, and key trade-offs before committing to any paid booking.
+    rationale Financial commitments and cancellation penalties are difficult to reverse once charged.
+  }
+}
+
+entity Booking (Booking) {
+  summary Confirmed lodging, flight, or transit reservation.
+  identity One vendor confirmation number or ticketed reservation is one Booking (unbooked candidates are excluded). Modifying dates under the same confirmation updates the Booking; cancelling and rebooking creates a new one.
+  repository yaml
+
+  vendor (Vendor) text required {
+    description Provider or property name as shown on the confirmation.
+  }
+  category (Category) choice required {
+    description Kind of reservation.
+    flight (Flight)
+    lodging (Lodging)
+    transit (Transit)
+  }
+  status (Status) choice required {
+    description Current reservation state.
+    confirmed (Confirmed)
+    cancelled (Cancelled)
+  }
+  check_in (Check-in Date) date required {
+    description Arrival or departure date in ISO 8601 (YYYY-MM-DD).
+  }
+  total (Total Price) text required {
+    description Confirmed total including tax and fees, with currency.
+  }
+  confirmation_source (Confirmation Source) text {
+    description Email subject, confirmation ID, or receipt reference proving the reservation.
+  }
+
+  invariant A Booking with status confirmed must cite a non-empty confirmation_source.
+
+  spec Active (Active Booking) {
+    criteria Bookings that are currently confirmed.
+    where {
+      status = confirmed
+    }
+  }
+}
+
+entity ItineraryDay (Itinerary Day) {
+  summary Confirmed schedule and logistics for one calendar day of the trip.
+  identity One calendar day of the trip is one ItineraryDay.
+  repository markdown {
+    body notes
+  }
+
+  date (Date) date required {
+    description Calendar date of this itinerary day (YYYY-MM-DD).
+  }
+  base_city (Base City) text required {
+    description Primary city where the group sleeps or starts the day.
+  }
+  lodging (Lodging) ref Booking {
+    description Confirmed hotel or lodging Booking for this night, if applicable.
+  }
+  notes (Day Notes) text {
+    description Transit tips, timing buffers, and family logistics for the day.
+  }
+
+  entity Stop (Scheduled Stop) {
+    summary A planned activity, transfer, or meal anchor within the day.
+    identity One distinct time-anchored stop within this day.
+
+    time (Time) text required {
+      description Local start time or window (for example, 09:30 or Evening).
+    }
+    place (Place) text required {
+      description Venue, station, or area name.
+    }
+    booking (Linked Booking) ref Booking {
+      description Confirmed Booking backing this stop, if any.
+    }
+  }
+
+  invariant Every Booking referenced by lodging or a Stop must be confirmed and align with this day's date.
+}

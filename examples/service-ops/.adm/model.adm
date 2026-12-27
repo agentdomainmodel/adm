@@ -1,0 +1,120 @@
+model ops (Service Operations) {
+  summary Tracks production services, active incidents, and deployment records for an engineering team.
+
+  policy RollbackBeforeDeepDebug (Stabilize production before deep investigation) {
+    summary Mitigate user-facing SEV1/SEV2 incidents before spending time on root-cause debugging.
+    rule When an active SEV1 or SEV2 incident correlates with a recent production deployment, evaluate rollback or traffic shift first and confirm customer recovery before deep code analysis.
+    rationale Reducing blast radius and downtime takes priority over immediate root-cause certainty.
+  }
+}
+
+entity Service (Production Service) {
+  summary A deployable backend service with a clear owner and reliability tier.
+  identity One independently deployed production service is one Service (libraries and shared databases without independent deployments are excluded).
+  repository yaml
+
+  owner (Owner Team) text required {
+    description Team responsible for on-call response and releases.
+  }
+  tier (Reliability Tier) choice required {
+    description Business criticality tier.
+    tier-1 (Tier 1 Critical) {
+      description Direct customer-facing revenue or authentication path.
+    }
+    tier-2 (Tier 2 Standard) {
+      description Important workflow with graceful degradation tolerance.
+    }
+  }
+  runbook_url (Runbook URL) text required {
+    description Link or repository path to the service's operational runbook.
+  }
+
+  method verify_health (Verify service health) {
+    description Check error rate, p99 latency, and saturation dashboards against the service's tier thresholds after any mitigation or production deployment.
+  }
+}
+
+entity Incident (Operational Incident) {
+  summary A tracked production disruption requiring coordinated response and post-incident closure.
+  identity One distinct customer-impacting disruption event is one Incident; duplicate alerts for the same outage merge into the existing Incident.
+  repository markdown {
+    body timeline
+  }
+
+  service (Affected Service) ref Service required {
+    description Primary production Service experiencing the disruption.
+  }
+  severity (Severity) choice required {
+    description Impact classification.
+    sev1 (SEV1 Critical)
+    sev2 (SEV2 High)
+    sev3 (SEV3 Moderate)
+  }
+  status (Status) choice required {
+    description Current lifecycle state of the incident.
+    investigating (Investigating)
+    mitigated (Mitigated)
+    resolved (Resolved)
+  }
+  opened_at (Opened Date) date required {
+    description Date the incident was declared (YYYY-MM-DD).
+  }
+  root_cause (Root Cause) text {
+    description Confirmed root cause once established; leave empty while still investigating.
+  }
+  timeline (Incident Summary & Timeline) text required {
+    description Concise factual summary of customer impact, mitigation steps, and follow-up actions.
+  }
+
+  invariant A resolved Incident must record a non-empty root_cause.
+
+  policy UpdateStatusOnMitigation (Record mitigation immediately) {
+    summary Move status to mitigated as soon as customer impact stops, even before full root cause is written.
+    rule Do not leave an incident in investigating after rollback or traffic shift restores health; record mitigated status and next verification steps promptly.
+    rationale Accurate live status prevents duplicate paging and stale handoffs across shifts.
+  }
+
+  spec Open (Open Incident) {
+    criteria Incidents not yet resolved.
+    where {
+      status != resolved
+    }
+  }
+}
+
+entity Deployment (Deployment Record) {
+  summary An immutable record of a version rolled out to an environment.
+  identity One rollout of a specific build version to one environment of a Service is one Deployment.
+  repository jsonl
+
+  service (Service) ref Service required {
+    description Service that was deployed.
+  }
+  environment (Environment) choice required {
+    description Target runtime environment.
+    staging (Staging)
+    production (Production)
+  }
+  version (Version) text required {
+    description Released version tag or commit SHA.
+  }
+  deployed_at (Deployed Date) date required {
+    description Date of rollout (YYYY-MM-DD).
+  }
+  outcome (Outcome) choice required {
+    description Final rollout outcome.
+    succeeded (Succeeded)
+    rolled-back (Rolled Back)
+  }
+
+  spec Production (Production Deployment) {
+    criteria Deployments targeting the production environment.
+    where {
+      environment = production
+    }
+  }
+}
+
+service triage (Triage an incoming alert) {
+  description Correlate an incoming alert with the affected Service, recent Production Deployments, and any Open Incidents before declaring a new Incident or initiating rollback per RollbackBeforeDeepDebug.
+}

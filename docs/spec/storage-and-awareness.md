@@ -1,7 +1,7 @@
 # `adm` Storage, Canonical Form & Awareness Specification
 
 - **Document**: `docs/spec/storage-and-awareness.md`
-- **Target Baseline**: `adm v0.2.0`
+- **Target Baseline**: `adm v0.3`
 - **Related Specs**: [Index](index.md) · [Declaration Language](language.md) · [CLI Contract](cli.md) · [Diagnostics](diagnostics.md)
 
 This document specifies the model root filesystem layout, closed-place rules, canonical instance data model, the four repository media (`yaml`, `markdown`, `jsonl`, `external`), `<id>/` attachment folders, symbolic link prohibition, atomic `import`/`export`, the derived index, and `.admaware` cross-model awareness.
@@ -15,7 +15,7 @@ A directory is an `adm` **model root** if and only if it contains a `.adm/` subd
 | Path inside `<model-root>` | Classification | Normative Rules |
 |---|---|---|
 | `.adm/model.adm` | Closed (Declaration) | Single source of truth for model declarations ([Declaration Language](language.md)). |
-| `.adm/index.db` | Derived cache | SQLite derived index (format version `10` in `v0.2.0`). Purely derived; MAY be deleted and rebuilt at any time. |
+| `.adm/index.db` | Derived cache | SQLite derived index (format version `10` in `v0.3`). Purely derived; MAY be deleted and rebuilt at any time. |
 | `.adm/import-<pid>-<seq>/` | Transient staging | Temporary `0700` staging directory created during `adm import`. Leftovers from interrupted runs emit `stale-import`. |
 | `.adm/skills/`, `.adm/scripts/` | Model assets | Convention for Skill packages and `run` scripts (not closed instance places). |
 | `adm_instances/` | Closed (Default places) | Default root for built-in file media. MUST hold **only** declared Entity places and their `jsonl` attachment base folders. |
@@ -220,7 +220,7 @@ Consequences of a detected symbolic link in a closed place:
 
 ## 7. Derived Index (`.adm/index.db`)
 
-- Located at `<model-root>/.adm/index.db`. Format version in `v0.2.0` is `10`.
+- Located at `<model-root>/.adm/index.db`. Format version in `v0.3` is `10`.
 - **Freshness**: On every open, `adm` compares the declaration file's BLAKE3 fingerprint and performs a one-level `stat` comparison (`mtime_ns`, `size`, `ino`) against every file in each file-medium Entity's place, updating only changed files (or rebuilding automatically when `FORMAT_VERSION` or the declaration fingerprint changes).
 - **Read-only model roots**: If `.adm/index.db` cannot be created or written due to filesystem permissions, `adm` MUST fall back transparently to an in-memory SQLite index rather than failing read-only queries.
 - **Corrupt database recovery**: If `.adm/index.db` is corrupt or not a database, `adm` MUST remove and rebuild it automatically.

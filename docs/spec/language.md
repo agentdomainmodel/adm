@@ -1,7 +1,7 @@
 # `adm` Declaration Language Specification
 
 - **Document**: `docs/spec/language.md`
-- **Target Baseline**: `adm v0.2.0`
+- **Target Baseline**: `adm v0.3`
 - **Related Specs**: [Index](index.md) · [Storage & Awareness](storage-and-awareness.md) · [Diagnostics](diagnostics.md) · [Protocol](protocol.md)
 
 This document specifies the syntax, scoping, type system, `ref` rules, `where` query semantics, rules, and activities of `.adm` declaration files (`.adm/model.adm`).
@@ -207,7 +207,7 @@ Additional Layer 1 rules for `repository`:
 
 ### 4.4 `policy` Block
 
-`adm v0.2.0` has a **two-tier Policy scope**:
+`adm` has a **two-tier Policy scope**:
 1. Inside `model { ... }`: applies model-wide (`scope: "model"`).
 2. Inside a root `entity { ... }`: applies to that Aggregate (`scope: "entity"`).
 
