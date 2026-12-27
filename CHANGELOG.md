@@ -13,16 +13,28 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 ## [Unreleased]
 
 ### Users & Model Authors
+- Grouped top-level `adm --help` into four clear sections (*Model & Guidance*, *Instances & Activities*, *Verification & Impact*, *Data & Host Integration*), aligned `adm brief` help text to mention awareness, and added consistent `--json` option descriptions across commands.
+- Removed `--root <PATH>` from subcommand `--help` on rootless commands (`init`, `guide`, `prompt`, `serve`) so `--help` matches runtime validation, while preserving both `adm --root <PATH> <CMD>` and `adm <CMD> --root <PATH>` on all 11 model-targeting commands (and rejecting duplicate `--root`).
+- **Breaking (pre-1.0 CLI surface)**: Split `adm ir --instance-schema <ENTITY>` into a dedicated `adm schema <ENTITY> [--json]` command so `adm ir` always prints `IrReport` and `adm schema` always prints the Entity's Draft 2020-12 JSON Schema.
+- **Breaking (pre-1.0 CLI surface)**: Made `<TARGET>` required on `adm model <TARGET>` (exit `2` with a `for the model map, run adm brief` hint when omitted) instead of returning `kind: "none"`.
+- Structured `adm guide` with `modeling [PART]` and `upgrade [--from <SEMVER>]` subcommands so `--from` only appears on `adm guide upgrade --help` while preserving all existing invocations and `not-found` behavior for unknown topics.
 - Added the sixth on-demand modeling sub-guide `adm guide modeling bundle` covering the Model Bundle standard (self-contained English-default `adm` model root, separate `bundle.yaml` manifest, `adapters/`, and the three-way companion data split across `external`, durable `adm_instances/`, and `examples/`), the four-stage authoring workflow, the five-stage adoption workflow, and semantic upstream update syncing.
 - Updated `adm guide modeling` and `adm guide modeling evolution` §5 to route bundle authoring, adoption, and external methodology vetting directly to `adm guide modeling bundle`.
 
 ### Agents & Model Upgrades
 - **Track 1 (Meaning-preserving)**: No edits required for existing `0.2` models.
 - **Track 2 (Meaning-changing)**: None.
+- Updated `adm guide modeling scripts` to reference `adm schema <Entity>` instead of `adm ir --instance-schema <Entity>`.
 
 ### Hosts & Providers (Machine Contract)
-- **Versions**: Unchanged (`ir_version` `0.2.0`, `protocol_version` `0.2`).
-- **JSON Schemas (`schemas/*.json`)**: Unchanged (`adm guide modeling bundle --json` and `adm serve` `guide` use the existing `GuideReport` contract).
+- **Versions**:
+  - `protocol_version`: `0.2` → `0.3`
+  - `ir_version`: unchanged (`0.2.0`)
+- **`adm serve`**:
+  - **Breaking (`0.3`)**: Split `ir({ root, instance_schema })` into a dedicated `schema({ root, entity })` method (added `"schema"` to `initialize.methods` for 14 command methods total; `ir` now accepts `{ root }` only and always returns `IrReport`).
+  - **Breaking (`0.3`)**: Made `target` required (non-empty string) on `model` (missing or empty `target` now returns `-32602` `invalid-argument`).
+- **JSON Schemas (`schemas/*.json`)**:
+  - **Breaking (`0.3`)**: Removed the `"none"` variant from `ModelKind` in `schemas/model.json`.
 
 ## [0.2.1] - 2026-12-27
 

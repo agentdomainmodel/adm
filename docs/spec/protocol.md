@@ -1,10 +1,10 @@
 # `adm` Protocol & Machine Contracts Specification
 
 - **Document**: `docs/spec/protocol.md`
-- **Target Baseline**: `adm v0.2.0` (`protocol_version = "0.2"`, `ir_version = "0.2.0"`)
+- **Target Baseline**: `adm v0.3` (`protocol_version = "0.3"`, `ir_version = "0.2.0"`)
 - **Related Specs**: [Index](index.md) · [CLI Contract](cli.md) · [Versioning & Compatibility](versioning.md)
 
-This document specifies the `adm serve` stdio JSON-RPC 2.0 wire protocol, the Intermediate Representation (`adm ir`), dynamic Entity instance JSON Schema generation (`--instance-schema`), and the authoritative mapping of all 13 JSON Schema files in [`schemas/`](../../schemas/).
+This document specifies the `adm serve` stdio JSON-RPC 2.0 wire protocol, the Intermediate Representation (`adm ir`), dynamic Entity instance JSON Schema generation (`adm schema`), and the authoritative mapping of all 13 JSON Schema files in [`schemas/`](../../schemas/).
 
 ---
 
@@ -46,7 +46,7 @@ Normative framing rules:
 
 | Method | Parameters | Response `result` | Server Behavior |
 |---|---|---|---|
-| `initialize` | *(ignored)* | `{ "protocol_version": "0.2", "ir_version": "0.2.0", "adm_version": "0.2.0", "methods": [ ... ] }` | Returns the 3 contract versions and the list of 13 supported command methods. Does NOT include a `watch` field. |
+| `initialize` | *(ignored)* | `{ "protocol_version": "0.3", "ir_version": "0.2.0", "adm_version": "<semver>", "methods": [ ... ] }` | Returns the 3 contract versions and the list of 14 supported command methods. Does NOT include a `watch` field. |
 | `shutdown` | *(ignored)* | `null` (when `id` is present) | Sends response (if request has `id`) and exits cleanly with code `0`. |
 | `exit` | *(ignored)* | *(none)* | Terminates immediately with exit code `0`. |
 
@@ -54,12 +54,12 @@ Any unrecognized method name (including legacy `watch` or `unwatch`) MUST return
 
 ---
 
-## 3. Command Methods (13 Methods)
+## 3. Command Methods (14 Methods)
 
-The `initialize.methods` array in `v0.2.0` lists exactly 13 command methods:
+The `initialize.methods` array in `protocol_version = "0.3"` lists exactly 14 command methods:
 
 ```json
-["brief", "model", "read", "search", "check", "impact", "export", "import", "run", "ir", "guide", "prompt", "init"]
+["brief", "model", "read", "search", "check", "impact", "export", "import", "run", "ir", "schema", "guide", "prompt", "init"]
 ```
 
 ### 3.1 Common Parameter Validation Rules
@@ -69,7 +69,7 @@ The `initialize.methods` array in `v0.2.0` lists exactly 13 command methods:
 3. **`root` handling**:
    - `prompt` and `guide` do **NOT** accept `root` (`params` may be `null` or `{}`).
    - `init` REQUIRES non-empty string `root` (the directory to initialize; `.adm/` need not exist yet).
-   - All other 10 methods REQUIRE non-empty string `root` pointing to a directory containing `.adm/` (expanded with `$HOME` for `~` / `~/` and resolved relative to server `cwd`). Empty `root: ""` MUST fail with `-32602` (`invalid-argument`); missing `.adm/` MUST fail with `-32000` (`data.code = "no-model-root"`). All model-targeting requests execute with `anchor: "explicit"`.
+   - All other 11 methods REQUIRE non-empty string `root` pointing to a directory containing `.adm/` (expanded with `$HOME` for `~` / `~/` and resolved relative to server `cwd`). Empty `root: ""` MUST fail with `-32602` (`invalid-argument`); missing `.adm/` MUST fail with `-32000` (`data.code = "no-model-root"`). All model-targeting requests execute with `anchor: "explicit"`.
 
 ### 3.2 Per-Method Parameter & Return Table
 
@@ -79,7 +79,7 @@ The `initialize.methods` array in `v0.2.0` lists exactly 13 command methods:
 | `guide` | `topic` (str), `part` (str), `from` (SemVer str) | [`schemas/guide.json`](../../schemas/guide.json) (`GuideReport`) |
 | `init` | **`root`** (str) | [`schemas/init.json`](../../schemas/init.json) (`InitReport`) |
 | `brief` | **`root`** (str) | [`schemas/brief.json`](../../schemas/brief.json) (`BriefReport`) |
-| `model` | **`root`** (str), `target` (str) | [`schemas/model.json`](../../schemas/model.json) (`ModelReport`) |
+| `model` | **`root`** (str), **`target`** (str) | [`schemas/model.json`](../../schemas/model.json) (`ModelReport`) |
 | `read` | **`root`** (str), **`address`** (str), `inside` (str), `depth` (u32 \| `"all"`, default `1`), `offset` (usize, default `0`), `limit` (usize), `all` (bool) | [`schemas/read.json`](../../schemas/read.json) (`ReadReport`) |
 | `search` | **`root`** (str), `entities` (str \| str[]), `where` (str \| str[]), `spec` (str), `pattern` (str), `case_sensitive` (bool), `in` (str), `show` (str \| str[]), `ref_to` (str), `related_to` (str), `values` (str), `count` (bool), `sort` (`"updated"` \| `"id"` \| `"relevance"`), `offset` (usize, default `0`), `limit` (usize), `all` (bool) | [`schemas/search.json`](../../schemas/search.json) (`SearchReport`) |
 | `check` | **`root`** (str), `address` (str), `check_external` (bool), `all` (bool) | [`schemas/check.json`](../../schemas/check.json) (`CheckReport`) |
@@ -87,7 +87,8 @@ The `initialize.methods` array in `v0.2.0` lists exactly 13 command methods:
 | `export` | **`root`** (str), **`entity`** (str), `out` (str, path relative to `root` or absolute) | Without `out`: JSON array of canonical objects (each with `"id"` first). With `out`: `{ "root", "anchor": "explicit", "out", "count" }`. |
 | `import` | **`root`** (str), **`entity`** (str), `instances` (object[]) **or** `file` (str), `dry_run` (bool) | [`schemas/import.json`](../../schemas/import.json) (`ImportReport`). When both `instances` and `file` are provided, `instances` takes precedence. |
 | `run` | **`root`** (str), **`target`** (str), `args` (str \| str[]) | [`schemas/run.json`](../../schemas/run.json) (`RunReport`). Always runs in captured mode (`30s` timeout, `1 MiB` `stdout`, `1 MiB` `stderr` cap). |
-| `ir` | **`root`** (str), `instance_schema` (str) | Without `instance_schema`: [`schemas/ir.json`](../../schemas/ir.json) (`IrReport`). With `instance_schema`: Draft 2020-12 JSON Schema object (§4.2). |
+| `ir` | **`root`** (str) | [`schemas/ir.json`](../../schemas/ir.json) (`IrReport`) |
+| `schema` | **`root`** (str), **`entity`** (str) | Draft 2020-12 JSON Schema object (§4.2) |
 
 ### 3.3 JSON-RPC Error Codes
 
@@ -107,7 +108,7 @@ Note: `check` diagnostics (`errors > 0`), `import` validation failures, and `bri
 
 ### 4.1 `IrReport` (`schemas/ir.json`)
 
-`adm ir` (and `adm serve` `ir` without `instance_schema`) emits an `IrReport` containing:
+`adm ir` (and `adm serve` `ir`) emits an `IrReport` containing:
 - `root`: resolved absolute model root path.
 - `anchor`: `"adm_root"` | `"cwd"` | `"explicit"`.
 - `declaration_errors`: Layer 1 error count (when `> 0`, the IR is best-effort).
@@ -118,9 +119,9 @@ Note: `check` diagnostics (`errors > 0`), `import` validation failures, and `bri
   - Each `Activity` (`op`, `method`, `service`) shares `{ name, title, description?, run?, skill?, span }`.
   - Every declaration node carries a `Span` (`{ file, start_line, end_line }`) with 1-based inclusive line numbers.
 
-### 4.2 Entity Instance Schema (`adm ir --instance-schema`)
+### 4.2 Entity Instance Schema (`adm schema`)
 
-`adm ir --instance-schema <Entity>` (and `adm serve` `ir({ root, instance_schema: "<Entity>" })`) generates a **JSON Schema Draft 2020-12** document describing the canonical JSON object of `<Entity>` (excluding `"id"`, which is outside canonical body form):
+`adm schema <Entity>` (and `adm serve` `schema({ root, entity: "<Entity>" })`) generates a **JSON Schema Draft 2020-12** document describing the canonical JSON object of `<Entity>` (excluding `"id"`, which is outside canonical body form):
 
 - `$schema`: `"https://json-schema.org/draft/2020-12/schema"`
 - `title`: `<Entity>.title`, `description`: `<Entity>.summary`.

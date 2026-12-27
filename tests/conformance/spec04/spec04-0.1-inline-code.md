@@ -19,7 +19,14 @@ $ adm brief
 → none · list other models' targets in .admaware
 
 $ adm model
-→ model root [CWD] (found from cwd)
-→ for the model map, run adm brief
+? 2
+error: the following required arguments were not provided:
+  <TARGET>
+
+Usage: adm model <TARGET>
+
+For more information, try '--help'.
+
+hint: for the model map, run `adm brief`
 
 `````

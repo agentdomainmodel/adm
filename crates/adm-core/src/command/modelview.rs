@@ -112,8 +112,6 @@ pub enum ModelKind {
     Service,
     /// The target lives inside one or more Aggregate roots (`inside`).
     Redirect,
-    /// No target was given.
-    None,
 }
 
 /// Where a Policy applies.
@@ -227,13 +225,13 @@ fn inside_entity(root: &ir::Entity, rest: &str) -> bool {
     false
 }
 
-pub fn run(ctx: &Context, target: Option<&str>) -> Result<ModelReport, CmdError> {
-    let Some(target) = target else {
-        return Ok(ModelReport::new(ctx, "", ModelKind::None));
-    };
+pub fn run(ctx: &Context, target: &str) -> Result<ModelReport, CmdError> {
+    if target.trim().is_empty() {
+        return Err(CmdError::cannot_run("invalid-argument", "model takes `<target>`; for the model map, run `adm brief`"));
+    }
     let model = ctx.open()?;
     let world = if model.has_errors() { None } else { Some(World::open(&model)?) };
-    let mut r = ModelReport::new(ctx, target, ModelKind::None);
+    let mut r = ModelReport::new(ctx, target, ModelKind::Redirect);
     if let Some((head, rest)) = target.split_once('.') {
         if let Some(root) = model.entity(head)
             && inside_entity(root, rest)

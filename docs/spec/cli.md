@@ -4,7 +4,7 @@
 - **Target Baseline**: `adm v0.2.0`
 - **Related Specs**: [Index](index.md) · [Declaration Language](language.md) · [Storage & Awareness](storage-and-awareness.md) · [Protocol](protocol.md) · [Diagnostics](diagnostics.md)
 
-This document specifies the normative CLI contract for all 14 `adm` commands, model root resolution, exit codes, JSON output mode, query semantics, output size guards, the unified `Note` catalog, and `adm run` execution behavior.
+This document specifies the normative CLI contract for all 15 `adm` commands, model root resolution, exit codes, JSON output mode, query semantics, output size guards, the unified `Note` catalog, and `adm run` execution behavior.
 
 ---
 
@@ -16,16 +16,22 @@ adm --version | -V
 adm --help | -h
 ```
 
-### 1.1 Command Classification (14 Commands)
+### 1.1 Command Classification (15 Commands)
 
 | Category | Commands | Accepts `--root`? | Requires `.adm/model.adm`? |
 |---|---|---|---|
-| **Rootless / Standalone** (4) | `prompt`, `guide`, `init`, `serve` | **MUST reject** (`invalid-argument`, exit `2`) | No (`init` takes optional `[DIR]` positional arg; `serve` takes per-request `root`) |
-| **Model-Targeting** (10) | `brief`, `check`, `model`, `run`, `read`, `search`, `impact`, `export`, `import`, `ir` | **Yes** (global `--root <PATH>`) | Yes |
+| **Rootless / Standalone** (4) | `init`, `guide`, `prompt`, `serve` | **MUST reject** (`invalid-argument`, exit `2`; omitted from subcommand `--help`) | No (`init` takes optional `[DIR]` positional arg; `serve` takes per-request `root`) |
+| **Model-Targeting** (11) | `brief`, `model`, `read`, `search`, `run`, `check`, `impact`, `export`, `import`, `ir`, `schema` | **Yes** (before or after subcommand; duplicate `--root` MUST fail with `invalid-argument`) | Yes |
+
+Top-level `adm --help` groups all 15 commands into four sections:
+- **Model & Guidance**: `init`, `brief`, `model`, `guide`
+- **Instances & Activities**: `read`, `search`, `run`
+- **Verification & Impact**: `check`, `impact`
+- **Data & Host Integration**: `export`, `import`, `ir`, `schema`, `prompt`, `serve`
 
 ### 1.2 Model Root Resolution Precedence
 
-For all 10 model-targeting commands, the model root and its `anchor` MUST be resolved in strictly this order:
+For all 11 model-targeting commands, the model root and its `anchor` MUST be resolved in strictly this order:
 
 1. **Explicit flag (`--root <PATH>`)** → `anchor: "explicit"`.
    - Empty value (`--root ""`) MUST fail with `invalid-argument` (exit `2`).
@@ -44,7 +50,7 @@ For all 10 model-targeting commands, the model root and its `anchor` MUST be res
 → model root <absolute-path> (found from cwd)
 ```
 
-Commands with their own root header (`brief`, `ir`, `export` to stdout, `run`) MUST NOT prepend this line.
+Commands with their own root header (`brief`, `ir`, `schema`, `export` to stdout, `run`) MUST NOT prepend this line.
 
 ---
 
@@ -93,14 +99,15 @@ Commands with their own root header (`brief`, `ir`, `export` to stdout, `run`) M
 
 ---
 
-## 3. Command Specifications (All 14 Commands)
+## 3. Command Specifications (All 15 Commands)
 
 ### 3.1 `adm prompt [--json]`
 Prints the embedded base agent working prompt (`rules.md`) shipped with the binary. Requires no model root. `--json` conforms to [`schemas/prompt.json`](../../schemas/prompt.json) (`{ adm_version, text }`).
 
-### 3.2 `adm guide [TOPIC [PART]] [--from <SEMVER>] [--json]`
-Prints the guide index (no args), a guide (`modeling`, `upgrade`), or a modeling sub-part (`evolution`, `judgment`, `revision`, `syntax`, `scripts`).
-- `--from <SEMVER>` is valid **only** for `adm guide upgrade` (without `PART`); rejects invalid SemVer or `from > current` with `invalid-argument` (exit `2`).
+### 3.2 `adm guide [modeling [PART] | upgrade [--from <SEMVER>]] [--json]`
+Prints the guide index (no subcommand), a guide (`modeling`, `upgrade`), or a modeling sub-part (`evolution`, `judgment`, `revision`, `syntax`, `scripts`, `bundle`).
+- `--from <SEMVER>` is a subcommand option on `adm guide upgrade` only; rejects invalid SemVer or `from > current` with `invalid-argument` (exit `2`).
+- Unrecognized guide names (such as legacy `adm guide rules`) fail with `not-found` (exit `1`).
 - `--json` conforms to [`schemas/guide.json`](../../schemas/guide.json). See [Versioning §5](versioning.md#5-adm-guide-upgrade-contract).
 
 ### 3.3 `adm init [DIR] [--json]`
@@ -118,9 +125,8 @@ Prints the session entry map: model header & summary, `## Map` (top-level Entiti
 - Deprecation warnings (`deprecated-*`): sets `deprecation_warnings > 0` and surfaces a 1-line upgrade signpost in text output.
 - `--json` conforms to [`schemas/brief.json`](../../schemas/brief.json).
 
-### 3.5 `adm model [TARGET] [--json]`
-Displays one model element in full:
-- No `TARGET`: returns `kind: "none"` (usage hint in text).
+### 3.5 `adm model <TARGET> [--json]`
+Displays one model element in full (`<TARGET>` is required; omitting `<TARGET>` fails with `invalid-argument`, exit `2`, with a hint pointing to `adm brief`):
 - `<Entity>` (root): verbatim declaration, `## References` (`outgoing`/`incoming`), `## Methods` (`skill`/`run`), `## Repository` (resolved place, count, `op` call modes), and `## Instance Template`.
 - `<Policy>` (model-wide): verbatim declaration with `reach: { kind: "model_wide" }`.
 - `<Service>`: verbatim declaration plus `skill` or `run` metadata.
@@ -192,10 +198,13 @@ Executes a declared `run` activity: `<Entity>.<op>`, `<Entity>.<method>`, or `<S
   - Non-UTF-8 bytes in captured `stdout` / `stderr` are lossily decoded in the JSON `RunReport` (`schemas/run.json`).
 - If the target activity has `skill` or prose `description` only (no `run`), fails with `agent-activity` (exit `1`).
 
-### 3.13 `adm ir [--instance-schema <ENTITY>] [--json]`
-Prints the standard model Intermediate Representation (`schemas/ir.json`) as pretty-printed JSON, or (with `--instance-schema <ENTITY>`) the Draft 2020-12 JSON Schema of `<ENTITY>`'s canonical instance object. Always outputs JSON (`--json` is accepted for CLI symmetry). See [Protocol §4](protocol.md#4-intermediate-representation-adm-ir-and-schemas).
+### 3.13 `adm ir [--json]`
+Prints the standard model Intermediate Representation (`schemas/ir.json`) as pretty-printed JSON. Output is already JSON; `--json` also formats errors as JSON `ErrorReport`. See [Protocol §4.1](protocol.md#41-irreport-schemasirjson).
 
-### 3.14 `adm serve`
+### 3.14 `adm schema <ENTITY> [--json]`
+Prints the Draft 2020-12 JSON Schema of `<ENTITY>`'s canonical instance object as pretty-printed JSON. Output is already JSON; `--json` also formats errors as JSON `ErrorReport`. See [Protocol §4.2](protocol.md#42-entity-instance-schema-adm-schema).
+
+### 3.15 `adm serve`
 Starts the stateless stdio JSON-RPC 2.0 server (`Content-Length` framing). Rejects `--root`. See [Protocol & Machine Contracts](protocol.md).
 
 ---

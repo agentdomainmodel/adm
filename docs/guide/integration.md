@@ -54,16 +54,16 @@ Content-Length: 59
 {"jsonrpc":"2.0","id":1,"method":"initialize","params":{}}
 ```
 
-Response (`v0.2.0`):
+Response (`protocol_version = "0.3"`):
 
 ```json
 {
   "jsonrpc": "2.0",
   "id": 1,
   "result": {
-    "protocol_version": "0.2",
+    "protocol_version": "0.3",
     "ir_version": "0.2.0",
-    "adm_version": "0.2.0",
+    "adm_version": "0.2.1",
     "methods": [
       "brief",
       "model",
@@ -75,6 +75,7 @@ Response (`v0.2.0`):
       "import",
       "run",
       "ir",
+      "schema",
       "guide",
       "prompt",
       "init"
@@ -100,7 +101,7 @@ Key protocol guarantees in `v0.2.0`:
 
 1. **`adm_version`** (`0.2.0`): Overall engine release version (CLI, embedded guides, features).
 2. **`ir_version`** (`0.2.0`): Schema version of the standard Intermediate Representation (`adm ir`).
-3. **`protocol_version`** (`0.2`): `adm serve` JSON-RPC contract version.
+3. **`protocol_version`** (`0.3`): `adm serve` JSON-RPC contract version.
 
 Before `1.0.0`, all three remain `0.x` to signal pre-1.0 evolution. At `1.0.0`, all three freeze simultaneously: within the same major version, JSON outputs only add new optional fields (consumers must ignore unknown fields), and new `adm serve` methods are advertised through `initialize.methods`.
 
@@ -114,7 +115,7 @@ Before `1.0.0`, all three remain `0.x` to signal pre-1.0 evolution. At `1.0.0`, 
 Use `adm ir` (or `serve` method `ir`) to drive visual work maps, entity browsers, forms, and schema-driven editors without writing a `.adm` parser:
 
 - `adm ir`: Returns the full parsed model structure (Entities, fields, types, choices, references, rules, activities, repositories, and declaration source spans).
-- `adm ir --instance-schema <Entity>`: Emits an ECMA-262-compatible JSON Schema for validating or rendering forms for an Entity's instances.
+- `adm schema <Entity>`: Emits an ECMA-262-compatible JSON Schema for validating or rendering forms for an Entity's instances.
 - [`schemas/`](../../schemas/): Contains all 13 canonical JSON Schema files (`brief.json`, `check.json`, `error.json`, `guide.json`, `impact.json`, `import.json`, `init.json`, `ir.json`, `model.json`, `prompt.json`, `read.json`, `run.json`, `search.json`) validated continuously by `cargo test -p adm --test schemas`.
 
 ### Handling Unified Unverified `Note`s

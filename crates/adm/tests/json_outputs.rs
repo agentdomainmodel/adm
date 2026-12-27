@@ -61,9 +61,9 @@ fn schema_of(args: &[String], v: &Value) -> Option<&'static str> {
     if v.get("error").is_some() && v.as_object().is_some_and(|o| o.keys().all(|k| ["root", "anchor", "error"].contains(&k.as_str()))) {
         return Some("error");
     }
-    let (cmd, rest) = subcommand(args)?;
+    let (cmd, _rest) = subcommand(args)?;
     match cmd {
-        "ir" if rest.iter().any(|a| a == "--instance-schema" || a.starts_with("--instance-schema=")) => None,
+        "schema" => None,
         "ir" => Some("ir"),
         "brief" => Some("brief"),
         "model" => Some("model"),
@@ -86,7 +86,7 @@ fn wants_json(args: &[String]) -> bool {
     };
     let before_dashdash: Vec<&String> = rest.iter().take_while(|a| a.as_str() != "--").collect();
     match cmd {
-        "ir" => true,
+        "ir" | "schema" => true,
         "run" => {
             let mut i = 0;
             while i < before_dashdash.len() {
@@ -210,8 +210,8 @@ fn check_output(
         Ok(v) => {
             if let Some(schema) = schema_of(args, &v) {
                 schemas.check(schema, &v, label, problems);
-            } else if subcommand(args).map(|(c, _)| c) == Some("ir") {
-                // `ir --instance-schema`: the output is itself a JSON Schema.
+            } else if subcommand(args).map(|(c, _)| c) == Some("schema") {
+                // `adm schema <Entity>`: the output is itself a JSON Schema.
                 if jsonschema::validator_for(&v).is_err() {
                     problems.push(format!("{label}: not a valid JSON Schema"));
                 }

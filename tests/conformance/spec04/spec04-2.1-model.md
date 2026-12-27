@@ -335,8 +335,15 @@ service plan-route (동선 짜기) {
   여행의 일차별 동선을 짠다.
 
 $ adm model
-→ model root [CWD] (found from cwd)
-→ for the model map, run adm brief
+? 2
+error: the following required arguments were not provided:
+  <TARGET>
+
+Usage: adm model <TARGET>
+
+For more information, try '--help'.
+
+hint: for the model map, run `adm brief`
 
 $ adm model Nope
 ? 1

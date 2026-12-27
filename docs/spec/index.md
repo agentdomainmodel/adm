@@ -2,7 +2,7 @@
 
 - **Specification Series**: `adm` (Agent Domain Model) Official Documentation, Part 2 (Normative)
 - **Target Baseline**: `adm v0.2.0` (Pre-1.0)
-- **Contract Versions**: `adm_version = "0.2.0"`, `ir_version = "0.2.0"`, `protocol_version = "0.2"`
+- **Contract Versions**: `adm_version = "0.2.x"` (pre-`0.3.0`), `ir_version = "0.2.0"`, `protocol_version = "0.3"`
 
 This specification defines the normative requirements for **`adm` (Agent Domain Model)**: its declaration language, storage media, cross-model awareness format, command-line contract, JSON-RPC wire protocol, diagnostic catalog, and versioning policy.
 
@@ -37,8 +37,8 @@ This specification is organized into seven normative documents:
 | 1 | [Index & Conformance](index.md) *(this document)* | RFC 2119 conventions, conformance profiles, input safety limits, and index of `schemas/` and `tests/conformance/` |
 | 2 | [Declaration Language](language.md) | `.adm` lexical rules, line-oriented grammar, scopes, types, `ref`, `where` evaluation semantics, rules, activities, and reserved keys |
 | 3 | [Storage & Awareness](storage-and-awareness.md) | Canonical data model, built-in media (`yaml`, `markdown`, `jsonl`), `external` stores, `<id>/` attachments, symlink prohibition, atomic `import`, derived index, and `.admaware` |
-| 4 | [CLI Contract](cli.md) | All 14 CLI commands, root resolution (`--root` / `ADM_ROOT` / `cwd`), `--json`, exit codes, `search` (`--where`, `--in`, `--show`), size guards, `Note` catalog, and `run` execution/stderr limits |
-| 5 | [Protocol & Machine Contracts](protocol.md) | `adm serve` stdio JSON-RPC 2.0 wire framing, lifecycle and command methods, error codes, `adm ir`, `--instance-schema`, and `schemas/*.json` mapping |
+| 4 | [CLI Contract](cli.md) | All 15 CLI commands, root resolution (`--root` / `ADM_ROOT` / `cwd`), `--json`, exit codes, `search` (`--where`, `--in`, `--show`), size guards, `Note` catalog, and `run` execution/stderr limits |
+| 5 | [Protocol & Machine Contracts](protocol.md) | `adm serve` stdio JSON-RPC 2.0 wire framing, lifecycle and command methods, error codes, `adm ir`, `adm schema`, and `schemas/*.json` mapping |
 | 6 | [Diagnostics & Validation](diagnostics.md) | 3-layer validation architecture, single-instance vs. full check, `.admaware` warnings, `deprecated-*` infrastructure, and all 44 stable diagnostic codes |
 | 7 | [Versioning & Compatibility](versioning.md) | 3-axis versioning (`adm_version`, `ir_version`, `protocol_version`), `0.x` to `1.0` freeze, post-1.0 additive rules, optional `edition`, and `guide upgrade` Track 1 / Track 2 contract |
 
@@ -59,13 +59,13 @@ A `Core` implementation MUST conform to:
 ### Level 2: CLI Implementation (`CLI`)
 
 A `CLI` implementation MUST conform to `Core` and:
-- [CLI Contract](cli.md) (all 14 subcommands, root resolution order, exit codes `0`/`1`/`2`, `--json` outputs conforming to `schemas/*.json`, `Note` emission, size guards, and `run` execution guards).
+- [CLI Contract](cli.md) (all 15 subcommands, root resolution order, exit codes `0`/`1`/`2`, `--json` outputs conforming to `schemas/*.json`, `Note` emission, size guards, and `run` execution guards).
 - [Versioning & Compatibility](versioning.md) (`adm --version`, `adm prompt`, `adm guide upgrade [--from <version>]`).
 
 ### Level 3: Host Protocol Server (`Server`)
 
 A `Server` implementation MUST conform to `Core` and:
-- [Protocol & Machine Contracts](protocol.md) (`adm serve` `Content-Length` framing, JSON-RPC 2.0 single-object dispatch, `initialize`/`shutdown`/`exit`, all 13 command methods, strict unknown-parameter rejection, and exact alignment with `schemas/*.json`).
+- [Protocol & Machine Contracts](protocol.md) (`adm serve` `Content-Length` framing, JSON-RPC 2.0 single-object dispatch, `initialize`/`shutdown`/`exit`, all 14 command methods, strict unknown-parameter rejection, and exact alignment with `schemas/*.json`).
 
 ### Level 4: Full `adm` Engine (`Full`)
 
@@ -102,7 +102,7 @@ All 13 canonical JSON Schema files in [`schemas/`](../../schemas/) are generated
 
 | Schema File | Root Type | Governs |
 |---|---|---|
-| [`schemas/ir.json`](../../schemas/ir.json) | `IrReport` | `adm ir [--json]`, `adm serve` `ir` (without `instance_schema`) |
+| [`schemas/ir.json`](../../schemas/ir.json) | `IrReport` | `adm ir [--json]`, `adm serve` `ir` |
 | [`schemas/brief.json`](../../schemas/brief.json) | `BriefReport` | `adm brief --json`, `adm serve` `brief` |
 | [`schemas/model.json`](../../schemas/model.json) | `ModelReport` | `adm model --json`, `adm serve` `model` |
 | [`schemas/read.json`](../../schemas/read.json) | `ReadReport` | `adm read --json`, `adm serve` `read` |
@@ -116,7 +116,7 @@ All 13 canonical JSON Schema files in [`schemas/`](../../schemas/) are generated
 | [`schemas/guide.json`](../../schemas/guide.json) | `GuideReport` | `adm guide --json`, `adm serve` `guide` |
 | [`schemas/error.json`](../../schemas/error.json) | `ErrorReport` | All CLI `--json` error exits (`1` and `2`) |
 
-In addition, `adm ir --instance-schema <Entity>` (and `adm serve` `ir` with `instance_schema`) dynamically emits a JSON Schema (Draft 2020-12) describing that Entity's canonical instance object. See [Protocol & Machine Contracts §4.2](protocol.md#42-entity-instance-schema-adm-ir---instance-schema).
+In addition, `adm schema <Entity>` (and `adm serve` `schema({ root, entity })`) dynamically emits a JSON Schema (Draft 2020-12) describing that Entity's canonical instance object. See [Protocol & Machine Contracts §4.2](protocol.md#42-entity-instance-schema-adm-schema).
 
 ---
 
@@ -130,7 +130,7 @@ The executable conformance suite lives under [`tests/conformance/`](../../tests/
 | [`tests/conformance/spec01/`](../../tests/conformance/spec01/) | [Declaration Language](language.md) | Identifiers, `id` scope, `ref` & cycle SCCs, 2-tier policies, `spec where`, activities, repositories, `v0.1` `removed-*` transitions, UTF-8/BOM, syntax errors, slot counts |
 | [`tests/conformance/spec02/`](../../tests/conformance/spec02/) | [Storage & Awareness](storage-and-awareness.md) | Closed places, `.adm/` rejection, hidden/meta files, instance names, YAML/Markdown/JSONL lossless parsing, plain-value hints, canonical JSONL |
 | [`tests/conformance/spec03/`](../../tests/conformance/spec03/) | [Diagnostics & Validation](diagnostics.md) | Declaration error gating, unreadable places, unverified contract, 3-layer check, single-instance check |
-| [`tests/conformance/spec04/`](../../tests/conformance/spec04/) | [CLI Contract](cli.md) & [Storage & Awareness](storage-and-awareness.md) | `--root`/`ADM_ROOT`/`cwd`, size guards, input safety limits, `brief`, `guide`, `init`, `.admaware` & warnings, `model` redirect, `read` depth/pagination, `search` (`--where`, `--in`, `--show`, mixed dates, evidence), `impact`, atomic `import`/`export` & `stale-import`, `run`, `--instance-schema` |
+| [`tests/conformance/spec04/`](../../tests/conformance/spec04/) | [CLI Contract](cli.md) & [Storage & Awareness](storage-and-awareness.md) | `--root`/`ADM_ROOT`/`cwd`, size guards, input safety limits, `brief`, `guide`, `init`, `.admaware` & warnings, `model` redirect, `read` depth/pagination, `search` (`--where`, `--in`, `--show`, mixed dates, evidence), `impact`, atomic `import`/`export` & `stale-import`, `run`, `schema` |
 | [`tests/conformance/spec05/`](../../tests/conformance/spec05/) | [Protocol & Machine Contracts](protocol.md) | `adm serve` framing, `initialize`, command dispatch, error responses |
 | [`tests/conformance/real/`](../../tests/conformance/real/) | End-to-end real models | Multi-entity reference models (`home`, `self-dev`) across `brief`, `model`, `read`, `search`, `check`, `impact`, `export`, `import`, `ir`, `run`, `serve` |
 | `crates/adm/tests/*.rs` | Targeted contract invariants | `codes.rs` (44 diagnostic codes), `schemas.rs` (13 schemas), `serve.rs`, `closed.rs`, `freshness.rs`, `limits.rs`, `op_bytes.rs`, `ref_cycles.rs`, `run_path.rs`, `symmetric_activities.rs`, `transfer.rs`, `unreadable.rs`, `slice7_regressions.rs` |

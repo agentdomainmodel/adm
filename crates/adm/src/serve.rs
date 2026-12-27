@@ -9,10 +9,10 @@ use std::io::{BufRead, Write};
 use std::path::PathBuf;
 
 /// Version of the request/response protocol (`0.x` until `adm` 1.0 freezes it).
-pub const PROTOCOL_VERSION: &str = "0.2";
+pub const PROTOCOL_VERSION: &str = "0.3";
 
 const METHODS: &[&str] =
-    &["brief", "model", "read", "search", "check", "impact", "export", "import", "run", "ir", "guide", "prompt", "init"];
+    &["brief", "model", "read", "search", "check", "impact", "export", "import", "run", "ir", "schema", "guide", "prompt", "init"];
 
 /// Read one `Content-Length` framed message. `None` at the end of input.
 fn read_message(r: &mut impl BufRead) -> Result<Option<String>, String> {
@@ -243,7 +243,8 @@ fn call(method: &str, p: &Value, home: Option<PathBuf>, path: Option<std::ffi::O
         "export" => &["root", "entity", "out"],
         "import" => &["root", "entity", "instances", "file", "dry_run"],
         "run" => &["root", "target", "args"],
-        "ir" => &["root", "instance_schema"],
+        "ir" => &["root"],
+        "schema" => &["root", "entity"],
         _ => return Err(bad(format!("unknown method {method}"))),
     };
     reject_unknown_keys(p, method, allowed)?;
@@ -260,7 +261,12 @@ fn call(method: &str, p: &Value, home: Option<PathBuf>, path: Option<std::ffi::O
     let rel = |f: &str| if std::path::Path::new(f).is_absolute() { PathBuf::from(f) } else { root.join(f) };
     match method {
         "brief" => to_value(&command::brief::run(&ctx)?),
-        "model" => to_value(&command::modelview::run(&ctx, s(p, "target")?.as_deref())?),
+        "model" => {
+            let target = s(p, "target")?
+                .filter(|t| !t.trim().is_empty())
+                .ok_or_else(|| bad("model takes `target`; for the model map, call `brief`"))?;
+            to_value(&command::modelview::run(&ctx, &target)?)
+        }
         "read" => {
             let depth = match given(p, "depth") {
                 None => command::read::Depth::N(1),
@@ -338,10 +344,11 @@ fn call(method: &str, p: &Value, home: Option<PathBuf>, path: Option<std::ffi::O
             let target = s(p, "target")?.ok_or_else(|| bad("run takes `target`: <Entity>.<op|method> or <service>"))?;
             to_value(&command::run::run(&ctx, &target, &strings(p, "args")?, true)?)
         }
-        "ir" => match s(p, "instance_schema")? {
-            Some(e) => command::ir::instance_schema(&ctx, &e),
-            None => to_value(&command::ir::run(&ctx)?),
-        },
+        "ir" => to_value(&command::ir::run(&ctx)?),
+        "schema" => {
+            let entity = s(p, "entity")?.ok_or_else(|| bad("schema takes `entity`"))?;
+            command::ir::instance_schema(&ctx, &entity)
+        }
         _ => Err(bad(format!("unknown method {method}"))),
     }
 }

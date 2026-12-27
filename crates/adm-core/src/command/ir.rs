@@ -20,7 +20,7 @@ pub fn run(ctx: &Context) -> Result<IrReport, CmdError> {
     Ok(IrReport { root: ctx.root_str(), anchor: ctx.anchor, declaration_errors: m.error_count(), ir: m.ir })
 }
 
-/// `adm ir --instance-schema <Entity>`: the JSON Schema of one Entity's canonical form.
+/// `adm schema <Entity>`: the JSON Schema of one Entity's canonical form.
 pub fn instance_schema(ctx: &Context, entity: &str) -> Result<serde_json::Value, CmdError> {
     let m = ctx.open()?;
     let e = m.entity(entity).ok_or_else(|| CmdError::cannot_run("invalid-argument", format!("no root Entity `{entity}`")))?;

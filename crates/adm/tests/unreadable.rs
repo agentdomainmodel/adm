@@ -132,7 +132,7 @@ fn unreadable_folder_is_reported_across_all_commands_and_refreshes() {
     // Lock Card folder: index must detect the transition immediately.
     chmod(&root.join("adm_instances/Card"), 0o000);
     let br = brief::run(&ctx).expect("brief");
-    let mv = modelview::run(&ctx, Some("Card")).expect("model");
+    let mv = modelview::run(&ctx, "Card").expect("model");
     let sr = search::run(&ctx, &search::SearchArgs { entities: vec!["Card".into()], ..Default::default() }).expect("search");
     let im = impact::run(&ctx, "Card", false).expect("impact");
     let ex = transfer::export(&ctx, "Card");

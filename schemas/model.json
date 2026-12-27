@@ -182,11 +182,6 @@
           "description": "The target lives inside one or more Aggregate roots (`inside`).",
           "type": "string",
           "const": "redirect"
-        },
-        {
-          "description": "No target was given.",
-          "type": "string",
-          "const": "none"
         }
       ]
     },

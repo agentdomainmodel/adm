@@ -2,7 +2,7 @@
 
 use adm_core::command::{self, Anchor, CmdError, Context, ErrorReport, Failure};
 use adm_core::render;
-use clap::{Parser, Subcommand};
+use clap::{Args, Parser, Subcommand};
 use serde::Serialize;
 use std::io::Write;
 use std::path::PathBuf;
@@ -10,86 +10,121 @@ use std::process::ExitCode;
 
 mod serve;
 
+const TOP_HELP: &str = "\
+Agent domain model engine
+
+Usage: adm [OPTIONS] <COMMAND>
+
+Model & Guidance:
+  init     Initialize a folder as an adm model root
+  brief    Print the session brief: map, model-wide policies, and awareness
+  model    Show one model element: Entity, Policy, or Service
+  guide    Print an on-demand guide (`modeling`, `upgrade`)
+
+Instances & Activities:
+  read     Show one instance in its Aggregate view unit
+  search   Find instances by conditions, patterns, and references
+  run      Run a declared `run` activity (`op`, `method`, `service`)
+
+Verification & Impact:
+  check    Check declarations, closed places, and instances
+  impact   Show what follows a change to an element before making it
+
+Data & Host Integration:
+  export   Write every instance of an Entity as canonical JSONL
+  import   Check canonical JSONL and write it into the Entity's medium
+  ir       Print the standard model data (IR) as JSON
+  schema   Print the JSON Schema for one Entity's canonical instance form
+  prompt   Print the base agent working prompt shipped with adm
+  serve    Serve JSON-RPC 2.0 over stdio for host programs
+
+Options:
+      --root <PATH>  Model root directory for model-targeting commands (overrides ADM_ROOT and cwd search)
+  -h, --help         Print help
+  -V, --version      Print version
+
+Run `adm <COMMAND> --help` for options on a specific command.";
+
+#[derive(Args)]
+struct RootArg {
+    /// Model root directory (overrides ADM_ROOT and cwd search; symmetric with `adm serve`'s `root`)
+    #[arg(long, value_name = "PATH")]
+    root: Option<PathBuf>,
+}
+
 #[derive(Parser)]
 #[command(
     name = "adm",
     version = adm_core::VERSION,
     about = "Agent domain model engine",
     disable_help_subcommand = true,
-    after_help = "Prompts & guides: run `adm prompt` for the base working prompt, `adm guide` for on-demand guides (modeling, upgrade), and `adm init` to initialize a model root."
+    override_help = TOP_HELP
 )]
 struct Cli {
-    /// Model root directory (overrides ADM_ROOT and cwd search; symmetric with `adm serve`'s `root`)
-    #[arg(long, global = true, value_name = "PATH")]
+    /// Model root directory for model-targeting commands (overrides ADM_ROOT and cwd search)
+    #[arg(long, value_name = "PATH")]
     root: Option<PathBuf>,
     #[command(subcommand)]
     command: Cmd,
 }
 
 #[derive(Subcommand)]
+enum GuideCmd {
+    /// Design, review, evolve, revise, script, and bundle a model
+    Modeling {
+        /// A part of the modeling guide (`evolution`, `judgment`, `revision`, `syntax`, `scripts`, `bundle`)
+        part: Option<String>,
+    },
+    /// Upgrade an existing model to a newer adm version
+    Upgrade {
+        /// Baseline `adm` SemVer version to filter model-affecting transitions
+        #[arg(long, value_name = "SEMVER")]
+        from: Option<String>,
+    },
+    #[command(external_subcommand)]
+    Other(Vec<String>),
+}
+
+#[derive(Subcommand)]
 enum Cmd {
-    /// Print the session brief: the model's map and model-wide policies
-    Brief {
+    // --- Model & Guidance ---
+    /// Initialize a folder as an adm model root with an empty .adm/model.adm
+    Init {
+        /// The folder to initialize (default: the working directory)
+        dir: Option<PathBuf>,
+        /// Output machine-readable JSON
         #[arg(long)]
         json: bool,
     },
-    /// Print the base agent working prompt shipped with adm (no model root needed)
-    Prompt {
+    /// Print the session brief: map, model-wide policies, and awareness
+    Brief {
+        #[command(flatten)]
+        root: RootArg,
+        /// Output machine-readable JSON
+        #[arg(long)]
+        json: bool,
+    },
+    /// Show one element of the model: an Entity, a model-wide Policy, or a Service
+    #[command(after_help = "For the model map, run `adm brief`.")]
+    Model {
+        /// `<Entity>`, `<Policy>`, `<Service>`, or `<Entity>.<member>` (redirects to the root Entity)
+        target: String,
+        #[command(flatten)]
+        root: RootArg,
+        /// Output machine-readable JSON
         #[arg(long)]
         json: bool,
     },
     /// Print an on-demand guide that ships with adm: `adm guide` lists them
     Guide {
-        /// `modeling` or `upgrade`
-        topic: Option<String>,
-        /// A part of the guide, such as `judgment` in `adm guide modeling judgment`
-        part: Option<String>,
-        /// Baseline `adm` SemVer version to filter transitions (`adm guide upgrade --from <version>`)
-        #[arg(long)]
-        from: Option<String>,
-        #[arg(long)]
+        /// Output machine-readable JSON
+        #[arg(long, global = true)]
         json: bool,
+        #[command(subcommand)]
+        topic: Option<GuideCmd>,
     },
-    /// Initialize a folder as an adm model root with an empty .adm/model.adm
-    Init {
-        /// The folder to initialize (default: the working directory)
-        dir: Option<PathBuf>,
-        #[arg(long)]
-        json: bool,
-    },
-    /// Check declarations, closed places and instances
-    Check {
-        /// `<Entity>/<id>` to check one instance
-        address: Option<String>,
-        /// Run `op get` for references to external stores
-        #[arg(long)]
-        check_external: bool,
-        /// Lift the size guard
-        #[arg(long)]
-        all: bool,
-        #[arg(long)]
-        json: bool,
-    },
-    /// Show one element of the model: an Entity, a model-wide Policy, or a Service
-    Model {
-        /// `<Entity>`, `<Policy>`, `<Service>`, or `<Entity>.<member>` (redirects to the root Entity)
-        target: Option<String>,
-        #[arg(long)]
-        json: bool,
-    },
-    /// Run a declared `run` activity: `adm run [--json] <target> [--] [args…]`
-    ///
-    /// Everything after `<target>` goes to the command as it is; one `--` right after the target
-    /// only marks the end of adm's own arguments.
-    Run {
-        #[arg(long)]
-        json: bool,
-        /// `<Entity>.<op|method>` or `<service>`
-        target: String,
-        /// Passed to the command as they are
-        #[arg(trailing_var_arg = true, allow_hyphen_values = true)]
-        args: Vec<String>,
-    },
+
+    // --- Instances & Activities ---
     /// Show one instance in its Aggregate view unit
     Read {
         /// `<Entity>/<id>`
@@ -106,6 +141,9 @@ enum Cmd {
         /// Lift the size guards
         #[arg(long)]
         all: bool,
+        #[command(flatten)]
+        root: RootArg,
+        /// Output machine-readable JSON
         #[arg(long)]
         json: bool,
     },
@@ -155,6 +193,43 @@ enum Cmd {
         /// Lift the size guard
         #[arg(long)]
         all: bool,
+        #[command(flatten)]
+        root: RootArg,
+        /// Output machine-readable JSON
+        #[arg(long)]
+        json: bool,
+    },
+    /// Run a declared `run` activity: `adm run [--json] <target> [--] [args…]`
+    ///
+    /// Everything after `<target>` goes to the command as it is; one `--` right after the target
+    /// only marks the end of adm's own arguments.
+    Run {
+        #[command(flatten)]
+        root: RootArg,
+        /// Output machine-readable JSON (captured mode with timeout and output caps)
+        #[arg(long)]
+        json: bool,
+        /// `<Entity>.<op|method>` or `<service>`
+        target: String,
+        /// Passed to the command as they are
+        #[arg(trailing_var_arg = true, allow_hyphen_values = true)]
+        args: Vec<String>,
+    },
+
+    // --- Verification & Impact ---
+    /// Check declarations, closed places and instances
+    Check {
+        /// `<Entity>/<id>` to check one instance
+        address: Option<String>,
+        /// Run `op get` for references to external stores
+        #[arg(long)]
+        check_external: bool,
+        /// Lift the size guard
+        #[arg(long)]
+        all: bool,
+        #[command(flatten)]
+        root: RootArg,
+        /// Output machine-readable JSON
         #[arg(long)]
         json: bool,
     },
@@ -165,15 +240,22 @@ enum Cmd {
         /// Lift the size guard
         #[arg(long)]
         all: bool,
+        #[command(flatten)]
+        root: RootArg,
+        /// Output machine-readable JSON
         #[arg(long)]
         json: bool,
     },
+
+    // --- Data & Host Integration ---
     /// Write every instance of an Entity as canonical JSONL
     Export {
         entity: String,
         /// Write to this file instead of standard output
         #[arg(long)]
         out: Option<PathBuf>,
+        #[command(flatten)]
+        root: RootArg,
     },
     /// Check canonical JSONL against the declaration and write it into the Entity's medium
     Import {
@@ -183,19 +265,38 @@ enum Cmd {
         /// Only check
         #[arg(long)]
         dry_run: bool,
+        #[command(flatten)]
+        root: RootArg,
+        /// Output machine-readable JSON
+        #[arg(long)]
+        json: bool,
+    },
+    /// Print the standard model data (IR) as JSON
+    Ir {
+        #[command(flatten)]
+        root: RootArg,
+        /// Format errors as JSON too (output is already JSON)
+        #[arg(long)]
+        json: bool,
+    },
+    /// Print the JSON Schema for one Entity's canonical instance form
+    Schema {
+        /// Root Entity name
+        entity: String,
+        #[command(flatten)]
+        root: RootArg,
+        /// Format errors as JSON too (output is already JSON)
+        #[arg(long)]
+        json: bool,
+    },
+    /// Print the base agent working prompt shipped with adm (no model root needed)
+    Prompt {
+        /// Output machine-readable JSON
         #[arg(long)]
         json: bool,
     },
     /// Serve JSON-RPC 2.0 over standard input and output (Content-Length framing) for host programs
     Serve,
-    /// Print the standard model data (IR) as JSON
-    Ir {
-        /// Print the JSON Schema of one Entity's canonical form instead
-        #[arg(long, value_name = "ENTITY")]
-        instance_schema: Option<String>,
-        #[arg(long)]
-        json: bool,
-    },
 }
 
 /// What a command produced: a report to render and whether it failed.
@@ -284,17 +385,17 @@ fn run(cmd: &Cmd, ctx: &Context) -> Result<Outcome, CmdError> {
             Ok(outcome(&r, render::check(&r), r.failed()))
         }
         Cmd::Model { target, .. } => {
-            let r = command::modelview::run(ctx, target.as_deref())?;
+            let r = command::modelview::run(ctx, target)?;
             Ok(outcome(&r, render::model(&r), false))
         }
-        Cmd::Run { json: true, target, args } => {
+        Cmd::Run { json: true, target, args, .. } => {
             let r = command::run::run(ctx, target, args, true)?;
             let mut o = outcome(&r, String::new(), false);
             o.exit = u8::try_from(r.exit_code).unwrap_or(1);
             o.own_header = true;
             Ok(o)
         }
-        Cmd::Run { json: false, target, args } => {
+        Cmd::Run { json: false, target, args, .. } => {
             let code = command::run::stream(ctx, target, args)?;
             Ok(Outcome {
                 text: String::new(),
@@ -359,7 +460,7 @@ fn run(cmd: &Cmd, ctx: &Context) -> Result<Outcome, CmdError> {
             let r = command::impact::run(ctx, target, *all)?;
             Ok(outcome(&r, render::impact(&r), false))
         }
-        Cmd::Export { entity, out } => {
+        Cmd::Export { entity, out, .. } => {
             let (text, n) = command::transfer::export(ctx, entity)?;
             match out {
                 Some(path) => {
@@ -386,11 +487,6 @@ fn run(cmd: &Cmd, ctx: &Context) -> Result<Outcome, CmdError> {
         Cmd::Serve | Cmd::Prompt { .. } | Cmd::Guide { .. } | Cmd::Init { .. } => {
             unreachable!("main runs these before looking for a model root")
         }
-        Cmd::Ir { instance_schema: Some(entity), .. } => {
-            let v = command::ir::instance_schema(ctx, entity)?;
-            let text = serde_json::to_string_pretty(&v).unwrap_or_default() + "\n";
-            Ok(Outcome { text, raw: None, json: v, exit: 0, own_header: true })
-        }
         Cmd::Ir { .. } => {
             let r = command::ir::run(ctx)?;
             let text = serde_json::to_string_pretty(&r).unwrap_or_default() + "\n";
@@ -398,6 +494,28 @@ fn run(cmd: &Cmd, ctx: &Context) -> Result<Outcome, CmdError> {
             o.own_header = true;
             Ok(o)
         }
+        Cmd::Schema { entity, .. } => {
+            let v = command::ir::instance_schema(ctx, entity)?;
+            let text = serde_json::to_string_pretty(&v).unwrap_or_default() + "\n";
+            Ok(Outcome { text, raw: None, json: v, exit: 0, own_header: true })
+        }
+    }
+}
+
+fn cmd_root(cmd: &Cmd) -> Option<&std::path::Path> {
+    match cmd {
+        Cmd::Brief { root, .. }
+        | Cmd::Model { root, .. }
+        | Cmd::Read { root, .. }
+        | Cmd::Search { root, .. }
+        | Cmd::Run { root, .. }
+        | Cmd::Check { root, .. }
+        | Cmd::Impact { root, .. }
+        | Cmd::Export { root, .. }
+        | Cmd::Import { root, .. }
+        | Cmd::Ir { root, .. }
+        | Cmd::Schema { root, .. } => root.root.as_deref(),
+        Cmd::Init { .. } | Cmd::Guide { .. } | Cmd::Prompt { .. } | Cmd::Serve => None,
     }
 }
 
@@ -412,7 +530,8 @@ fn json_flag(cmd: &Cmd) -> bool {
         | Cmd::Search { json, .. }
         | Cmd::Impact { json, .. }
         | Cmd::Import { json, .. }
-        | Cmd::Ir { json, .. } => *json,
+        | Cmd::Ir { json, .. }
+        | Cmd::Schema { json, .. } => *json,
     }
 }
 
@@ -475,7 +594,7 @@ fn parse_run(argv: &[String]) -> Option<Cli> {
     if argv.get(i).is_some_and(|a| a == "--") {
         i += 1;
     }
-    Some(Cli { root, command: Cmd::Run { json, target, args: argv[i..].to_vec() } })
+    Some(Cli { root: None, command: Cmd::Run { root: RootArg { root }, json, target, args: argv[i..].to_vec() } })
 }
 
 enum ArgvRoot {
@@ -519,17 +638,42 @@ fn reject_root(cmd_name: &str, json: bool) -> ExitCode {
     ExitCode::from(2)
 }
 
+fn is_model_missing_target(e: &clap::Error, argv: &[String]) -> bool {
+    if e.kind() != clap::error::ErrorKind::MissingRequiredArgument {
+        return false;
+    }
+    let mut i = 1;
+    while i < argv.len() {
+        let a = argv[i].as_str();
+        if a == "--root" {
+            i += 2;
+        } else if a.starts_with("--root=") {
+            i += 1;
+        } else {
+            return a == "model" && e.to_string().contains("<TARGET>");
+        }
+    }
+    false
+}
+
 /// An argument the command line cannot take. With `--json` it is an `invalid-argument` error document,
 /// like every other error; otherwise clap's own message and usage.
 fn argument_error(e: clap::Error, argv: &[String]) -> ExitCode {
     use clap::error::ErrorKind;
     let json = argv.iter().skip(1).take_while(|a| a.as_str() != "--").any(|a| a == "--json");
+    let model_hint = is_model_missing_target(&e, argv);
     if !json || matches!(e.kind(), ErrorKind::DisplayHelp | ErrorKind::DisplayVersion | ErrorKind::DisplayHelpOnMissingArgumentOrSubcommand)
     {
+        if model_hint && !json {
+            let mut stderr = std::io::stderr().lock();
+            let _ = write!(stderr, "{}", e.render());
+            let _ = writeln!(stderr, "\nhint: for the model map, run `adm brief`");
+            return ExitCode::from(2);
+        }
         e.exit();
     }
     let text = e.render().to_string();
-    let message = text
+    let mut message = text
         .split("\n\n")
         .next()
         .unwrap_or_default()
@@ -539,6 +683,9 @@ fn argument_error(e: clap::Error, argv: &[String]) -> ExitCode {
         .filter(|l| !l.is_empty())
         .collect::<Vec<_>>()
         .join(" ");
+    if model_hint {
+        message.push_str(" · for the model map, run adm brief");
+    }
     let (root, anchor) = match root_from_argv(argv) {
         ArgvRoot::MissingValue => (None, None),
         ArgvRoot::Present(p) => match find_root(Some(&p)) {
@@ -661,11 +808,44 @@ fn main() -> ExitCode {
             }
             return prompt(*json);
         }
-        Cmd::Guide { topic, part, from, json } => {
+        Cmd::Guide { json, topic } => {
             if cli.root.is_some() {
                 return reject_root("guide", *json);
             }
-            return guide(topic.as_deref(), part.as_deref(), from.as_deref(), *json);
+            match topic {
+                None => return guide(None, None, None, *json),
+                Some(GuideCmd::Modeling { part }) => return guide(Some("modeling"), part.as_deref(), None, *json),
+                Some(GuideCmd::Upgrade { from }) => return guide(Some("upgrade"), None, from.as_deref(), *json),
+                Some(GuideCmd::Other(args)) => {
+                    let mut is_json = *json;
+                    let mut positional: Vec<&str> = Vec::new();
+                    let mut i = 0;
+                    while i < args.len() {
+                        let a = args[i].as_str();
+                        if a == "--json" {
+                            is_json = true;
+                        } else if a == "--root" || a.starts_with("--root=") {
+                            return reject_root("guide", is_json || args.iter().any(|x| x == "--json"));
+                        } else if a.starts_with('-') {
+                            let e = CmdError::cannot_run("invalid-argument", format!("unexpected argument `{a}` for `adm guide`"));
+                            if is_json || args.iter().any(|x| x == "--json") {
+                                let report = ErrorReport { root: None, anchor: None, error: e };
+                                let mut stdout = std::io::stdout().lock();
+                                let _ = writeln!(stdout, "{}", serde_json::to_string_pretty(&report).unwrap_or_default());
+                            } else {
+                                eprintln!("error {} {}", e.code, e.message);
+                            }
+                            return ExitCode::from(2);
+                        } else {
+                            positional.push(a);
+                        }
+                        i += 1;
+                    }
+                    let t = positional.first().copied();
+                    let p = positional.get(1).copied();
+                    return guide(t, p, None, is_json);
+                }
+            }
         }
         Cmd::Init { dir, json } => {
             if cli.root.is_some() {
@@ -676,8 +856,21 @@ fn main() -> ExitCode {
         _ => {}
     }
     let json = json_flag(&cli.command);
+    let sub_root = cmd_root(&cli.command);
+    if cli.root.is_some() && sub_root.is_some() {
+        let e = CmdError::cannot_run("invalid-argument", "`--root` cannot be provided more than once");
+        if json {
+            let report = ErrorReport { root: None, anchor: None, error: e };
+            let mut stdout = std::io::stdout().lock();
+            let _ = writeln!(stdout, "{}", serde_json::to_string_pretty(&report).unwrap_or_default());
+        } else {
+            eprintln!("error {} {}", e.code, e.message);
+        }
+        return ExitCode::from(2);
+    }
+    let explicit_root = cli.root.as_deref().or(sub_root);
     let home = std::env::var_os("HOME").map(PathBuf::from);
-    let found = find_root(cli.root.as_deref());
+    let found = find_root(explicit_root);
     let path = std::env::var_os("PATH");
     let result = found.clone().and_then(|(root, anchor)| run(&cli.command, &Context::new(root, anchor, home).with_path(path)));
     let mut stdout = std::io::stdout().lock();

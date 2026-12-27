@@ -16,16 +16,16 @@ This document specifies `adm`'s 3-axis versioning model, pre-1.0 vs. post-1.0 co
 |---|---|---|---|---|
 | `adm_version` | SemVer 2.0.0 (`MAJOR.MINOR.PATCH[-pre][+build]`) | `"0.2.0"` | Workspace `Cargo.toml` (`adm_core::VERSION`) | Engine release, CLI surface, embedded `prompt` and `guide` texts, `upgrade` milestones. |
 | `ir_version` | SemVer 2.0.0 (`MAJOR.MINOR.PATCH`) | `"0.2.0"` | `crates/adm-core/src/model/ir.rs` (`IR_VERSION`) | Standard model Intermediate Representation (`adm ir`, `schemas/ir.json`). |
-| `protocol_version` | `MAJOR.MINOR` | `"0.2"` | `crates/adm/src/serve.rs` (`PROTOCOL_VERSION`) | `adm serve` stdio JSON-RPC 2.0 framing, lifecycle, method signatures, and error codes. |
+| `protocol_version` | `MAJOR.MINOR` | `"0.3"` | `crates/adm/src/serve.rs` (`PROTOCOL_VERSION`) | `adm serve` stdio JSON-RPC 2.0 framing, lifecycle, method signatures, and error codes. |
 
 All three axes are exposed together in the `adm serve` `initialize` response:
 
 ```json
 {
-  "protocol_version": "0.2",
+  "protocol_version": "0.3",
   "ir_version": "0.2.0",
-  "adm_version": "0.2.0",
-  "methods": ["brief", "model", "read", "search", "check", "impact", "export", "import", "run", "ir", "guide", "prompt", "init"]
+  "adm_version": "0.2.1",
+  "methods": ["brief", "model", "read", "search", "check", "impact", "export", "import", "run", "ir", "schema", "guide", "prompt", "init"]
 }
 ```
 

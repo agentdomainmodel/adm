@@ -95,18 +95,18 @@ service prose-svc (글 서비스) {
     assert!(br_text.contains("→ 글 서비스 첫 줄.… · adm model prose-svc"), "{br_text}");
 
     // 2. `adm model` renders `run` methods, `skill` ops, and `run`/`prose` services.
-    let mv = modelview::run(&ctx, Some("TaskItem")).expect("model TaskItem");
+    let mv = modelview::run(&ctx, "TaskItem").expect("model TaskItem");
     let mv_text = adm_core::render::model(&mv);
     assert!(mv_text.contains("- sync → adm run TaskItem.sync [args…] · runs in the model root"), "{mv_text}");
     assert!(mv_text.contains("- find-hard → .adm/skills/search-mail/SKILL.md\n  Search emails with complex filters."), "{mv_text}");
     assert!(mv_text.contains("- quick-count → adm run TaskItem.quick-count [args…] · runs in the model root"), "{mv_text}");
 
-    let mv_email = modelview::run(&ctx, Some("Email")).expect("model Email");
+    let mv_email = modelview::run(&ctx, "Email").expect("model Email");
     let mv_email_text = adm_core::render::model(&mv_email);
     assert!(mv_email_text.contains("- ping → adm run Email.ping [args…] · runs in the model root"), "{mv_email_text}");
     assert!(mv_email_text.contains("- get → adm read Email/<id> (skill: .adm/skills/fetch-mail/SKILL.md)"), "{mv_email_text}");
 
-    let mv_svc = modelview::run(&ctx, Some("run-svc")).expect("model run-svc");
+    let mv_svc = modelview::run(&ctx, "run-svc").expect("model run-svc");
     let mv_svc_text = adm_core::render::model(&mv_svc);
     assert!(mv_svc_text.contains("→ adm run run-svc [args…] · runs in the model root"), "{mv_svc_text}");
 

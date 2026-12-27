@@ -1,5 +1,5 @@
 //! JSON Schemas: the IR and every `--json` report (generated from the Rust types),
-//! and the canonical form of one Entity (`adm ir --instance-schema`).
+//! and the canonical form of one Entity (`adm schema <Entity>`).
 
 use crate::model::ir;
 use serde_json::{Map, Value, json};

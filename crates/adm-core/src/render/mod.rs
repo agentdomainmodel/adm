@@ -524,7 +524,7 @@ pub fn model(r: &crate::command::modelview::ModelReport) -> String {
         K::Entity => Some(format!("{name} ({title}) · Aggregate root")),
         K::Service => Some(format!("{name} ({title}) · Service")),
         K::Policy => Some(format!("{name} ({title}) · Policy")),
-        K::Redirect | K::None => None,
+        K::Redirect => None,
     };
     if let Some(h) = head {
         let _ = writeln!(s, "# {h}");
@@ -534,9 +534,6 @@ pub fn model(r: &crate::command::modelview::ModelReport) -> String {
     }
     if let Some(sum) = &r.summary {
         let _ = writeln!(s, "{sum}");
-    }
-    if r.kind == K::None {
-        let _ = writeln!(s, "→ for the model map, run adm brief");
     }
     if r.kind == K::Redirect {
         let to: Vec<String> = r.inside.iter().map(|e| format!("inside Aggregate {e}: adm model {e}")).collect();

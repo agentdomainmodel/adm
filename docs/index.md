@@ -45,8 +45,8 @@ The normative specification defines `adm v0.2.0` using RFC 2119 (`MUST`/`SHOULD`
 | 1 | [Index & Conformance](spec/index.md) | RFC 2119 conventions, conformance levels, input safety limits, schema & fixture index |
 | 2 | [Declaration Language](spec/language.md) | `.adm` lexical rules, EBNF grammar, scoping, types, `ref`, `where` semantics, rules, activities, and reserved keys |
 | 3 | [Storage & Awareness](spec/storage-and-awareness.md) | Canonical formats (`yaml`, `markdown`, `jsonl`, `external`), `<id>/` attachments, symlink prohibition, atomic `import`, derived index, and `.admaware` |
-| 4 | [CLI Contract](spec/cli.md) | All 14 CLI commands, `--root`, `--json`, exit codes, `search` (`--where`, `--in`, `--show`), size guards, `Note` catalog, and `run` execution limits |
-| 5 | [Protocol & Machine Contracts](spec/protocol.md) | `adm serve` stdio JSON-RPC 2.0 wire protocol, `adm ir`, `--instance-schema`, and `schemas/*.json` mapping |
+| 4 | [CLI Contract](spec/cli.md) | All 15 CLI commands, `--root`, `--json`, exit codes, `search` (`--where`, `--in`, `--show`), size guards, `Note` catalog, and `run` execution limits |
+| 5 | [Protocol & Machine Contracts](spec/protocol.md) | `adm serve` stdio JSON-RPC 2.0 wire protocol, `adm ir`, `adm schema`, and `schemas/*.json` mapping |
 | 6 | [Diagnostics & Validation](spec/diagnostics.md) | 3-layer validation model, `deprecated-*` infrastructure, and complete catalog of all 44 diagnostic codes |
 | 7 | [Versioning & Compatibility](spec/versioning.md) | 3-axis versioning (`adm_version`, `ir_version`, `protocol_version`), `0.x` to `1.0` freeze, optional `edition`, and `guide upgrade` Track 1 / Track 2 contract |
 

@@ -77,11 +77,12 @@ fn a_host_session() {
     let one = model(&dir, "one", "첫째 모델");
     let two = model(&dir, "two", "둘째 모델");
     let mut h = Host::start();
-    let init = h.call("initialize", json!({ "protocol_version": "0.2" }));
-    assert_eq!(init["result"]["protocol_version"], "0.2");
+    let init = h.call("initialize", json!({ "protocol_version": "0.3" }));
+    assert_eq!(init["result"]["protocol_version"], "0.3");
     assert_eq!(init["result"]["ir_version"], "0.2.0");
     assert_eq!(init["result"]["adm_version"], adm_core::VERSION);
     assert!(init["result"].get("watch").is_none(), "watch field removed: {init}");
+    assert!(init["result"]["methods"].as_array().is_some_and(|m| m.iter().any(|x| x == "schema")));
     assert!(init["result"]["methods"].as_array().is_some_and(|m| m.iter().any(|x| x == "guide")));
     assert!(init["result"]["methods"].as_array().is_some_and(|m| m.iter().any(|x| x == "prompt")));
     assert!(init["result"]["methods"].as_array().is_some_and(|m| m.iter().any(|x| x == "init")));
@@ -159,6 +160,14 @@ fn a_host_session() {
         let served = h.call(method, json!({ "root": two }));
         assert_eq!(without_anchor(served["result"].clone()), without_anchor(cli_json(&two, &args)), "{method}");
     }
+    // `schema` returns the Draft 2020-12 JSON Schema matching `adm schema <Entity>`.
+    let served_schema = h.call("schema", json!({ "root": two, "entity": "Note" }));
+    assert_eq!(served_schema["result"], cli_json(&two, &["schema", "Note"]));
+    assert_eq!(h.call("schema", json!({ "root": two }))["error"]["code"], -32602);
+    assert_eq!(h.call("ir", json!({ "root": two, "instance_schema": "Note" }))["error"]["code"], -32602);
+    // `model` requires non-empty `target`.
+    assert_eq!(h.call("model", json!({ "root": two }))["error"]["code"], -32602);
+    assert_eq!(h.call("model", json!({ "root": two, "target": "" }))["error"]["code"], -32602);
     // Errors: JSON-RPC error objects with the --json error in `data`; watch is not offered.
     let missing = h.call("read", json!({ "root": one, "address": "Note/zzz" }));
     assert_eq!(missing["error"]["data"]["code"], "not-found");
@@ -415,6 +424,114 @@ fn serve_awareness_matches_cli_root_flag() {
         !bc_json["notes"].as_array().expect("notes").iter().any(|n| n["kind"] == "deprecated_declarations"),
         "awareness warnings must not trigger upgrade signpost: {bc_json}"
     );
+
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+#[test]
+fn cli_surface_help_root_schema_model_guide() {
+    let dir = std::env::temp_dir().join(format!("adm-cli-surface-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    let one = model(&dir, "one", "한 건");
+
+    // 1. Top-level `--help` shows all 4 sections and all 15 commands.
+    let help = Command::new(env!("CARGO_BIN_EXE_adm")).arg("--help").output().expect("help");
+    assert!(help.status.success());
+    let help_text = String::from_utf8_lossy(&help.stdout);
+    for heading in ["Model & Guidance:", "Instances & Activities:", "Verification & Impact:", "Data & Host Integration:"] {
+        assert!(help_text.contains(heading), "missing heading `{heading}`:\n{help_text}");
+    }
+    for cmd in [
+        "init", "brief", "model", "guide", "read", "search", "run", "check", "impact", "export", "import", "ir", "schema", "prompt",
+        "serve",
+    ] {
+        assert!(help_text.contains(&format!("  {cmd}")), "missing command `{cmd}` in top-level help:\n{help_text}");
+    }
+
+    // 2. Rootless commands do NOT expose `--root` in their `--help`, and model-targeting ones do.
+    for rootless in ["init", "guide", "prompt", "serve"] {
+        let out = Command::new(env!("CARGO_BIN_EXE_adm")).args([rootless, "--help"]).output().expect("help");
+        assert!(out.status.success(), "{rootless} --help failed");
+        let text = String::from_utf8_lossy(&out.stdout);
+        assert!(!text.contains("--root"), "`adm {rootless} --help` must not list --root:\n{text}");
+    }
+    for rooted in ["brief", "model", "read", "search", "run", "check", "impact", "export", "import", "ir", "schema"] {
+        let out = Command::new(env!("CARGO_BIN_EXE_adm")).args([rooted, "--help"]).output().expect("help");
+        assert!(out.status.success(), "{rooted} --help failed");
+        let text = String::from_utf8_lossy(&out.stdout);
+        assert!(text.contains("--root <PATH>"), "`adm {rooted} --help` must list --root <PATH>:\n{text}");
+    }
+
+    // 3. Duplicate `--root` before and after subcommand is rejected with exit 2.
+    let dup = Command::new(env!("CARGO_BIN_EXE_adm"))
+        .arg("--root")
+        .arg(&one)
+        .args(["brief", "--root"])
+        .arg(&one)
+        .args(["--json"])
+        .env_remove("ADM_ROOT")
+        .output()
+        .expect("dup");
+    assert_eq!(dup.status.code(), Some(2));
+    let dup_json: Value = serde_json::from_slice(&dup.stdout).expect("json");
+    assert_eq!(dup_json["error"]["code"], "invalid-argument");
+
+    // 4. `adm model` without `<TARGET>` fails with exit 2 and points to `adm brief` in text and `--json`.
+    let m_text = Command::new(env!("CARGO_BIN_EXE_adm")).arg("model").current_dir(&one).env_remove("ADM_ROOT").output().expect("model");
+    assert_eq!(m_text.status.code(), Some(2));
+    let m_err = String::from_utf8_lossy(&m_text.stderr);
+    assert!(m_err.contains("adm brief"), "expected adm brief hint:\n{m_err}");
+
+    let m_json_out = Command::new(env!("CARGO_BIN_EXE_adm"))
+        .args(["model", "--json"])
+        .current_dir(&one)
+        .env_remove("ADM_ROOT")
+        .output()
+        .expect("model --json");
+    assert_eq!(m_json_out.status.code(), Some(2));
+    let m_json: Value = serde_json::from_slice(&m_json_out.stdout).expect("json");
+    assert_eq!(m_json["error"]["code"], "invalid-argument");
+    assert!(m_json["error"]["message"].as_str().is_some_and(|s| s.contains("adm brief")), "{m_json}");
+
+    // 5. `adm guide` subcommands isolate `--from` to `upgrade` only while keeping unknown topics `not-found` (exit 1).
+    let g_mod_help = Command::new(env!("CARGO_BIN_EXE_adm")).args(["guide", "modeling", "--help"]).output().expect("help");
+    assert!(g_mod_help.status.success());
+    assert!(!String::from_utf8_lossy(&g_mod_help.stdout).contains("--from"));
+
+    let g_up_help = Command::new(env!("CARGO_BIN_EXE_adm")).args(["guide", "upgrade", "--help"]).output().expect("help");
+    assert!(g_up_help.status.success());
+    assert!(String::from_utf8_lossy(&g_up_help.stdout).contains("--from <SEMVER>"));
+
+    let g_bad_from =
+        Command::new(env!("CARGO_BIN_EXE_adm")).args(["guide", "modeling", "--from", "0.1.0", "--json"]).output().expect("bad from");
+    assert_eq!(g_bad_from.status.code(), Some(2));
+    let g_bad_json: Value = serde_json::from_slice(&g_bad_from.stdout).expect("json");
+    assert_eq!(g_bad_json["error"]["code"], "invalid-argument");
+
+    // 6. `adm ir --instance-schema` is removed (exit 2); `adm schema <Entity>` works and formats errors with `--json`.
+    let old_ir = Command::new(env!("CARGO_BIN_EXE_adm"))
+        .args(["ir", "--instance-schema", "Note"])
+        .current_dir(&one)
+        .env_remove("ADM_ROOT")
+        .output()
+        .expect("old ir");
+    assert_eq!(old_ir.status.code(), Some(2));
+
+    let schema_ok =
+        Command::new(env!("CARGO_BIN_EXE_adm")).args(["schema", "Note"]).current_dir(&one).env_remove("ADM_ROOT").output().expect("schema");
+    assert!(schema_ok.status.success(), "{}", String::from_utf8_lossy(&schema_ok.stderr));
+    let schema_val: Value = serde_json::from_slice(&schema_ok.stdout).expect("schema json");
+    assert_eq!(schema_val["title"], "메모");
+
+    let schema_missing = Command::new(env!("CARGO_BIN_EXE_adm"))
+        .args(["schema", "Ghost", "--json"])
+        .current_dir(&one)
+        .env_remove("ADM_ROOT")
+        .output()
+        .expect("schema missing");
+    assert_eq!(schema_missing.status.code(), Some(2));
+    let sm_json: Value = serde_json::from_slice(&schema_missing.stdout).expect("json");
+    assert_eq!(sm_json["error"]["code"], "invalid-argument");
 
     let _ = std::fs::remove_dir_all(&dir);
 }

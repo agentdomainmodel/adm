@@ -22,7 +22,7 @@ Use these rules when writing or editing scripts that support an `adm` model: `.a
   - Filtered list / scalar projection / reverse refs / counts: `adm search … --json` (supports `--where`, `--spec`, `--pattern` + `--in`, `--show`, `--ref-to`, `--related-to`, `--values`, `--count`; pass `--all` when you need every match). Always check the report's `notes` array for unverified/skipped warnings (`unreadable_places`, `invalid_values`, `incomparable_dates`, `external_outgoing_not_listed`) rather than treating incomplete results as authoritative.
   - Cross-model reads: pass `--root <path>` to target another model root explicitly (symmetric with `adm serve`'s `root`).
   - Full Entity dump: `adm export <Entity>` (canonical JSONL, one instance per line with top-level `"id"`).
-  - Model schema / IR: `adm ir` or `adm ir --instance-schema <Entity>`.
+  - Model IR / Entity JSON Schema: `adm ir` or `adm schema <Entity>`.
   - Validation: `adm check --json` or `adm check <address> --json`.
   - Bulk validated write into a built-in medium: pipe canonical JSONL into `adm import <Entity>` (test with `--dry-run` first).
   - **Never open `.adm/index.db` directly.** It is a pure derived cache whose internal schema may change.
