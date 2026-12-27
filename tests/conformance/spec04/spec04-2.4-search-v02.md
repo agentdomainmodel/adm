@@ -86,7 +86,7 @@ error invalid-argument --where `status=planning`: invalid field path `status=pla
 
 $ adm search Trip --values id
 ? 2
-error invalid-argument --values: no Entity searched has the field path `id`
+error invalid-argument --values: no Entity searched has the field path `id` · run adm model Trip
 
 $ adm search Trip --where "status = planning" --show status --show budget --show tags --show Day.id --show summary_note --sort id
 → model root [CWD] (found from cwd)
@@ -267,6 +267,14 @@ Trip/osaka › Day/day-2 · adm_instances/Trip/osaka.yaml
 $ adm search Trip --show payment.card
 ? 2
 error invalid-argument --show: `payment.card` ends at an option: write `<choice> = <option>`
+
+$ adm search Trip --show nope
+? 2
+error invalid-argument --show: no Entity searched has the field path `nope` · run adm model Trip
+
+$ adm search --show nope
+? 2
+error invalid-argument --show: no Entity searched has the field path `nope` · run adm model <Entity>
 
 $ adm search --spec HasDay2
 → model root [CWD] (found from cwd)

@@ -13,6 +13,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 ## [Unreleased]
 
 ### Users & Model Authors
+- Added `· run adm model <Entity>` next-step hints (naming the Entity directly when a single Entity is searched, or `<Entity>` across multiple Entities) to `adm search` schema-mismatch errors (unknown field paths on `--where`, `--values`, `--in`, `--show`, and unknown `choice` options on `--where`) so agents inspect declarations instead of guessing fields or falling back to raw filesystem scans.
 - Replaced the legacy Korean `v0.1` concepts draft (`docs/concepts/`) and brief README with official English `v0.2.0` documentation (Part 1 — Informative Guides): rewritten `README.md`, documentation portal (`docs/index.md`), hands-on `docs/getting-started.md`, `docs/guide/core-concepts.md`, `docs/guide/modeling.md`, and `docs/guide/integration.md`.
 - Added the Part 2 Normative Specification suite (`docs/spec/` — 7 RFC 2119 documents covering `index`, `language`, `storage-and-awareness`, `cli`, `protocol`, `diagnostics`, and `versioning`), aligned 1:1 with `v0.2.0` implementation, all 13 `schemas/*.json`, all 44 diagnostic codes, and `tests/conformance/`.
 

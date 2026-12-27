@@ -250,12 +250,24 @@ pub fn search(ctx: &Context, world: &World, args: &SearchArgs) -> Result<SearchR
         Some(path::check_condition(decl, &p, c.op, c.value.as_deref()))
     };
     for c in &conds {
-        let answers: Vec<Result<(), String>> = targets.iter().filter_map(|t| fits(t.decl, c)).collect();
+        let answers: Vec<(&ir::Entity, Result<(), String>)> = targets.iter().filter_map(|t| fits(t.decl, c).map(|r| (t.decl, r))).collect();
         if answers.is_empty() {
-            return Err(arg_error(format!("no Entity searched has the field path `{}`", c.path.join("."))));
+            return Err(arg_error(format!(
+                "no Entity searched has the field path `{}` · {}",
+                c.path.join("."),
+                model_hint(&initial_decls)
+            )));
         }
-        if let Some(Err(m)) = answers.iter().find(|a| a.is_err()).filter(|_| answers.iter().all(Result::is_err)) {
-            return Err(arg_error(format!("--where `{}`: {m}", c.text())));
+        if answers.iter().all(|(_, a)| a.is_err())
+            && let Some((_, Err(m))) = answers.iter().find(|(_, a)| a.is_err())
+        {
+            let matched_decls: Vec<&ir::Entity> = answers.iter().map(|(d, _)| *d).collect();
+            let msg = if m.contains("is not an option of") {
+                format!("--where `{}`: {m} · {}", c.text(), model_hint(&matched_decls))
+            } else {
+                format!("--where `{}`: {m}", c.text())
+            };
+            return Err(arg_error(msg));
         }
     }
     targets.retain(|t| conds.iter().all(|c| matches!(fits(t.decl, c), Some(Ok(())))));
@@ -282,7 +294,7 @@ pub fn search(ctx: &Context, world: &World, args: &SearchArgs) -> Result<SearchR
         }
         let answers: Vec<Result<(), String>> = check_decls.iter().filter_map(|d| value_field(d, v)).collect();
         if answers.is_empty() {
-            return Err(arg_error(format!("{flag}: no Entity searched has the field path `{v}`")));
+            return Err(arg_error(format!("{flag}: no Entity searched has the field path `{v}` · {}", model_hint(check_decls))));
         }
         if !answers.iter().any(Result::is_ok)
             && let Some(Err(m)) = answers.into_iter().next()
@@ -318,7 +330,7 @@ pub fn search(ctx: &Context, world: &World, args: &SearchArgs) -> Result<SearchR
     for s in &show_paths {
         let answers: Vec<Result<(), String>> = check_decls.iter().filter_map(|d| show_field(d, s)).collect();
         if answers.is_empty() {
-            return Err(arg_error(format!("--show: no Entity searched has the field path `{s}`")));
+            return Err(arg_error(format!("--show: no Entity searched has the field path `{s}` · {}", model_hint(check_decls))));
         }
         if !answers.iter().any(Result::is_ok)
             && let Some(Err(m)) = answers.into_iter().next()
@@ -726,6 +738,14 @@ fn where_evidence(decl: &ir::Entity, id: &str, ent: &CEnt, conds: &[Cond], witne
         }
     }
     out
+}
+
+/// Next-step hint pointing at `adm model` for schema-mismatch search errors.
+fn model_hint(decls: &[&ir::Entity]) -> String {
+    match decls {
+        [only] => format!("run adm model {}", only.name),
+        _ => "run adm model <Entity>".into(),
+    }
 }
 
 /// True when `pattern` contains an unescaped `\|` (odd count of backslashes before `|`).

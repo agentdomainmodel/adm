@@ -18,6 +18,10 @@ Booking/b-1 · adm_instances/Booking.jsonl:1
 
 $ adm search --where "status = nope"
 ? 2
-error invalid-argument --where `status = nope`: `nope` is not an option of `status`
+error invalid-argument --where `status = nope`: `nope` is not an option of `status` · run adm model <Entity>
+
+$ adm search Trip --where "status = nope"
+? 2
+error invalid-argument --where `status = nope`: `nope` is not an option of `status` · run adm model Trip
 
 `````

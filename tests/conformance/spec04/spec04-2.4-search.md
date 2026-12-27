@@ -172,7 +172,7 @@ Note/weather · adm_instances/Note/weather.md
 
 $ adm search Trip --pattern 한 --in nope
 ? 2
-error invalid-argument --in: no Entity searched has the field path `nope`
+error invalid-argument --in: no Entity searched has the field path `nope` · run adm model Trip
 
 $ adm search Trip --in name
 ? 2
@@ -216,7 +216,11 @@ error invalid-argument --values and --count cannot be used together
 
 $ adm search --where "weather = 맑음"
 ? 2
-error invalid-argument no Entity searched has the field path `weather`
+error invalid-argument no Entity searched has the field path `weather` · run adm model <Entity>
+
+$ adm search Trip --where "weather = 맑음"
+? 2
+error invalid-argument no Entity searched has the field path `weather` · run adm model Trip
 
 $ adm search --where "budget > 많이"
 ? 2
