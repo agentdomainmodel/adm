@@ -12,10 +12,24 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+## [0.2.1] - 2026-12-27
+
 ### Users & Model Authors
 - Added `· run adm model <Entity>` next-step hints (naming the Entity directly when a single Entity is searched, or `<Entity>` across multiple Entities) to `adm search` schema-mismatch errors (unknown field paths on `--where`, `--values`, `--in`, `--show`, and unknown `choice` options on `--where`) so agents inspect declarations instead of guessing fields or falling back to raw filesystem scans.
 - Replaced the legacy Korean `v0.1` concepts draft (`docs/concepts/`) and brief README with official English `v0.2.0` documentation (Part 1 — Informative Guides): rewritten `README.md`, documentation portal (`docs/index.md`), hands-on `docs/getting-started.md`, `docs/guide/core-concepts.md`, `docs/guide/modeling.md`, and `docs/guide/integration.md`.
 - Added the Part 2 Normative Specification suite (`docs/spec/` — 7 RFC 2119 documents covering `index`, `language`, `storage-and-awareness`, `cli`, `protocol`, `diagnostics`, and `versioning`), aligned 1:1 with `v0.2.0` implementation, all 13 `schemas/*.json`, all 44 diagnostic codes, and `tests/conformance/`.
+
+### Agents & Model Upgrades
+- **Track 1 (Meaning-preserving)**: No edits required for existing `0.2` models (`adm guide upgrade --from 0.2.0` reports `no model-affecting transitions`).
+- **Track 2 (Meaning-changing)**: None.
+
+### Hosts & Providers (Machine Contract)
+- **Versions**:
+  - `adm_version`: `0.2.0` → `0.2.1`
+  - `ir_version`: unchanged (`0.2.0`)
+  - `protocol_version`: unchanged (`0.2`)
+  - SQLite index `FORMAT_VERSION`: unchanged (`10`)
+- **JSON Schemas (`schemas/*.json`)**: Unchanged.
 
 ## [0.2.0] - 2026-12-27
 
