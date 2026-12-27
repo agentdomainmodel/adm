@@ -136,9 +136,17 @@ fn run(cwd: &Path, args: &[String], env: &[(String, String)], stdin: Option<&[u8
 fn redact(text: &str, cwd: &Path, root: &Path) -> String {
     let mut pairs = Vec::new();
     for (p, tag) in [(cwd, "[CWD]"), (root, "[ROOT]")] {
-        pairs.push((p.to_string_lossy().into_owned(), tag));
+        let s = p.to_string_lossy();
+        let trimmed = s.trim_end_matches(['/', '\\']);
+        if !trimmed.is_empty() {
+            pairs.push((trimmed.to_string(), tag));
+        }
         if let Ok(c) = p.canonicalize() {
-            pairs.push((c.to_string_lossy().into_owned(), tag));
+            let cs = c.to_string_lossy();
+            let ctrimmed = cs.trim_end_matches(['/', '\\']);
+            if !ctrimmed.is_empty() {
+                pairs.push((ctrimmed.to_string(), tag));
+            }
         }
     }
     pairs.sort_by_key(|(p, _)| std::cmp::Reverse(p.len()));
@@ -410,7 +418,8 @@ fn toml_cases(schemas: &Schemas, problems: &mut Vec<String>) -> usize {
         let scratch = common::Scratch::new("json");
         let root = scratch.path().join("case");
         common::copy_tree(&case.base, &root);
-        let cwd = root.join(case.cwd.strip_prefix(&case.base).unwrap_or(Path::new("")));
+        let rel = case.cwd.strip_prefix(&case.base).unwrap_or(Path::new(""));
+        let cwd = if rel.as_os_str().is_empty() { root.clone() } else { root.join(rel) };
         let env: Vec<(String, String)> = case
             .env
             .iter()
