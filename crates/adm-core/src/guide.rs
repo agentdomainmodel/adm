@@ -269,7 +269,7 @@ impl PartialOrd for SemVer {
 pub const GUIDES: &[Guide] = &[
     Guide {
         name: "modeling",
-        summary: "designing, reviewing, evolving, revising and scripting a model: start here",
+        summary: "designing, reviewing, evolving, revising, scripting and bundling a model: start here",
         text: include_str!("../guide/modeling.md"),
         parts: &[
             Guide {
@@ -300,6 +300,12 @@ pub const GUIDES: &[Guide] = &[
                 name: "scripts",
                 summary: "`run` scripts, Skill helper scripts and instance helper scripts",
                 text: include_str!("../guide/modeling/scripts.md"),
+                parts: &[],
+            },
+            Guide {
+                name: "bundle",
+                summary: "authoring, verifying, adopting and updating shareable Model Bundles",
+                text: include_str!("../guide/modeling/bundle.md"),
                 parts: &[],
             },
         ],

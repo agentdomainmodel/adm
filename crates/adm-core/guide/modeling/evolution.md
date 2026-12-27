@@ -92,11 +92,9 @@ Do not confuse restraint on detail bloat with hesitation on backbone boundaries:
 
 ---
 
-## 5. Vetting External Patterns and Skill Bundles
+## 5. Vetting External Patterns and Model Bundles
 
-When adopting an external methodology, workflow bundle, or skill pack into a model:
-- Never copy external files 1:1 into `Entity` declarations or external skills 1:1 into `method`/`service` entries.
-- First evaluate the import against the **four Work Closure questions** and check overlap/seams with your existing model: absorb only the concepts, rules, and activities that close *this* work's actual purpose and boundaries, named in the user's language.
+Never copy external files 1:1 into `Entity` declarations or external skills 1:1 into `method`/`service` entries. Whenever you adopt an external methodology or skill pack, extract a shareable **Model Bundle**, or apply upstream bundle updates—including Work Closure screening, overlap/seam resolution, standing-rule extraction, host neutrality, and blank-slate brief verification—run `adm guide modeling bundle`.
 
 ---
 

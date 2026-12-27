@@ -113,6 +113,9 @@ fn a_host_session() {
     let g_rev = h.call("guide", json!({ "topic": "modeling", "part": "revision" }));
     assert_eq!(g_rev["result"], cli_json(&one, &["guide", "modeling", "revision"]));
     assert!(g_rev["result"]["text"].as_str().is_some_and(|t| t.starts_with("# Model Revision, Migration, and Media Transitions")));
+    let g_bundle = h.call("guide", json!({ "topic": "modeling", "part": "bundle" }));
+    assert_eq!(g_bundle["result"], cli_json(&one, &["guide", "modeling", "bundle"]));
+    assert!(g_bundle["result"]["text"].as_str().is_some_and(|t| t.starts_with("# Model Bundles: Authoring, Adopting, and Updating")));
     let g_up = h.call("guide", json!({ "topic": "upgrade", "from": adm_core::VERSION }));
     assert_eq!(g_up["result"], cli_json(&one, &["guide", "upgrade", "--from", adm_core::VERSION]));
     assert_eq!(g_up["result"]["upgrade"]["impact"], "none");

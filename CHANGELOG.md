@@ -12,6 +12,18 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+### Users & Model Authors
+- Added the sixth on-demand modeling sub-guide `adm guide modeling bundle` covering the Model Bundle standard (self-contained English-default `adm` model root, separate `bundle.yaml` manifest, `adapters/`, and the three-way companion data split across `external`, durable `adm_instances/`, and `examples/`), the four-stage authoring workflow, the five-stage adoption workflow, and semantic upstream update syncing.
+- Updated `adm guide modeling` and `adm guide modeling evolution` §5 to route bundle authoring, adoption, and external methodology vetting directly to `adm guide modeling bundle`.
+
+### Agents & Model Upgrades
+- **Track 1 (Meaning-preserving)**: No edits required for existing `0.2` models.
+- **Track 2 (Meaning-changing)**: None.
+
+### Hosts & Providers (Machine Contract)
+- **Versions**: Unchanged (`ir_version` `0.2.0`, `protocol_version` `0.2`).
+- **JSON Schemas (`schemas/*.json`)**: Unchanged (`adm guide modeling bundle --json` and `adm serve` `guide` use the existing `GuideReport` contract).
+
 ## [0.2.1] - 2026-12-27
 
 ### Users & Model Authors

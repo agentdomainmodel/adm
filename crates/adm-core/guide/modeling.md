@@ -24,11 +24,12 @@ When you open this guide, step out of single-loop execution ("follow the existin
 
 | Situation | Run |
 |---|---|
-| Starting a new model, **reviewing/auditing an existing model**, acting on a mid-work evolution signal, direction shift, splitting models, or vetting external patterns | `adm guide modeling evolution` *(first)* → `judgment` as needed |
+| Starting a new model, **reviewing/auditing an existing model**, acting on a mid-work evolution signal, direction shift, or splitting models | `adm guide modeling evolution` *(first)* → `judgment` as needed |
 | Designing or tuning specific `Entity` boundaries, fields, `Aggregate`s, media, `Reference`s, rules, activities, or pruning detail slots | `adm guide modeling judgment` *(before proposing)* → `syntax` |
 | **Revising** a model with existing instances, redefining meaning/boundaries, migrating data, or **switching built-in media** | `adm guide modeling revision` *(before editing)* → `syntax` |
 | Purely mechanical syntax edits, checking instance formats, `.admaware` format, or fixing `adm check` diagnostics | `adm guide modeling syntax` |
 | Writing `.adm/scripts/`, `.adm/skills/.../scripts/`, or instance helper scripts | `adm guide modeling scripts` |
+| Authoring/sharing a **Model Bundle**, adopting an external bundle or methodology, or applying upstream bundle updates | `adm guide modeling bundle` |
 
 ## Closing Checklist for Any Model Change
 

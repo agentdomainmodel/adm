@@ -63,5 +63,5 @@ The normative specification defines `adm v0.2.0` using RFC 2119 (`MUST`/`SHOULD`
 `adm` ships its agent-facing prompt and on-demand reference guides directly inside the binary (source in [`crates/adm-core/guide/`](../crates/adm-core/guide/)) so agent instructions never drift from the installed engine version:
 
 - `adm prompt` — static base working rules for agent sessions
-- `adm guide modeling` (`evolution`, `judgment`, `revision`, `syntax`, `scripts`) — on-demand modeling guides
+- `adm guide modeling` (`evolution`, `judgment`, `revision`, `syntax`, `scripts`, `bundle`) — on-demand modeling guides
 - `adm guide upgrade [--from <version>]` — model-affecting version transition guide and structured upgrade metadata
