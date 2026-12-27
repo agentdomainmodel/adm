@@ -111,6 +111,7 @@ The documentation separates **Informative Guides** (concepts, modeling disciplin
 - **[Core Concepts](docs/guide/core-concepts.md)** — the conceptual architecture of `adm` (`v0.2.0`)
 - **[Modeling & Evolution Guide](docs/guide/modeling.md)** — Work Closure, boundaries, media selection, and safe revision
 - **[Host & Provider Integration Guide](docs/guide/integration.md)** — session injection, `adm serve` JSON-RPC, schemas, and semantic upgrades
+- **[Normative Specification Suite](docs/spec/index.md)** — RFC 2119 specifications for the [Language](docs/spec/language.md), [Storage & Awareness](docs/spec/storage-and-awareness.md), [CLI](docs/spec/cli.md), [Protocol](docs/spec/protocol.md), [Diagnostics](docs/spec/diagnostics.md), and [Versioning](docs/spec/versioning.md)
 - **Machine Contracts**: [`schemas/`](schemas/) (13 JSON Schemas) · [`tests/conformance/`](tests/conformance/) · [`CHANGELOG.md`](CHANGELOG.md)
 
 ---

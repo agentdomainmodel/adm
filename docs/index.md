@@ -5,7 +5,7 @@ Welcome to the official documentation for **`adm` (Agent Domain Model)** — `v0
 `adm` is an open, local-first domain model engine designed for autonomous agents, humans, and host applications. This documentation is organized into two distinct layers following open-standard conventions:
 
 - **Informative Documentation** (`getting-started.md`, `guide/`): Explains concepts, modeling judgment, workflows, and integration patterns with concrete examples and rationale.
-- **Normative Specifications & Machine Contracts** (`schemas/`, `tests/conformance/`, and the planned `spec/` suite): Defines exact syntax, storage formats, CLI behavior, JSON-RPC wire protocols, diagnostic codes, and compatibility guarantees.
+- **Normative Specifications & Machine Contracts** ([`spec/`](spec/index.md), [`schemas/`](../schemas/), [`tests/conformance/`](../tests/conformance/)): Defines exact syntax, storage formats, CLI behavior, JSON-RPC wire protocols, diagnostic codes, and compatibility guarantees using RFC 2119 conventions.
 
 ---
 
@@ -17,8 +17,9 @@ Choose the path that matches your role:
 |---|---|
 | **New to `adm`** | [Getting Started](getting-started.md) → [Core Concepts](guide/core-concepts.md) |
 | **Designing or evolving a domain model** | [Core Concepts](guide/core-concepts.md) → [Modeling & Evolution Guide](guide/modeling.md) |
-| **Building a host app, viewer, or provider plugin** | [Core Concepts](guide/core-concepts.md) → [Host & Provider Integration Guide](guide/integration.md) → [`schemas/`](../schemas/) |
-| **Reviewing releases, upgrades, or machine contract diffs** | [`CHANGELOG.md`](../CHANGELOG.md) · `adm guide upgrade --from <version>` |
+| **Building a host app, viewer, or provider plugin** | [Core Concepts](guide/core-concepts.md) → [Host & Provider Integration Guide](guide/integration.md) → [Protocol Spec](spec/protocol.md) · [`schemas/`](../schemas/) |
+| **Implementing or verifying against exact `v0.2.0` rules** | [Normative Specification Index](spec/index.md) → [Language](spec/language.md) · [Storage](spec/storage-and-awareness.md) · [CLI](spec/cli.md) · [Diagnostics](spec/diagnostics.md) |
+| **Reviewing releases, upgrades, or machine contract diffs** | [Versioning & Compatibility Spec](spec/versioning.md) · [`CHANGELOG.md`](../CHANGELOG.md) · `adm guide upgrade --from <version>` |
 
 ---
 
@@ -35,23 +36,25 @@ Choose the path that matches your role:
 
 ## Normative Specifications & Machine Contracts
 
-The authoritative machine contracts shipped with `v0.2.0` live directly in this repository:
+### Normative Specification Suite ([`docs/spec/`](spec/index.md))
+
+The normative specification defines `adm v0.2.0` using RFC 2119 (`MUST`/`SHOULD`/`MAY`) requirements, EBNF grammar, canonical data rules, wire contracts, and complete diagnostic catalogs:
+
+| # | Document | Normative Scope |
+|---|---|---|
+| 1 | [Index & Conformance](spec/index.md) | RFC 2119 conventions, conformance levels, input safety limits, schema & fixture index |
+| 2 | [Declaration Language](spec/language.md) | `.adm` lexical rules, EBNF grammar, scoping, types, `ref`, `where` semantics, rules, activities, and reserved keys |
+| 3 | [Storage & Awareness](spec/storage-and-awareness.md) | Canonical formats (`yaml`, `markdown`, `jsonl`, `external`), `<id>/` attachments, symlink prohibition, atomic `import`, derived index, and `.admaware` |
+| 4 | [CLI Contract](spec/cli.md) | All 14 CLI commands, `--root`, `--json`, exit codes, `search` (`--where`, `--in`, `--show`), size guards, `Note` catalog, and `run` execution limits |
+| 5 | [Protocol & Machine Contracts](spec/protocol.md) | `adm serve` stdio JSON-RPC 2.0 wire protocol, `adm ir`, `--instance-schema`, and `schemas/*.json` mapping |
+| 6 | [Diagnostics & Validation](spec/diagnostics.md) | 3-layer validation model, `deprecated-*` infrastructure, and complete catalog of all 44 diagnostic codes |
+| 7 | [Versioning & Compatibility](spec/versioning.md) | 3-axis versioning (`adm_version`, `ir_version`, `protocol_version`), `0.x` to `1.0` freeze, optional `edition`, and `guide upgrade` Track 1 / Track 2 contract |
+
+### Machine-Readable Companions
 
 - **JSON Schemas ([`schemas/`](../schemas/))**: 13 canonical schemas governing `adm ir`, `adm serve`, and `--json` outputs (`brief`, `check`, `error`, `guide`, `impact`, `import`, `init`, `ir`, `model`, `prompt`, `read`, `run`, `search`).
 - **Conformance Suite ([`tests/conformance/`](../tests/conformance/))**: Executable behavioral fixtures covering declaration parsing, storage formats, CLI commands, and protocol contracts.
 - **Release & Contract History ([`CHANGELOG.md`](../CHANGELOG.md))**: Three-reader changelog (*Users & Model Authors*, *Agents & Model Upgrades*, *Hosts & Providers*).
-
-### Planned Normative Specification Suite (`docs/spec/`)
-
-The full prose normative specification suite (RFC 2119 terminology, EBNF grammar, full diagnostic table, and wire contract prose) is tracked as the next documentation phase with seven focused modules:
-
-1. `spec/index.md` — Normative conventions (`MUST`/`SHOULD`/`MAY`), conformance levels, schema & fixture index
-2. `spec/language.md` — `.adm` declaration language grammar, scoping, types, `ref`, `where`, rules, and activities
-3. `spec/storage-and-awareness.md` — Canonical formats (`yaml`, `markdown`, `jsonl`, `external`), `<id>/` attachments, symlink prohibition, atomic `import`, and `.admaware`
-4. `spec/cli.md` — Contract for all 14 CLI commands, `--root`, `--json`, exit codes, `search`, and unified `Note` semantics
-5. `spec/protocol.md` — `adm serve` stdio JSON-RPC 2.0 wire protocol, `adm ir`, and `schemas/*.json` mapping
-6. `spec/diagnostics.md` — 3-layer validation model and complete catalog of all 44 diagnostic codes
-7. `spec/versioning.md` — 3-axis versioning (`adm_version`, `ir_version`, `protocol_version`), `0.x` to `1.0` freeze, optional `edition`, and `guide upgrade` contract
 
 ---
 
