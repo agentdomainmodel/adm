@@ -24,6 +24,8 @@ Promote a concept to an **`Entity`** if either answer is "yes" (when unsure, sta
 
 **Domain knowledge and decisions can be Entities**: Observations, architecture decisions, or known issues that you create, cite, revise, and supersede one by one are ordinary Entity instances—do not stuff growing instance-level knowledge into `.adm/model.adm`.
 
+**Domain events, history, and measurement runs can be Entities**: "Settled present only" forbids appending change logs inside a standing Entity's fields—not modeling history itself. When the work tracks, compares, or audits individual occurrences (e.g., payments, inspections, A/B benchmark runs, release deployments), model each occurrence as an instance of its own Entity (often `jsonl` for high-volume flat records) rather than pushing it outside the model or into a prose changelog. Leave ephemeral session scratch notes in the open world.
+
 **Single-instance targets are still Entities**: Even if there is currently only one repository or fiscal year, model its mutable state as an Entity instance rather than hardcoding it in declarations.
 
 **Qualification to share one Entity kind** (if any answer is "no", split into distinct Entities):
@@ -221,14 +223,15 @@ All three share the same block syntax and choose one of three forms:
 ## 8. Placement and Misalignment Signals
 
 Place every new piece of information with three questions:
-1. **Is this a thing the domain produces/tracks one by one, or how the domain works?** The former is an Entity instance (even if it is domain knowledge or decisions); only the latter belongs in `.adm/model.adm`.
+1. **Is this a thing the domain produces/tracks one by one, or how the domain works?** The former is an Entity instance (including domain knowledge, decisions, and auditable events or runs); only the latter belongs in `.adm/model.adm`.
 2. **Does this rule/condition vary per instance?** If yes (e.g., this trip's dining budget), it is a field value on that instance, not a declaration.
 3. **What is its scope in the declaration?** Single Aggregate → root Entity; cross-Aggregate or external input → `model`-block Policy or top-level Service; classification of one kind → `spec` on that root.
 
 | Symptom | Likely misalignment | Fix |
 |---|---|---|
 | Same values copied into many instances | Missing Entity pressed into fields | Promote to Entity + `ref` |
-| Changelogs or open memos piling up in a field | Open-world work or mixed change cycles | Keep settled present only; move WIP outside or split fields |
+| Changelogs, dated runs, or open memos piling up in a field | Missing event/history Entity, open-world work, or mixed change cycles | Keep settled present only: promote tracked occurrences to their own Entity (e.g., `jsonl`), move ephemeral WIP outside, or split fields |
+| Closed instance points to ephemeral open-world notes or WIP files | Reversed dependency (closed world depending on open world) | Keep dependencies one-way (open → closed): promote standing criteria or tracked obligations to a closed Entity, or keep the link on the open-world side |
 | Rules missed when approaching an Entity via another path | Standing rule buried in a Skill | Extract to `invariant` or `policy` (`entity` or `model` block) |
 | Opening one instance pulls in unrelated details | Overly broad Aggregate or method | Shrink Aggregate or extract a `Service` |
 | Policy accumulates per-instance exceptions | Instance-level preference put in declaration | Move to an instance field |

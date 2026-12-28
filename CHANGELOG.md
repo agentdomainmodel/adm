@@ -12,6 +12,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+### Agents & Model Upgrades
+- Clarified in `adm prompt` and `adm guide modeling judgment` (§1, §8) that "settled present only" forbids appending change logs inside a standing Entity's fields rather than modeling domain events, history, or measurement runs as their own Entities (often `jsonl`), and reinforced the one-way dependency boundary (closed declarations and instances must not depend on ephemeral open-world notes or workspace files).
+
 ## [0.3.2] - 2026-12-28
 
 ### Users & Model Authors
