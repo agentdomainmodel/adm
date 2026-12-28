@@ -29,7 +29,7 @@ Choose the path that matches your role:
 |---|---|---|
 | [Getting Started](getting-started.md) | Users, model authors, agent operators | Installation, 3-minute Quickstart, first model & instance, connecting coding agents (`adm prompt` + `adm brief`) |
 | [Core Concepts](guide/core-concepts.md) | All readers | Complete `v0.3` 19-concept framework: closed/open worlds, Work Closure, structural elements, rules, activities, verification, Progressive Context, Awareness, evolution, and Model Bundles |
-| [Modeling & Evolution Guide](guide/modeling.md) | Model authors, domain designers | Practical modeling discipline: Work Closure audit, Entity identity, detail-slot pruning, Aggregate boundaries, 3-step medium selection, `ref` vs Awareness, bidirectional evolution, safe revision, and Model Bundles |
+| [Modeling & Evolution Guide](guide/modeling.md) | Model authors, domain designers | Practical modeling discipline: Work Closure audit, Entity identity, detail-slot pruning, Aggregate boundaries, 3-step medium selection, `ref` vs Awareness, bidirectional evolution, safe revision, and adopting external methodologies |
 | [Host & Provider Integration Guide](guide/integration.md) | Host developers, plugin authors | Provider-neutral session injection, CLI `--json` vs `adm serve` (JSON-RPC 2.0), IR & JSON Schemas, 3-axis version alignment, agent-led semantic upgrade orchestration, and security boundaries |
 
 ---
@@ -66,5 +66,5 @@ The normative specification defines `adm v0.3` using RFC 2119 (`MUST`/`SHOULD`/`
 `adm` ships its agent-facing prompt and on-demand reference guides directly inside the binary (source in [`crates/adm-core/guide/`](../crates/adm-core/guide/)) so agent instructions never drift from the installed engine version:
 
 - `adm prompt` — static base working rules for agent sessions
-- `adm guide modeling` (`evolution`, `judgment`, `revision`, `syntax`, `scripts`, `bundle`) — on-demand modeling guides
+- `adm guide modeling` (`evolution`, `judgment`, `revision`, `syntax`, `scripts`) — on-demand modeling guides
 - `adm guide upgrade [--from <version>]` — model-affecting version transition guide and structured upgrade metadata

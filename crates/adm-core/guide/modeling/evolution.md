@@ -92,9 +92,9 @@ Do not confuse restraint on detail bloat with hesitation on backbone boundaries:
 
 ---
 
-## 5. Vetting External Patterns and Model Bundles
+## 5. Adopting External Methodologies and Skill Packs
 
-Never copy external files 1:1 into `Entity` declarations or external skills 1:1 into `method`/`service` entries. Whenever you adopt an external methodology or skill pack, extract a shareable **Model Bundle**, or apply upstream bundle updates—including Work Closure screening, overlap/seam resolution, standing-rule extraction, host neutrality, and blank-slate brief verification—run `adm guide modeling bundle`.
+Never copy external files 1:1 into `Entity` declarations or external skills 1:1 into `method`/`service` entries. Deconstruct any external methodology or skill pack into four buckets first: **durable tracked subjects** (`Entity`), **standing rules and boundaries** (`Model Policy`, Entity `Policy`, `Invariant`, `Specification`), **on-demand procedures** (`method`/`service` + `SKILL.md`), and **host or tool bindings** (generalize or drop). Write the standing rules into `.adm/model.adm` first so core principles still hold even if optional activities are skipped, screen overlapping Entities and wrong-phase or wrong-stack activities against your existing model, and translate declarations into your domain's ubiquitous language (`adm guide modeling judgment` and `revision`).
 
 ---
 

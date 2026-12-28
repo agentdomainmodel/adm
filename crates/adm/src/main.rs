@@ -70,9 +70,9 @@ struct Cli {
 
 #[derive(Subcommand)]
 enum GuideCmd {
-    /// Design, review, evolve, revise, script, and bundle a model
+    /// Design, review, evolve, revise, and script a model
     Modeling {
-        /// A part of the modeling guide (`evolution`, `judgment`, `revision`, `syntax`, `scripts`, `bundle`)
+        /// A part of the modeling guide (`evolution`, `judgment`, `revision`, `syntax`, `scripts`)
         part: Option<String>,
     },
     /// Upgrade an existing model to a newer adm version

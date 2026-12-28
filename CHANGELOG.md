@@ -15,6 +15,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 ### Users & Model Authors
 - Updated canonical repository, release, and installer URLs to `https://github.com/agentdomainmodel/adm` after transferring the repository to the `agentdomainmodel` GitHub organization.
 - Fixed the version-pinning install command in `docs/getting-started.md`: `ADM_VERSION` and `ADM_INSTALL_DIR` were set on `curl` instead of the installer, so both were silently ignored.
+- Removed Model Bundle packaging specifications and `adm guide modeling bundle` from `adm` core so the engine stays bundle-agnostic (bundle distribution standards and authoring/adoption skills now live in `adm hub`). Updated `docs/guide/core-concepts.md` and `docs/guide/modeling.md` accordingly.
+
+### Agents & Model Upgrades
+- Removed the embedded `adm guide modeling bundle` sub-guide; `adm guide modeling evolution` §5 now retains the standalone four-bucket deconstruction principle for adopting external methodologies without referencing a hub or bundle format.
 
 ## [0.3.1] - 2026-12-28
 

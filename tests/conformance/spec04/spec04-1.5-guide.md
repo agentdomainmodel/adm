@@ -17,13 +17,12 @@ $ adm prompt --json
 
 $ adm guide
 # adm guides
-- `adm guide modeling` designing, reviewing, evolving, revising, scripting and bundling a model: start here
+- `adm guide modeling` designing, reviewing, evolving, revising and scripting a model: start here
   - `adm guide modeling evolution` work closure, starting and reviewing a model, bidirectional evolution and splitting models
   - `adm guide modeling judgment` concepts, boundaries, detail-slot cost discipline, fields, rules and placement: read before proposing
   - `adm guide modeling revision` revising models with existing instances, meaning-based migration and lossless built-in media switches
   - `adm guide modeling syntax` `.adm` syntax, `.admaware`, instance formats and `adm check` diagnostics
   - `adm guide modeling scripts` `run` scripts, Skill helper scripts and instance helper scripts
-  - `adm guide modeling bundle` authoring, verifying, adopting and updating shareable Model Bundles
 - `adm guide upgrade` upgrading an existing model to a newer adm version (meaning-preserving vs meaning-changing tracks)
 
 $ adm guide rules
@@ -40,10 +39,6 @@ $ adm guide modeling judgment
 
 $ adm guide modeling revision
 # Model Revision, Migration, and Media Transitions
-...
-
-$ adm guide modeling bundle
-# Model Bundles: Authoring, Adopting, and Updating
 ...
 
 $ adm guide upgrade

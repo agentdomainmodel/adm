@@ -105,7 +105,7 @@ Commands with their own root header (`brief`, `ir`, `schema`, `export` to stdout
 Prints the embedded base agent working prompt (`rules.md`) shipped with the binary. Requires no model root. `--json` conforms to [`schemas/prompt.json`](../../schemas/prompt.json) (`{ adm_version, text }`).
 
 ### 3.2 `adm guide [modeling [PART] | upgrade [--from <SEMVER>]] [--json]`
-Prints the guide index (no subcommand), a guide (`modeling`, `upgrade`), or a modeling sub-part (`evolution`, `judgment`, `revision`, `syntax`, `scripts`, `bundle`).
+Prints the guide index (no subcommand), a guide (`modeling`, `upgrade`), or a modeling sub-part (`evolution`, `judgment`, `revision`, `syntax`, `scripts`).
 - `--from <SEMVER>` is a subcommand option on `adm guide upgrade` only; rejects invalid SemVer or `from > current` with `invalid-argument` (exit `2`).
 - Unrecognized guide names (such as legacy `adm guide rules`) fail with `not-found` (exit `1`).
 - `--json` conforms to [`schemas/guide.json`](../../schemas/guide.json). See [Versioning §5](versioning.md#5-adm-guide-upgrade-contract).

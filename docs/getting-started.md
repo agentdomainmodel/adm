@@ -262,5 +262,5 @@ adm --root examples/service-ops search Incident --spec Open --show severity --sh
 ## Next Steps
 
 - Understand the architecture and 19 foundational concepts (including Model Bundles) in [Core Concepts](guide/core-concepts.md).
-- Learn how to draw clean boundaries, pick storage media, evolve live models safely, and share Model Bundles in the [Modeling & Evolution Guide](guide/modeling.md).
+- Learn how to draw clean boundaries, pick storage media, evolve live models safely, and adopt external methodologies in the [Modeling & Evolution Guide](guide/modeling.md).
 - Integrate `adm` into a host app, web viewer, or provider plugin with the [Host & Provider Integration Guide](guide/integration.md).
