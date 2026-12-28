@@ -1,16 +1,16 @@
 # Install prebuilt `adm` binary on Windows from GitHub Releases with SHA-256 verification.
 #
 # Usage:
-#   irm https://raw.githubusercontent.com/myeongjoon8848/adm/main/install.ps1 | iex
+#   irm https://raw.githubusercontent.com/agentdomainmodel/adm/main/install.ps1 | iex
 #
 # Optional environment variables:
 #   ADM_VERSION      Tag to install (e.g. v0.3.1). Defaults to the latest GitHub Release.
 #   ADM_INSTALL_DIR  Destination directory. Defaults to "$env:LOCALAPPDATA\Programs\adm\bin".
-#   ADM_REPO         GitHub repository ("owner/repo"). Defaults to "myeongjoon8848/adm".
+#   ADM_REPO         GitHub repository ("owner/repo"). Defaults to "agentdomainmodel/adm".
 
 $ErrorActionPreference = "Stop"
 
-$Repo = if ($env:ADM_REPO) { $env:ADM_REPO } else { "myeongjoon8848/adm" }
+$Repo = if ($env:ADM_REPO) { $env:ADM_REPO } else { "agentdomainmodel/adm" }
 $InstallDir = if ($env:ADM_INSTALL_DIR) { $env:ADM_INSTALL_DIR } else { Join-Path $env:LOCALAPPDATA "Programs\adm\bin" }
 $Target = "x86_64-pc-windows-msvc"
 

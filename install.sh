@@ -2,16 +2,16 @@
 # Install prebuilt `adm` binary from GitHub Releases with SHA-256 verification.
 #
 # Usage:
-#   curl -LsSf https://raw.githubusercontent.com/myeongjoon8848/adm/main/install.sh | sh
+#   curl -LsSf https://raw.githubusercontent.com/agentdomainmodel/adm/main/install.sh | sh
 #
 # Optional environment variables:
 #   ADM_VERSION      Tag to install (e.g. v0.3.1). Defaults to the latest GitHub Release.
 #   ADM_INSTALL_DIR  Destination directory. Defaults to "$HOME/.local/bin".
-#   ADM_REPO         GitHub repository ("owner/repo"). Defaults to "myeongjoon8848/adm".
+#   ADM_REPO         GitHub repository ("owner/repo"). Defaults to "agentdomainmodel/adm".
 
 set -eu
 
-REPO="${ADM_REPO:-myeongjoon8848/adm}"
+REPO="${ADM_REPO:-agentdomainmodel/adm}"
 INSTALL_DIR="${ADM_INSTALL_DIR:-$HOME/.local/bin}"
 
 err() {

@@ -15,7 +15,7 @@ Coding agents thrive on compilers, types, and `git`. Long-running work in plain 
 - **Status**: `v0.3` (Pre-1.0 — core syntax, IR, and protocol contracts freeze at `1.0.0`)
 - **Runtime**: Single native Rust binary (`adm`) and library crate (`adm-core`) · MIT License
 - **Contracts**: 13 machine-readable [JSON Schemas](schemas/) · Executable [Conformance Suite](tests/conformance/)
-- **Start here**: [Documentation](docs/index.md) · [Getting Started](docs/getting-started.md) · [Specification](docs/spec/index.md) · [Examples](examples/) · [Releases](https://github.com/myeongjoon8848/adm/releases)
+- **Start here**: [Documentation](docs/index.md) · [Getting Started](docs/getting-started.md) · [Specification](docs/spec/index.md) · [Examples](examples/) · [Releases](https://github.com/agentdomainmodel/adm/releases)
 
 ---
 
@@ -186,21 +186,21 @@ Growth is symmetric: drop unused fields, stale rules, and premature scripts back
 **macOS & Linux** (verified prebuilt binary from GitHub Releases):
 
 ```sh
-curl -LsSf https://raw.githubusercontent.com/myeongjoon8848/adm/main/install.sh | sh
+curl -LsSf https://raw.githubusercontent.com/agentdomainmodel/adm/main/install.sh | sh
 ```
 
 **Windows (PowerShell)**:
 
 ```powershell
-irm https://raw.githubusercontent.com/myeongjoon8848/adm/main/install.ps1 | iex
+irm https://raw.githubusercontent.com/agentdomainmodel/adm/main/install.ps1 | iex
 ```
 
-**Prebuilt archives & checksums**: Download directly from [GitHub Releases](https://github.com/myeongjoon8848/adm/releases) (`SHA256SUMS.txt` included for every release).
+**Prebuilt archives & checksums**: Download directly from [GitHub Releases](https://github.com/agentdomainmodel/adm/releases) (`SHA256SUMS.txt` included for every release).
 
 **Build from source (Rust)**:
 
 ```sh
-cargo install --git https://github.com/myeongjoon8848/adm --locked adm
+cargo install --git https://github.com/agentdomainmodel/adm --locked adm
 # Or from a local clone:
 cargo install --path crates/adm --locked
 ```
@@ -210,7 +210,7 @@ cargo install --path crates/adm --locked
 Paste this into Claude Code, Codex, Cursor, or any coding agent with a shell:
 
 > Set up `adm` (Agent Domain Model) in this workspace.
-> 1. Install `adm` with `curl -LsSf https://raw.githubusercontent.com/myeongjoon8848/adm/main/install.sh | sh` if it is not installed yet.
+> 1. Install `adm` with `curl -LsSf https://raw.githubusercontent.com/agentdomainmodel/adm/main/install.sh | sh` if it is not installed yet.
 > 2. Run `adm init`, then read `adm prompt` and `adm guide modeling`.
 > 3. Inspect our existing notes, rules, or operational files to identify the recurring entities, boundaries, and policies of this work.
 > 4. Propose a small, focused `.adm/model.adm` for my approval before writing records, then verify with `adm check`.

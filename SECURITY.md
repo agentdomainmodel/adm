@@ -15,7 +15,7 @@ Please do **not** report security vulnerabilities through public GitHub issues.
 
 Instead, report them privately via either:
 
-1. **GitHub Security Advisories (preferred)**: https://github.com/myeongjoon8848/adm/security/advisories/new
+1. **GitHub Security Advisories (preferred)**: https://github.com/agentdomainmodel/adm/security/advisories/new
 2. **Email**: `myeongjoon8848@gmail.com` with the subject `[adm security] <short summary>`
 
 Please include:

@@ -13,30 +13,30 @@ This guide walks you through installing `adm`, creating your first domain model,
 Download and verify the latest prebuilt binary from GitHub Releases (verifies `SHA256SUMS.txt` automatically and installs to `~/.local/bin` by default):
 
 ```sh
-curl -LsSf https://raw.githubusercontent.com/myeongjoon8848/adm/main/install.sh | sh
+curl -LsSf https://raw.githubusercontent.com/agentdomainmodel/adm/main/install.sh | sh
 ```
 
 To pin a specific version or custom directory:
 
 ```sh
-curl -LsSf https://raw.githubusercontent.com/myeongjoon8848/adm/main/install.sh \
+curl -LsSf https://raw.githubusercontent.com/agentdomainmodel/adm/main/install.sh \
   | ADM_VERSION=v0.3.1 ADM_INSTALL_DIR=/usr/local/bin sh
 ```
 
 ### Windows (PowerShell)
 
 ```powershell
-irm https://raw.githubusercontent.com/myeongjoon8848/adm/main/install.ps1 | iex
+irm https://raw.githubusercontent.com/agentdomainmodel/adm/main/install.ps1 | iex
 ```
 
 ### Prebuilt Archives (Manual Verification)
 
-Download the archive for your platform (`aarch64-apple-darwin`, `x86_64-apple-darwin`, `x86_64-unknown-linux-gnu`, `aarch64-unknown-linux-gnu`, or `x86_64-pc-windows-msvc`) and `SHA256SUMS.txt` from [GitHub Releases](https://github.com/myeongjoon8848/adm/releases), verify the checksum, and place `adm` on your `PATH`.
+Download the archive for your platform (`aarch64-apple-darwin`, `x86_64-apple-darwin`, `x86_64-unknown-linux-gnu`, `aarch64-unknown-linux-gnu`, or `x86_64-pc-windows-msvc`) and `SHA256SUMS.txt` from [GitHub Releases](https://github.com/agentdomainmodel/adm/releases), verify the checksum, and place `adm` on your `PATH`.
 
 ### Build from Source (Rust)
 
 ```sh
-cargo install --git https://github.com/myeongjoon8848/adm --locked adm
+cargo install --git https://github.com/agentdomainmodel/adm --locked adm
 # Or from a local clone:
 cargo install --path crates/adm --locked
 ```

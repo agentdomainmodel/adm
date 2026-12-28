@@ -13,6 +13,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 ## [Unreleased]
 
 ### Users & Model Authors
+- Updated canonical repository, release, and installer URLs to `https://github.com/agentdomainmodel/adm` after transferring the repository to the `agentdomainmodel` GitHub organization.
 - Fixed the version-pinning install command in `docs/getting-started.md`: `ADM_VERSION` and `ADM_INSTALL_DIR` were set on `curl` instead of the installer, so both were silently ignored.
 
 ## [0.3.1] - 2026-12-28
