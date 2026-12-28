@@ -4,7 +4,7 @@
 #   irm https://raw.githubusercontent.com/agentdomainmodel/adm/main/install.ps1 | iex
 #
 # Optional environment variables:
-#   ADM_VERSION      Tag to install (e.g. v0.3.1). Defaults to the latest GitHub Release.
+#   ADM_VERSION      Tag to install (e.g. v0.3.2). Defaults to the latest GitHub Release.
 #   ADM_INSTALL_DIR  Destination directory. Defaults to "$env:LOCALAPPDATA\Programs\adm\bin".
 #   ADM_REPO         GitHub repository ("owner/repo"). Defaults to "agentdomainmodel/adm".
 

@@ -12,13 +12,28 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+## [0.3.2] - 2026-12-28
+
 ### Users & Model Authors
+- Built prebuilt Linux GNU release archives (`x86_64-unknown-linux-gnu`, `aarch64-unknown-linux-gnu`) with `cargo-zigbuild` targeting `glibc 2.28` so binaries run across Debian 10+, Ubuntu 20.04+, RHEL/Rocky 8+, and Amazon Linux 2023 instead of requiring glibc 2.39.
+- Added fully static Linux `musl` release archives (`x86_64-unknown-linux-musl`, `aarch64-unknown-linux-musl`, with bundled SQLite) for Alpine Linux and minimal container environments, plus automated container smoke tests (Debian 12, Ubuntu 22.04, Alpine) in the release workflow.
+- Updated `install.sh` to auto-detect `musl` vs `glibc` on Linux (overridable via `ADM_LIBC=gnu|musl`) and documented the new Linux targets in `docs/getting-started.md`.
 - Updated canonical repository, release, and installer URLs to `https://github.com/agentdomainmodel/adm` after transferring the repository to the `agentdomainmodel` GitHub organization.
 - Fixed the version-pinning install command in `docs/getting-started.md`: `ADM_VERSION` and `ADM_INSTALL_DIR` were set on `curl` instead of the installer, so both were silently ignored.
 - Removed Model Bundle packaging specifications and `adm guide modeling bundle` from `adm` core so the engine stays bundle-agnostic (bundle distribution standards and authoring/adoption skills now live in `adm hub`). Updated `docs/guide/core-concepts.md` and `docs/guide/modeling.md` accordingly.
 
 ### Agents & Model Upgrades
+- **Track 1 (Meaning-preserving)**: No edits required for existing `0.3` models (`adm guide upgrade --from 0.3.1` reports `no model-affecting transitions`).
+- **Track 2 (Meaning-changing)**: None.
 - Removed the embedded `adm guide modeling bundle` sub-guide; `adm guide modeling evolution` §5 now retains the standalone four-bucket deconstruction principle for adopting external methodologies without referencing a hub or bundle format.
+
+### Hosts & Providers (Machine Contract)
+- **Versions**:
+  - `adm_version`: `0.3.1` → `0.3.2`
+  - `ir_version`: unchanged (`0.2.0`)
+  - `protocol_version`: unchanged (`0.3`)
+  - SQLite index `FORMAT_VERSION`: unchanged (`10`)
+- **JSON Schemas (`schemas/*.json`)**: Unchanged.
 
 ## [0.3.1] - 2026-12-28
 
