@@ -5,9 +5,10 @@
 #   curl -LsSf https://raw.githubusercontent.com/agentdomainmodel/adm/main/install.sh | sh
 #
 # Optional environment variables:
-#   ADM_VERSION      Tag to install (e.g. v0.3.1). Defaults to the latest GitHub Release.
+#   ADM_VERSION      Tag to install (e.g. v0.3.2). Defaults to the latest GitHub Release.
 #   ADM_INSTALL_DIR  Destination directory. Defaults to "$HOME/.local/bin".
 #   ADM_REPO         GitHub repository ("owner/repo"). Defaults to "agentdomainmodel/adm".
+#   ADM_LIBC         Linux C library ("gnu" or "musl"). Auto-detected on Linux.
 
 set -eu
 
@@ -23,6 +24,37 @@ need_cmd() {
   command -v "$1" >/dev/null 2>&1 || err "required command not found: $1"
 }
 
+detect_linux_libc() {
+  if [ -n "${ADM_LIBC:-}" ]; then
+    case "$ADM_LIBC" in
+      gnu|musl) printf '%s' "$ADM_LIBC"; return ;;
+      *) err "unsupported ADM_LIBC value: $ADM_LIBC (expected 'gnu' or 'musl')" ;;
+    esac
+  fi
+
+  if command -v ldd >/dev/null 2>&1; then
+    ldd_out="$(ldd --version 2>&1 || true)"
+    case "$ldd_out" in
+      *musl*) printf 'musl'; return ;;
+      *GLIBC*|*'GNU libc'*) printf 'gnu'; return ;;
+    esac
+  fi
+
+  if [ -f /etc/alpine-release ]; then
+    printf 'musl'
+    return
+  fi
+
+  for musl_ld in /lib/ld-musl-*.so.1; do
+    if [ -e "$musl_ld" ]; then
+      printf 'musl'
+      return
+    fi
+  done
+
+  printf 'gnu'
+}
+
 detect_target() {
   os="$(uname -s)"
   arch="$(uname -m)"
@@ -36,9 +68,10 @@ detect_target() {
       esac
       ;;
     Linux)
+      libc="$(detect_linux_libc)"
       case "$arch" in
-        x86_64|amd64)  printf 'x86_64-unknown-linux-gnu' ;;
-        aarch64|arm64) printf 'aarch64-unknown-linux-gnu' ;;
+        x86_64|amd64)  printf 'x86_64-unknown-linux-%s' "$libc" ;;
+        aarch64|arm64) printf 'aarch64-unknown-linux-%s' "$libc" ;;
         *) err "unsupported Linux architecture: $arch" ;;
       esac
       ;;
