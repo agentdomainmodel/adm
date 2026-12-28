@@ -19,8 +19,8 @@ curl -LsSf https://raw.githubusercontent.com/myeongjoon8848/adm/main/install.sh 
 To pin a specific version or custom directory:
 
 ```sh
-ADM_VERSION=v0.3.1 ADM_INSTALL_DIR=/usr/local/bin \
-  curl -LsSf https://raw.githubusercontent.com/myeongjoon8848/adm/main/install.sh | sh
+curl -LsSf https://raw.githubusercontent.com/myeongjoon8848/adm/main/install.sh \
+  | ADM_VERSION=v0.3.1 ADM_INSTALL_DIR=/usr/local/bin sh
 ```
 
 ### Windows (PowerShell)
