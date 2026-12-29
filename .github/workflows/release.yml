@@ -86,12 +86,6 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - target: aarch64-apple-darwin
-            os: macos-15
-            archive: tar.gz
-          - target: x86_64-apple-darwin
-            os: macos-15
-            archive: tar.gz
           - target: x86_64-unknown-linux-gnu
             build_target: x86_64-unknown-linux-gnu.2.28
             os: ubuntu-latest
@@ -221,9 +215,46 @@ jobs:
             adm-*.zip
             adm-*.zip.sha256
 
+  build-macos:
+    name: Build (macOS arm64 + x86_64)
+    needs: verify
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event_name == 'workflow_dispatch' && inputs.tag || github.ref }}
+      - name: Install the toolchain of rust-toolchain.toml and macOS targets
+        run: |
+          rustup toolchain install
+          rustup target add aarch64-apple-darwin x86_64-apple-darwin
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: apple-darwin
+      - name: Build and package macOS binaries (arm64 + x86_64)
+        shell: bash
+        run: |
+          set -euo pipefail
+          TAG="${{ needs.verify.outputs.tag }}"
+          for TARGET in aarch64-apple-darwin x86_64-apple-darwin; do
+            cargo build --release --locked --target "$TARGET" -p adm
+            NAME="adm-${TAG}-${TARGET}"
+            mkdir -p "dist/${NAME}"
+            cp "target/${TARGET}/release/adm" "dist/${NAME}/"
+            cp README.md CHANGELOG.md "dist/${NAME}/"
+            [[ -f LICENSE ]] && cp LICENSE "dist/${NAME}/" || true
+            tar -C dist -czf "${NAME}.tar.gz" "${NAME}"
+            shasum -a 256 "${NAME}.tar.gz" > "${NAME}.tar.gz.sha256"
+          done
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dist-apple-darwin
+          path: |
+            adm-*.tar.gz
+            adm-*.tar.gz.sha256
+
   release:
     name: Publish GitHub Release
-    needs: [verify, build]
+    needs: [verify, build, build-macos]
     runs-on: ubuntu-latest
     permissions:
       contents: write
