@@ -32,7 +32,7 @@ Choose the path that matches your role:
 | [Host & Workspace Adoption Guides](hosts/index.md) | Users, coding agents | Agent-led adoption playbook (pre-adoption safety gate, 3-layer separation, codebase boundaries, standalone open work) and host-specific guides for [Claude Code](hosts/claude-code.md), [Codex](hosts/codex.md), [Cursor](hosts/cursor.md), and [Antigravity](hosts/antigravity.md) |
 | [Core Concepts](guide/core-concepts.md) | All readers | Complete `v0.3` 19-concept framework: closed/open worlds, Work Closure, structural elements, rules, activities, verification, Progressive Context, Awareness, evolution, and Model Bundles |
 | [Modeling & Evolution Guide](guide/modeling.md) | Model authors, domain designers | Practical modeling discipline: Work Closure audit, Entity identity, detail-slot pruning, Aggregate boundaries, 3-step medium selection, `ref` vs Awareness, bidirectional evolution, safe revision, and adopting external methodologies |
-| [Host & Provider Integration Guide](guide/integration.md) | Host developers, plugin authors | Provider-neutral session injection, CLI `--json` vs `adm serve` (JSON-RPC 2.0), IR & JSON Schemas, 3-axis version alignment, agent-led semantic upgrade orchestration, and security boundaries |
+| [Host & Provider Integration Guide](guide/integration.md) | Host developers, plugin authors | Host & harness responsibilities, provider-neutral session injection, CLI `--json` vs `adm serve` (JSON-RPC 2.0), IR & JSON Schemas, 3-axis version alignment, agent-led semantic upgrade orchestration, release consumption, and security boundaries |
 
 ---
 

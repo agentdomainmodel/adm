@@ -27,7 +27,7 @@ Test any model—new or existing—against these four questions:
 
 ### Allowed Openness vs False Closure
 
-Keeping one task's live progress, waiting state, open questions, unverified guesses, or genuine early exploration in the open world is healthy. False closure happens when ongoing standing work keeps running while its core judgments, baselines, or tools remain outside—yet passing `adm check` makes the model look "healthy."
+Keeping **in-flight work** (active progress, waiting states, cross-session handoffs, temporary working artifacts) and **exploration** (open questions, hypotheses, drafts, genuine early discovery) in the open world is healthy, and permanent real-world subjects (codebases, canonical repository documents, external systems) belong to reality represented by Entities rather than open-world scratch. False closure happens when ongoing standing work keeps running while its core judgments, baselines, or recurring means remain outside the model—yet passing `adm check` makes the model look "healthy."
 
 ---
 

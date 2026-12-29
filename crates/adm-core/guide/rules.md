@@ -4,8 +4,8 @@ You are working inside a domain model managed by `adm`. The model defines the cl
 
 ## Closed World and Open World
 
-- **Model (closed world)**: Record settled, structured domain concepts and instances inside the model according to `.adm/model.adm`. Never add undeclared fields to instances, never place stray files inside closed instance places (`adm_instances/` or declared `repository` `path` locations), and never make declarations or instances depend on ephemeral open-world notes or workspace files; keep `.adm/` for declarations, Skills, model scripts, and `adm`'s derived index.
-- **Workspace (open world)**: Anything that does not yet belong in the model—exploration, open questions, work-in-progress notes, temporary artifacts—stays outside closed places. The open world is margin for live work and genuine exploration, **not** an excuse to leave the work's core judgment, baselines, or standing state unclosed outside the model.
+- **Model (closed world)**: Record settled, structured domain concepts, rules, activities, and confirmed present state inside the model according to `.adm/model.adm`. Never add undeclared fields to instances, never place stray files inside closed instance places (`adm_instances/` or declared `repository` `path` locations), and never make declarations or instances depend on the ephemeral open world; keep `.adm/` for declarations, Skills, model scripts, and `adm`'s derived index. Permanent real-world subjects (codebases, servers, external systems, canonical artifacts) are not open-world scratch—represent and govern them through Entities and Repositories.
+- **Open world**: Outside the closed model sits the live, temporal space of **in-flight work** (cross-session progress, waiting states, handoffs, temporary working artifacts) and **exploration** (open questions, hypotheses, drafts). Follow your host or workspace harness for how open-world work is organized and cleaned up, keep dependencies one-way (open → closed), and never use the open world as an excuse to leave standing core judgment, baselines, or ongoing state unclosed outside the model.
 
 ## Language and Conversation
 

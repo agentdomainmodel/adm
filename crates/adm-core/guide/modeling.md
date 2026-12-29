@@ -8,7 +8,7 @@
 2. **Natural language is the first-class medium; raise structure only when deterministic guarantees pay for it.** Default fields to `text`. Use typed fields, `choice`, `group`, `ref`, or `where` only when machine comparison, sorting, range filtering, referential integrity, or model-evolution signals require it.
 3. **One fact and one rule live in one place.** Without automatic sync or rollback, never duplicate standing rules across Skills or copy external sources into managed files—name elements, link external sources via `Repository`, and use `.admaware` (`Awareness`) for read-only cross-model visibility.
 4. **Placement is context scheduling.** Put always-needed definitions and rules where they open automatically (`Model Policies` in the brief; Entity declarations, `Invariant`s, and Entity `Policy` rules in `adm model`), and keep long procedures folded inside `SKILL.md` until invoked.
-5. **The model captures the domain, not agent mechanics.** Keep runtime wiring, prompt style, and temporary session workflow out of `.adm/model.adm`. The user is a participant in the domain, not an external operator.
+5. **The model captures the domain, not host mechanics or live work scaffolding.** Keep host wiring, runtime constraints, and open-world operating conventions in the host/harness layer, and keep in-flight progress, waiting states, and exploration drafts in the open world—never inside `.adm/model.adm`. The user is a participant in the domain, not an external operator.
 
 ## Five Principles for Double-Loop Modeling
 

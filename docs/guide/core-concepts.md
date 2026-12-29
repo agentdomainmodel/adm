@@ -1,6 +1,6 @@
 # Core Concepts
 
-`adm` (Agent Domain Model) is built on a compact, mutually exclusive, collectively exhaustive (MECE) set of **19 concepts**. Rather than inventing arbitrary abstractions, `adm` adapts **Domain-Driven Design (DDD)** to the constraints of a stateless autonomous agent operating directly on a workspace with a finite context window.
+`adm` (Agent Domain Model) is built on a compact, mutually exclusive, collectively exhaustive (MECE) set of **21 concepts**. Rather than inventing arbitrary abstractions, `adm` adapts **Domain-Driven Design (DDD)** to the constraints of a stateless autonomous agent operating directly on a workspace with a finite context window.
 
 This guide defines each concept, its boundaries, and the invariant principles that hold across `adm v0.3`.
 
@@ -55,18 +55,49 @@ An **instance** is the **settled present state** of one individual subject belon
 
 ### 4. Closed World & Model Isolation
 
-Workspaces are inherently open: live tasks, exploration, drafts, temporary scripts, and external tools always exist alongside structured work. `adm` neither locks down the entire workspace nor abandons structure—it draws a sharp boundary around what the model declares.
+Workspaces are inherently open: live tasks, exploration, real-world artifacts, and neighboring models always coexist alongside structured work. `adm` neither locks down the entire workspace nor abandons structure—it draws a sharp boundary around what the model declares and enforces strict meaning and consistency isolation.
 
 - **Closed World**: Everything declared by this model and its instances (including instances backed by `external` stores).
 - **Closed Places**: Physical locations inside the model root whose layout and format `adm` inspects directly (`.adm/model.adm`, `adm_instances/`, or declared `repository` `path` locations). Stray files and undeclared keys are rejected here.
-- **Open World**: Everything in the workspace outside the model's declarations—work-in-progress notes, open questions, drafts, temporary artifacts, and host-level task/schedule tools.
-- **Other Models**: Independent closed worlds belonging to other units of work. They are outside this model, yet not part of this model's open world.
-- **One-way dependency**: Open-world notes and host tools may freely read and cite the model; the model and its instances **never** depend on transient open-world files, host tools, or another model.
-- **Safety valve and soil**: The open world acts as a safety valve (preventing unverified guesses and WIP from polluting instances) and as fertile soil (letting genuine patterns prove themselves before promotion into the model).
+- **Three distinct realms outside the model** (never lumped together as an undifferentiated remainder):
+  1. **Open World**: The ephemeral, temporal working space of in-flight progress, waiting states, exploration, and temporary working artifacts.
+  2. **Reality / Real-World Subjects**: Permanent targets that the work acts on—codebases, canonical product docs, servers, external systems, physical devices. Representing and pointing to permanent real-world subjects via `Entity` or `Repository` is **not** a reverse dependency.
+  3. **Other Models**: Independent closed worlds belonging to other units of work. They are outside this model, yet not part of this model's open world.
+- **One-way dependency**: Open-world artifacts and host tools may freely read and cite the model; the model and its instances **never** depend on the ephemeral open world or on another model's internals. Clearing finished open-world scaffolding must leave the closed model completely intact.
 
 ---
 
-### 5. Work Closure
+### 5. Open World
+
+The **Open World** is not merely the set complement of the closed model—it is the positive, live, temporal working realm that remains necessary even when a model achieves 100% **Work Closure**.
+
+- **Two essential axes**:
+  1. **Flow & Handoff (Work in Motion)**: Finite execution trajectories moving confirmed state from A to B across stateless sessions—active progress and ownership, external or decision waiting states, cross-session handoffs, and temporary working artifacts/workspaces that dissolve once the effort closes.
+  2. **Exploration & Margin**: Pre-conceptual, unsettled space—open questions, hypotheses, investigation notes, rough comparisons, and genuine early discovery before patterns crystallize.
+- **What the Open World is NOT**:
+  - **Not permanent Reality / Subjects**: Source code, canonical product documentation, and external systems are durable subjects of the work, not throwaway scratch.
+  - **Not Host & Harness**: Session wiring, runtime constraints, and open-world operating contracts are persistent meta-infrastructure, not ephemeral working notes.
+  - **Not Work Unclosure (False Openness)**: Leaving standing core judgments, baselines, or recurring decisions outside the model is missing Work Closure, not healthy openness.
+  - **Not domain event/history Entities**: Occurrences the domain itself audits, compares, or tracks permanently (payments, releases, benchmark runs) belong in closed Entities—not open-world logs.
+- **Safety valve, soil, and convergence**: The open world protects settled state from unverified noise (**safety valve**), incubates recurring patterns until they graduate into the closed model (**soil**), and converges back into the closed world (confirmed facts settle into instances immediately; finished scaffolding is cleaned up). `adm` core does not prescribe a fixed open-world tool or folder schema—how the open world is organized and discovered across sessions belongs to **Host & Harness**.
+
+---
+
+### 6. Host & Harness
+
+**Host & Harness** is the persistent meta-operating layer wrapping the passive `adm` engine so stateless agents can actually operate across sessions. A **Host** is the runtime or application environment where the agent lives; a **Harness** is the wiring, runtime boundary, and operating contract connecting the agent, `adm`, and the open world inside that host.
+
+- **Four universal responsibilities** (independent of any specific host product):
+  1. **Session context assembly & continuity**: Inject `adm prompt` (Layer 0) and `adm brief` (Layer 1) on session start, resume, and compaction, alongside any open-world discovery signal, without copying `adm` rules into static host prose.
+  2. **Open-world operating mechanics**: Establish how stateless sessions discover in-flight and waiting work, isolate and clean up temporary scaffolding, and converge confirmed facts into the closed world—either via native host tools or via an agreed workspace contract over existing tools (issue trackers, PRs, branches, local work areas).
+  3. **Runtime & environment boundary (thin, closed harness contract)**: Keep agent- or runtime-specific constraints (shell/sandbox limits, concurrency hygiene, open-world conventions) outside `.adm/model.adm` inside a thin, disciplined harness contract (`AGENTS.md`, `CLAUDE.md`, host rules) that never regresses into a prose memory pad or domain-fact duplicate.
+  4. **Engine lifecycle & human mediation**: Align `adm` binary and contract versions, optionally project `adm ir` / `adm schema` into human-facing UIs, and orchestrate safe agent-led upgrades (`adm guide upgrade`).
+- **Symmetry between Dedicated Hosts and General Hosts**: Both fulfill the exact same four responsibilities—dedicated hosts embed `adm` alongside native open-world tools and UIs (plus optional host-specific extensions such as scheduling or multi-agent routing), while general-purpose coding agents pair an official host plugin (automatic session wiring + workspace adoption/harness-alignment skill) with a workspace-agreed closed harness contract.
+- **Domain vs. Harness litmus test**: Ask *"Would this rule or fact still hold if we switched agents or handed the work to a human?"* If yes, it belongs in the closed domain model; only runtime- and open-world-mechanics-specific rules belong in the harness.
+
+---
+
+### 7. Work Closure
 
 **Declaration closure is not work closure.** A model can pass `adm check` with zero errors while the actual work stays open outside it—relying on general common sense, verbal reminders, ad-hoc notes, or code folders.
 
@@ -91,7 +122,7 @@ Closure is not rigidity or bloat; a small model with zero activities can be comp
 
 ## Part II. Structural Elements
 
-### 6. `Entity`
+### 8. `Entity`
 
 An **`Entity`** is a kind of subject established by the work. Its boundary is defined not by physical objects in the world, but by **what this unit of work is responsible for distinguishing and tracking over time (Identity)**.
 
@@ -106,7 +137,7 @@ An **`Entity`** is a kind of subject established by the work. Its boundary is de
 
 ---
 
-### 7. Field & Value
+### 9. Field & Value
 
 A **Field** is a closed semantic contract slot opened by an `Entity` so natural language stays convergent instead of drifting into unbounded prose. A **Value** occupies that slot and describes what the subject is like right now, with no independent identity.
 
@@ -121,7 +152,7 @@ A **Field** is a closed semantic contract slot opened by an `Entity` so natural 
 
 ---
 
-### 8. `Aggregate`
+### 10. `Aggregate`
 
 An **`Aggregate`** is the **minimum boundary of immediate consistency and context visibility**—the stopping line in a web of relationships stating: *"Reading inside this boundary is sufficient to judge and safely edit consistency right now."*
 
@@ -136,7 +167,7 @@ An **`Aggregate`** is the **minimum boundary of immediate consistency and contex
 
 ---
 
-### 9. `Repository`
+### 11. `Repository`
 
 A **`Repository`** defines **where an Aggregate's instances live and how they are retrieved, queried, and persisted**. `adm` decouples domain meaning from storage mechanics while exposing each medium's real trade-offs honestly.
 
@@ -153,7 +184,7 @@ A **`Repository`** defines **where an Aggregate's instances live and how they ar
 
 ---
 
-### 10. `Reference`
+### 12. `Reference`
 
 A **`Reference`** (`ref`) is a **constrained, unidirectional, intra-model structural dependency** pointing from one `Entity` to a `root` `Entity` via its immutable address (`<Entity>/<id>`).
 
@@ -170,7 +201,7 @@ A **`Reference`** (`ref`) is a **constrained, unidirectional, intra-model struct
 
 ## Part III. Rules, Activities, Verification & Visibility
 
-### 11. `Invariant`
+### 13. `Invariant`
 
 An **`Invariant`** is a natural-language statement of consistency that **must hold at all times within one `Aggregate`**, regardless of state.
 
@@ -180,7 +211,7 @@ An **`Invariant`** is a natural-language statement of consistency that **must ho
 
 ---
 
-### 12. `Policy`
+### 14. `Policy`
 
 A **`Policy`** is an intentional **principle of action and judgment** chosen by the domain to achieve its goals—combining a one-line `summary`, a concrete `rule`, and its `rationale` so agents can handle unstated edge cases consistently.
 
@@ -192,7 +223,7 @@ A **`Policy`** is an intentional **principle of action and judgment** chosen by 
 
 ---
 
-### 13. `Specification`
+### 15. `Specification`
 
 A **`Specification`** (`spec`) is a **named true/false classification criterion** for a single root `Entity`, serving as a single source of truth shared across Policies, References, queries, and activities.
 
@@ -201,7 +232,7 @@ A **`Specification`** (`spec`) is a **named true/false classification criterion*
 
 ---
 
-### 14. Activities (`Method` & `Service`)
+### 16. Activities (`Method` & `Service`)
 
 An **Activity** is an established, repeatable procedure unique to this domain that must be performed to the same standard across sessions. Activities split along **scope** and share three **forms**:
 
@@ -217,7 +248,7 @@ An **Activity** is an established, repeatable procedure unique to this domain th
 
 ---
 
-### 15. Check (`adm check`)
+### 17. Check (`adm check`)
 
 **Check** compares declarations and instances against the model's explicit promises so discrepancies cannot accumulate silently—creating an **explicit stopping point for an executor that does not naturally halt**.
 
@@ -230,7 +261,7 @@ An **Activity** is an established, repeatable procedure unique to this domain th
 
 ---
 
-### 16. Progressive Context
+### 18. Progressive Context
 
 **Progressive Context** projects a domain model across **five conceptual layers** with distinct triggers and bounded cost scales, ensuring an agent sees everything required for the current judgment without drowning in the full workspace:
 
@@ -249,7 +280,7 @@ An **Activity** is an established, repeatable procedure unique to this domain th
 
 ## Part IV. Cross-Model Boundaries & Evolution
 
-### 17. Awareness (`.admaware` & `--root`)
+### 19. Awareness (`.admaware` & `--root`)
 
 **Awareness** provides **read-only, uncoupled cross-model visibility**: placing a root `Entity` or root instance from another model into your session's sightline without importing its declarations or creating structural coupling.
 
@@ -262,7 +293,7 @@ An **Activity** is an established, repeatable procedure unique to this domain th
 
 ---
 
-### 18. Model Evolution & Revision
+### 20. Model Evolution & Revision
 
 **Evolution** is the bidirectional movement of a model over time as domain understanding deepens and reality shifts; **Revision** is safely crossing from an old declaration to a new one when live instances and commitments already exist.
 
@@ -274,7 +305,7 @@ An **Activity** is an established, repeatable procedure unique to this domain th
 
 ---
 
-### 19. Model Bundle
+### 21. Model Bundle
 
 A **Model Bundle** is the portable distribution unit for sharing a domain capability across people or workspaces: a **self-contained, host-neutral `adm` domain model** (the model layer) paired with an **open-world distribution layer** (package metadata and sharing guidance) that helps humans and agents evaluate fit and adopt or adapt the model.
 

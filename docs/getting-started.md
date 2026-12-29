@@ -185,7 +185,7 @@ adm impact Booking.status
 
 ### With a Dedicated Host or Provider Plugin
 
-Host applications (such as `agent-home`) and official provider plugins inject `adm prompt` and `adm brief` automatically via session-start hooks or `adm serve`, and provide built-in open-world tools (`Task`, work folders, schedules). See the [Host & Provider Integration Guide](guide/integration.md) for wiring details.
+Dedicated host applications and official provider plugins inject `adm prompt` and `adm brief` automatically via session-start hooks or `adm serve`, and establish how the open world operates alongside `adm` (via native host tools or an agreed workspace harness contract). See the [Host & Provider Integration Guide](guide/integration.md) for architecture and wiring details.
 
 ### With Standalone Coding Agents & Existing Workspaces
 

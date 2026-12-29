@@ -18,7 +18,28 @@ Understanding what `adm` core intentionally **excludes** keeps integrations clea
 
 ---
 
-## 2. Session Context Injection (`prompt`, `brief`, `guide`)
+## 2. Host & Harness Responsibilities (Designing Around `adm`)
+
+`adm` closes the **domain model** (vocabulary, boundaries, standing rules, activities, and settled present state). Because `adm` intentionally leaves runtime execution and live workflow outside its core, any host or provider plugin wrapping `adm` fills four universal **Host & Harness** responsibilities:
+
+1. **Session context assembly & continuity**: Inject `adm prompt` and `adm brief` at session start, resume, and compaction, followed by whatever open-world discovery signal the host uses—always reading text dynamically from the `adm` binary rather than copying rules into static host templates.
+2. **Open-world operating mechanics**: Even with 100% Work Closure, live work requires an **Open World** along two positive axes:
+   - **Flow & Handoff**: Cross-session progress, ownership/concurrency isolation, external or decision waiting states, handoffs, and temporary working artifacts that dissolve once closed.
+   - **Exploration & Margin**: Pre-conceptual open questions, hypotheses, investigation notes, and rough drafts acting as a safety valve (keeping noise out of settled instances) and fertile soil (letting patterns crystallize before model promotion).
+   - Hosts must keep the ephemeral open world distinct from **permanent real-world subjects** (codebases, canonical product docs, external systems represented by Entities), enforce **one-way dependency (`Open → Closed`)**, ensure confirmed facts settle into the model immediately, and provide cleanup/convergence so finished scaffolding does not rot.
+3. **Thin, closed harness contract & runtime boundary**: Keep runtime-specific constraints (shell/sandbox limits, tool permissions, concurrency hygiene) and the open-world operating protocol out of `.adm/model.adm` and inside a thin, closed harness layer (`AGENTS.md`, `CLAUDE.md`, host rules). Keep host harness instructions strictly orthogonal to `adm prompt`—never duplicating core `adm` rules or letting the harness file become an unbounded prose memory pad.
+4. **Engine lifecycle & human mediation**: Manage `adm` binary and contract version compatibility, optionally project `adm ir` and `adm schema` into human-facing UIs or editors, and orchestrate safe agent-led upgrades (`adm guide upgrade`, §6).
+
+### Symmetric Realization: Dedicated Hosts vs. General-Host Plugins
+
+Both host categories fulfill the same four responsibilities differently:
+
+- **Dedicated hosts** (workspace apps, multi-agent runtimes, web viewers): Embed `adm` alongside native open-world mechanics (covering both in-flight flow/waiting and exploratory staging/cleanup), orthogonal host harness rules, and optional human UIs or host-specific extensions (such as scheduling, delegation, or secret management). Never mirror closed domain state in host databases or push host task IDs back into `.adm` declarations or instances.
+- **General-purpose coding agent plugins** (Claude Code, Antigravity, Codex, Cursor, etc.): Pair two minimal pillars—(a) **deterministic session wiring** (native hooks injecting `adm prompt` + `adm brief` on startup, resume, and compaction, plus graceful binary/version checks) and (b) a **workspace adoption & harness-alignment skill** that diagnoses the workspace into Closed World, Reality, Open World, and Harness, migrates domain rules out of `CLAUDE.md`/`AGENTS.md`, and collaboratively designs the workspace's open-world protocol around its existing tools (GitHub Issues/PRs, Linear, branches, or a lightweight local area) without imposing a fixed task schema or duplicating `adm` core guides.
+
+---
+
+## 3. Session Context Injection (`prompt`, `brief`, `guide`)
 
 `adm` separates agent-facing text into three orthogonal surfaces shipped inside the binary:
 
@@ -38,7 +59,7 @@ Understanding what `adm` core intentionally **excludes** keeps integrations clea
 
 ---
 
-## 3. CLI (`--json`) vs. `adm serve` (JSON-RPC 2.0)
+## 4. CLI (`--json`) vs. `adm serve` (JSON-RPC 2.0)
 
 Every core capability is exposed symmetrically across three interfaces:
 
@@ -95,7 +116,7 @@ Key protocol guarantees in `v0.3`:
 
 ---
 
-## 4. Machine Contracts, IR, and Version Alignment
+## 5. Machine Contracts, IR, and Version Alignment
 
 ### Three Orthogonal Version Axes
 
@@ -126,7 +147,7 @@ Never present an incomplete query or check result as "0 matches" or "all clean."
 
 ---
 
-## 5. Orchestrating Agent-Led Semantic Model Upgrades
+## 6. Orchestrating Agent-Led Semantic Model Upgrades
 
 Because `.adm` models carry domain meaning in natural language, hosts and plugins—not `adm` core—orchestrate model upgrades when a newer `adm` binary ships.
 
@@ -164,7 +185,7 @@ Because `.adm` models carry domain meaning in natural language, hosts and plugin
 
 ---
 
-## 6. Consuming Official Releases & Tracking Contract Changes
+## 7. Consuming Official Releases & Tracking Contract Changes
 
 Dedicated hosts and provider plugins track and consume `adm` releases autonomously from [GitHub Releases](https://github.com/agentdomainmodel/adm/releases) (annotated SemVer tags `vX.Y.Z`) without requiring custom handoff notifications.
 
@@ -189,11 +210,11 @@ Every `vX.Y.Z` GitHub Release publishes four canonical artifacts:
 1. **Detect & triage**: Watch [GitHub Releases](https://github.com/agentdomainmodel/adm/releases) (or `CHANGELOG.md`) for a new `vX.Y.Z` tag and read the **`Hosts & Providers (Machine Contract)`** and **`Agents & Model Upgrades`** sections first.
 2. **Align contracts & schemas**: Whenever `protocol_version`, `ir_version`, or any `schemas/*.json` file changes, download and diff `adm-vX.Y.Z-schemas.tar.gz` alongside the tag-pinned normative specs ([`docs/spec/protocol.md`](../spec/protocol.md), [`docs/spec/versioning.md`](../spec/versioning.md), [`docs/spec/diagnostics.md`](../spec/diagnostics.md)) and update host bindings and compatibility checks.
 3. **Verify & pin binary**: Download the target platform archive(s), verify SHA-256 hashes against `SHA256SUMS.txt`, update the bundled binary pin, and verify `adm serve` `initialize` returns the expected `adm_version`, `ir_version`, and `protocol_version`.
-4. **Orchestrate workspace upgrades**: On host startup for existing workspaces, pass each workspace's stored `last_adm_version` to `guide({ topic: "upgrade", from })` and branch on `impact` and `diagnostic_codes` (§5).
+4. **Orchestrate workspace upgrades**: On host startup for existing workspaces, pass each workspace's stored `last_adm_version` to `guide({ topic: "upgrade", from })` and branch on `impact` and `diagnostic_codes` (§6).
 
 ---
 
-## 7. Security & Execution Boundaries
+## 8. Security & Execution Boundaries
 
 Hosts integrating `adm` should account for four built-in engine boundaries:
 

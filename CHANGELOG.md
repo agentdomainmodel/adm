@@ -12,6 +12,18 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+### Users & Model Authors
+- Expanded `docs/guide/core-concepts.md` to 21 concepts by defining **Open World** (two positive axes: *Flow & Handoff* and *Exploration & Margin*) and **Host & Harness** (four universal operating responsibilities) alongside a refined **Closed World & Model Isolation** boundary that separates permanent real-world subjects from ephemeral open-world scaffolding.
+- Reframed `docs/hosts/index.md` around the four-part workspace topology (Closed World, Reality/Subjects, Open World, and Closed Harness Contract) and workspace-native open-world protocol design rather than prescribing a single fixed working-folder schema.
+
+### Agents & Model Upgrades
+- **Track 1 (Meaning-preserving)**: No edits required for existing `0.3` models.
+- **Track 2 (Meaning-changing)**: None.
+- Refined the host-neutral conceptual boundary in `adm prompt` (`rules.md`), `adm guide modeling`, and `adm guide modeling evolution` to distinguish the closed model, permanent real-world subjects, the open world's two live axes (in-flight work and exploration), and host/harness conventions.
+
+### Hosts & Providers (Machine Contract)
+- Added `docs/guide/integration.md` §2 (*Host & Harness Responsibilities*) defining the four universal operating responsibilities around `adm` and their symmetric realization across dedicated hosts and general-purpose coding-agent plugins. No changes to `adm_version`, `ir_version`, `protocol_version`, or `schemas/*.json`.
+
 ## [0.3.4] - 2026-12-29
 
 ### Users & Model Authors
