@@ -12,17 +12,25 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+## [0.3.5] - 2026-12-30
+
 ### Users & Model Authors
 - Expanded `docs/guide/core-concepts.md` to 21 concepts by defining **Open World** (two positive axes: *Flow & Handoff* and *Exploration & Margin*) and **Host & Harness** (four universal operating responsibilities) alongside a refined **Closed World & Model Isolation** boundary that separates permanent real-world subjects from ephemeral open-world scaffolding.
-- Reframed `docs/hosts/` (`index.md`, `claude-code.md`, `antigravity.md`, `codex.md`, `cursor.md`), `README.md`, `docs/getting-started.md`, and `docs/index.md` around the four-realm workspace topology, workspace-native open-world protocol patterns (issue tracker/git-driven, lightweight local area, or existing notes/journal), and the official standalone `adm` plugin (`agentdomainmodel/plugin`) as the primary onboarding path for Claude Code and Antigravity (with copy-paste prompts and manual hook recipes retained as fallbacks).
+- Reframed `docs/hosts/` (`index.md`, `claude-code.md`, `antigravity.md`, `codex.md`, `cursor.md`), `README.md`, `docs/getting-started.md`, and `docs/index.md` around the four-realm workspace topology, workspace-native open-world protocol patterns (issue tracker/git-driven, lightweight local area, or existing notes/journal), and the official standalone `adm` plugin (`https://github.com/agentdomainmodel/plugin`) as the primary onboarding path for Claude Code and Antigravity (with copy-paste prompts and manual hook recipes retained as fallbacks).
 
 ### Agents & Model Upgrades
-- **Track 1 (Meaning-preserving)**: No edits required for existing `0.3` models.
+- **Track 1 (Meaning-preserving)**: No edits required for existing `0.3` models (`adm guide upgrade --from 0.3.4` reports `no model-affecting transitions`).
 - **Track 2 (Meaning-changing)**: None.
 - Refined the host-neutral conceptual boundary in `adm prompt` (`rules.md`), `adm guide modeling`, and `adm guide modeling evolution` to distinguish the closed model, permanent real-world subjects, the open world's two live axes (in-flight work and exploration), and host/harness conventions.
 
 ### Hosts & Providers (Machine Contract)
-- Added `docs/guide/integration.md` §2 (*Host & Harness Responsibilities*) defining the four universal operating responsibilities around `adm` and their symmetric realization across dedicated hosts and general-purpose coding-agent plugins. No changes to `adm_version`, `ir_version`, `protocol_version`, or `schemas/*.json`.
+- **Versions**:
+  - `adm_version`: `0.3.4` → `0.3.5`
+  - `ir_version`: unchanged (`0.2.0`)
+  - `protocol_version`: unchanged (`0.3`)
+  - SQLite index `FORMAT_VERSION`: unchanged (`10`)
+- **JSON Schemas (`schemas/*.json`)**: Unchanged.
+- **Integration guide**: Added `docs/guide/integration.md` §2 (*Host & Harness Responsibilities*) defining the four universal operating responsibilities around `adm` and their symmetric realization across dedicated hosts and general-purpose coding-agent plugins.
 
 ## [0.3.4] - 2026-12-29
 
