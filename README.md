@@ -15,7 +15,7 @@ Coding agents thrive on compilers, types, and `git`. Long-running work in plain 
 - **Status**: `v0.3` (Pre-1.0 — core syntax, IR, and protocol contracts freeze at `1.0.0`)
 - **Runtime**: Single native Rust binary (`adm`) and library crate (`adm-core`) · MIT License
 - **Contracts**: 13 machine-readable [JSON Schemas](schemas/) · Executable [Conformance Suite](tests/conformance/)
-- **Start here**: [Documentation](docs/index.md) · [Getting Started](docs/getting-started.md) · [Host Adoption Guides](docs/hosts/index.md) · [Specification](docs/spec/index.md) · [Examples](examples/) · [Releases](https://github.com/agentdomainmodel/adm/releases)
+- **Start here**: [Documentation](docs/index.md) · [Getting Started](docs/getting-started.md) · [Host Adoption Guides](docs/hosts/index.md) · [Host Integration](docs/guide/integration.md) · [Specification](docs/spec/index.md) · [Examples](examples/) · [Releases](https://github.com/agentdomainmodel/adm/releases)
 
 ---
 

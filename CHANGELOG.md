@@ -12,6 +12,25 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+## [0.3.4] - 2026-12-29
+
+### Users & Model Authors
+- Documented the canonical release artifact contract and autonomous host update loop in `docs/guide/integration.md` (§6) and `docs/spec/versioning.md` (§4), and linked [Host Integration](docs/guide/integration.md) directly from the top of `README.md` alongside standalone [Host Adoption Guides](docs/hosts/index.md).
+- Combined the macOS `aarch64` and `x86_64` release build jobs in `.github/workflows/release.yml` onto a single runner job for faster release publishing.
+
+### Agents & Model Upgrades
+- **Track 1 (Meaning-preserving)**: No edits required for existing `0.3` models (`adm guide upgrade --from 0.3.3` reports `no model-affecting transitions`).
+- **Track 2 (Meaning-changing)**: None.
+
+### Hosts & Providers (Machine Contract)
+- **Versions**:
+  - `adm_version`: `0.3.3` → `0.3.4`
+  - `ir_version`: unchanged (`0.2.0`)
+  - `protocol_version`: unchanged (`0.3`)
+  - SQLite index `FORMAT_VERSION`: unchanged (`10`)
+- **JSON Schemas (`schemas/*.json`)**: Unchanged.
+- **Release consumption reference**: Dedicated hosts and provider plugins can now follow `docs/guide/integration.md` §6 as the canonical reference for GitHub Release asset naming (7 platform archives, `SHA256SUMS.txt`, `adm-vX.Y.Z-schemas.tar.gz`) and three-reader release note triage.
+
 ## [0.3.3] - 2026-12-29
 
 ### Users & Model Authors

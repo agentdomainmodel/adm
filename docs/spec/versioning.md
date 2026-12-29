@@ -24,7 +24,7 @@ All three axes are exposed together in the `adm serve` `initialize` response:
 {
   "protocol_version": "0.3",
   "ir_version": "0.2.0",
-  "adm_version": "0.3.3",
+  "adm_version": "0.3.4",
   "methods": ["brief", "model", "read", "search", "check", "impact", "export", "import", "run", "ir", "schema", "guide", "prompt", "init"]
 }
 ```
@@ -73,6 +73,7 @@ When `adm 1.0.0` is released, `adm_version` (`1.0.0`), `ir_version` (`1.0.0`), a
 2. **External plugins / CLI wrappers** SHOULD inspect `initialize` (or `adm --version` / JSON reports) at startup and verify compatibility against their minimum supported version range.
 3. **No engine self-update**: `adm` core MUST NOT make network requests or perform self-updates.
 4. **No engine auto-rewrite**: `adm` core MUST NOT automatically edit `.adm/model.adm` or instance files during upgrades, nor store host upgrade tracking (`last_adm_version`) inside model directories.
+5. **Self-sufficient release surface**: Hosts and plugins SHOULD consume releases autonomously from [GitHub Releases](https://github.com/agentdomainmodel/adm/releases) using the four tag-pinned artifacts (`adm-vX.Y.Z-<target>.tar.gz`/`.zip`, `SHA256SUMS.txt`, `adm-vX.Y.Z-schemas.tar.gz`, and the three-reader release notes). See [Host & Provider Integration Guide §6](../guide/integration.md).
 
 ---
 

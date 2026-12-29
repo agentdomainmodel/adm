@@ -65,7 +65,7 @@ Response (`protocol_version = "0.3"`):
   "result": {
     "protocol_version": "0.3",
     "ir_version": "0.2.0",
-    "adm_version": "0.3.3",
+    "adm_version": "0.3.4",
     "methods": [
       "brief",
       "model",
@@ -164,7 +164,36 @@ Because `.adm` models carry domain meaning in natural language, hosts and plugin
 
 ---
 
-## 6. Security & Execution Boundaries
+## 6. Consuming Official Releases & Tracking Contract Changes
+
+Dedicated hosts and provider plugins track and consume `adm` releases autonomously from [GitHub Releases](https://github.com/agentdomainmodel/adm/releases) (annotated SemVer tags `vX.Y.Z`) without requiring custom handoff notifications.
+
+### Self-Sufficient Release Artifacts
+
+Every `vX.Y.Z` GitHub Release publishes four canonical artifacts:
+
+1. **Prebuilt platform binaries (7 targets)**:
+   - macOS: `adm-vX.Y.Z-aarch64-apple-darwin.tar.gz`, `adm-vX.Y.Z-x86_64-apple-darwin.tar.gz`
+   - Linux GNU (`glibc 2.28+`): `adm-vX.Y.Z-x86_64-unknown-linux-gnu.tar.gz`, `adm-vX.Y.Z-aarch64-unknown-linux-gnu.tar.gz`
+   - Linux static `musl` (bundled SQLite, for Alpine and minimal containers): `adm-vX.Y.Z-x86_64-unknown-linux-musl.tar.gz`, `adm-vX.Y.Z-aarch64-unknown-linux-musl.tar.gz`
+   - Windows: `adm-vX.Y.Z-x86_64-pc-windows-msvc.zip`
+2. **Unified checksum manifest (`SHA256SUMS.txt`)**: SHA-256 checksums for every binary archive and the schema bundle. Always verify downloaded artifacts against `SHA256SUMS.txt` before bundling or installing.
+3. **Tag-pinned JSON Schema bundle (`adm-vX.Y.Z-schemas.tar.gz`)**: Extracts `schemas/*.json` — all 13 canonical JSON Schemas matching that exact release tag for CLI `--json`, `adm ir`, and `adm serve`.
+4. **Three-reader release notes** (published verbatim from `CHANGELOG.md` `## [X.Y.Z]`):
+   - **`Users & Model Authors`**: User-facing, CLI, documentation, and host-UI-relevant changes.
+   - **`Agents & Model Upgrades`**: Embedded `adm prompt` / `adm guide` changes and whether `adm guide upgrade --from <prev>` has Track 1 or Track 2 transitions.
+   - **`Hosts & Providers (Machine Contract)`**: Exact version axis changes (`adm_version`, `ir_version`, `protocol_version`, plus internal index `FORMAT_VERSION`), the list of changed `schemas/*.json` files (or `Unchanged`), `adm serve` changes, and host migration notes.
+
+### Autonomous Host Update Loop
+
+1. **Detect & triage**: Watch [GitHub Releases](https://github.com/agentdomainmodel/adm/releases) (or `CHANGELOG.md`) for a new `vX.Y.Z` tag and read the **`Hosts & Providers (Machine Contract)`** and **`Agents & Model Upgrades`** sections first.
+2. **Align contracts & schemas**: Whenever `protocol_version`, `ir_version`, or any `schemas/*.json` file changes, download and diff `adm-vX.Y.Z-schemas.tar.gz` alongside the tag-pinned normative specs ([`docs/spec/protocol.md`](../spec/protocol.md), [`docs/spec/versioning.md`](../spec/versioning.md), [`docs/spec/diagnostics.md`](../spec/diagnostics.md)) and update host bindings and compatibility checks.
+3. **Verify & pin binary**: Download the target platform archive(s), verify SHA-256 hashes against `SHA256SUMS.txt`, update the bundled binary pin, and verify `adm serve` `initialize` returns the expected `adm_version`, `ir_version`, and `protocol_version`.
+4. **Orchestrate workspace upgrades**: On host startup for existing workspaces, pass each workspace's stored `last_adm_version` to `guide({ topic: "upgrade", from })` and branch on `impact` and `diagnostic_codes` (§5).
+
+---
+
+## 7. Security & Execution Boundaries
 
 Hosts integrating `adm` should account for four built-in engine boundaries:
 
