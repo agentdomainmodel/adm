@@ -189,12 +189,12 @@ Dedicated host applications and official provider plugins inject `adm prompt` an
 
 ### With Standalone Coding Agents & Existing Workspaces
 
-When adopting `adm` into an existing folder or software codebase with a standalone coding agent, follow the canonical **[Host & Workspace Adoption Guide](hosts/index.md)**—which covers pre-adoption safety checkpoints, separating the closed domain model from a thin closed harness file (`CLAUDE.md`/`AGENTS.md`) and open working area, and codebase boundaries—along with host-specific prompts and hook recipes:
+When adopting `adm` into an existing folder or software codebase with a standalone coding agent, follow the canonical **[Host & Workspace Adoption Guide](hosts/index.md)**—which covers pre-adoption safety checkpoints, separating the four realms (Closed World, Reality, Open World, and a thin Closed Harness Contract), codebase boundaries, and workspace-native open-world patterns—along with host-specific guides:
 
-- **[Claude Code](hosts/claude-code.md)** — `.claude/settings.json` `SessionStart` hook, splitting existing `CLAUDE.md`, and copy-paste adoption prompt
+- **[Claude Code](hosts/claude-code.md)** — official `adm` plugin (`agentdomainmodel/plugin`: automatic `SessionStart` hook + `adopt-adm` skill), plus manual prompt & `.claude/settings.json` fallback
+- **[Antigravity](hosts/antigravity.md)** — official `adm` plugin (`agentdomainmodel/plugin`: native `SessionStart` hook + `adopt-adm` skill), plus manual prompt & `.agents/hooks.json` fallback
 - **[Codex](hosts/codex.md)** — closed `AGENTS.md` harness contract, optional `.codex/hooks.json` `SessionStart` hook, and adoption prompt
 - **[Cursor](hosts/cursor.md)** — `.cursor/rules/adm.mdc` (`alwaysApply: true`) or `AGENTS.md`, migrating legacy `.cursorrules`, and adoption prompt
-- **[Antigravity](hosts/antigravity.md)** — `AGENTS.md`/`GEMINI.md`, optional `.agents/hooks.json` `SessionStart` protojson hook, and adoption prompt
 - **Any other CLI / IDE agent** — see the [Generic Adoption Prompt](hosts/index.md#6-generic-adoption-prompt-any-coding-agent)
 
 ---
@@ -239,6 +239,6 @@ adm --root examples/service-ops search Incident --spec Open --show severity --sh
 ## Next Steps
 
 - Adopt `adm` into an existing folder, codebase, or coding agent (Claude Code, Codex, Cursor, Antigravity) with the [Host & Workspace Adoption Guides](hosts/index.md).
-- Understand the architecture and 19 foundational concepts in [Core Concepts](guide/core-concepts.md).
+- Understand the architecture and 21 foundational concepts in [Core Concepts](guide/core-concepts.md).
 - Learn how to draw clean boundaries, pick storage media, evolve live models safely, and adopt external methodologies in the [Modeling & Evolution Guide](guide/modeling.md).
 - Integrate `adm` into a host app, web viewer, or provider plugin with the [Host & Provider Integration Guide](guide/integration.md).

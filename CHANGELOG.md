@@ -14,7 +14,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ### Users & Model Authors
 - Expanded `docs/guide/core-concepts.md` to 21 concepts by defining **Open World** (two positive axes: *Flow & Handoff* and *Exploration & Margin*) and **Host & Harness** (four universal operating responsibilities) alongside a refined **Closed World & Model Isolation** boundary that separates permanent real-world subjects from ephemeral open-world scaffolding.
-- Reframed `docs/hosts/index.md` around the four-part workspace topology (Closed World, Reality/Subjects, Open World, and Closed Harness Contract) and workspace-native open-world protocol design rather than prescribing a single fixed working-folder schema.
+- Reframed `docs/hosts/` (`index.md`, `claude-code.md`, `antigravity.md`, `codex.md`, `cursor.md`), `README.md`, `docs/getting-started.md`, and `docs/index.md` around the four-realm workspace topology, workspace-native open-world protocol patterns (issue tracker/git-driven, lightweight local area, or existing notes/journal), and the official standalone `adm` plugin (`agentdomainmodel/plugin`) as the primary onboarding path for Claude Code and Antigravity (with copy-paste prompts and manual hook recipes retained as fallbacks).
 
 ### Agents & Model Upgrades
 - **Track 1 (Meaning-preserving)**: No edits required for existing `0.3` models.

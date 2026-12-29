@@ -207,16 +207,21 @@ cargo install --path crates/adm --locked
 
 ### Hand It to Your Agent (Recommended)
 
-`adm` is built for agents—let your coding agent install it, set a safe checkpoint, wire session context, and design `.adm/model.adm` with you. Paste this into Claude Code, Codex, Cursor, Antigravity, or any coding agent with a shell:
+`adm` is built for agents—let your coding agent install it, set a safe checkpoint, wire session context, and design `.adm/model.adm` with you.
+
+- **Claude Code & Antigravity (Official Plugin)**: Install the official [`adm` plugin](https://github.com/agentdomainmodel/plugin) for automatic `SessionStart` injection (`adm prompt` + `adm brief`) and the built-in `adopt-adm` workspace adoption skill:
+  - Claude Code: `/plugin install adm --marketplace agentdomainmodel/plugin` (or `claude plugin marketplace add agentdomainmodel/plugin && claude plugin install adm@adm`)
+  - Antigravity: `agy plugin install https://github.com/agentdomainmodel/plugin`
+- **Codex, Cursor, or any coding agent with a shell**: Paste this adoption prompt directly:
 
 > Adopt `adm` (Agent Domain Model) in this workspace following `https://raw.githubusercontent.com/agentdomainmodel/adm/main/docs/hosts/index.md`.
 > 1. Check `git status` before changing any file (commit/stash and branch first, or agree on a backup in a non-git folder).
 > 2. Install `adm` if missing (`curl -LsSf https://raw.githubusercontent.com/agentdomainmodel/adm/main/install.sh | sh`, or `install.ps1` on Windows), then read `adm prompt` and `adm guide modeling`.
-> 3. Separate three layers: a closed domain model (`.adm/model.adm` + instances, never duplicating code/git/CI facts), a thin closed harness file (`CLAUDE.md`/`AGENTS.md` holding only session entry, runtime limits, and our agreed open-work protocol), and a free open workspace with one-way dependencies.
-> 4. Propose the model backbone, instruction-file split, and open-work area for my approval before writing, verify with `adm check`, and ask before removing superseded originals.
+> 3. Separate Closed World (`.adm/model.adm` + instances), Reality (never duplicating code/git/CI facts), Open World (agreeing on flow/handoff and exploration around my existing workflow with one-way `open → closed` dependency), and a thin closed harness file (`CLAUDE.md`/`AGENTS.md`).
+> 4. Propose the model backbone, instruction-file split, and open-world protocol for my approval before writing, verify with `adm check`, and ask before removing superseded originals.
 
-For host-specific prompts, session hooks, and existing-workspace migration rules, see **[Host & Workspace Adoption Guides](docs/hosts/index.md)**:
-[Claude Code](docs/hosts/claude-code.md) · [Codex](docs/hosts/codex.md) · [Cursor](docs/hosts/cursor.md) · [Antigravity](docs/hosts/antigravity.md)
+For host-specific plugin setups, prompts, hooks, and existing-workspace migration rules, see **[Host & Workspace Adoption Guides](docs/hosts/index.md)**:
+[Claude Code](docs/hosts/claude-code.md) · [Antigravity](docs/hosts/antigravity.md) · [Codex](docs/hosts/codex.md) · [Cursor](docs/hosts/cursor.md)
 
 ### Or Start Manually & Try the Bundled Examples
 
@@ -254,8 +259,8 @@ Documentation separates **Informative Guides** (concepts, modeling discipline, h
 
 - **[Documentation Home](docs/index.md)** — full index and reader paths
 - **[Getting Started](docs/getting-started.md)** — installation, 3-minute Quickstart, first model, and example walkthroughs
-- **[Host & Workspace Adoption Guides](docs/hosts/index.md)** — agent-led adoption playbook (safety gate, 3-layer split, codebase boundaries, standalone open work) and host recipes for [Claude Code](docs/hosts/claude-code.md), [Codex](docs/hosts/codex.md), [Cursor](docs/hosts/cursor.md), and [Antigravity](docs/hosts/antigravity.md)
-- **[Core Concepts](docs/guide/core-concepts.md)** — the 19-concept architecture of `adm` (`v0.3`)
+- **[Host & Workspace Adoption Guides](docs/hosts/index.md)** — official plugin setup ([Claude Code](docs/hosts/claude-code.md), [Antigravity](docs/hosts/antigravity.md)), agent-led adoption playbook (safety gate, four-realm separation, codebase boundaries, open-world protocol patterns), and manual guides for [Codex](docs/hosts/codex.md) and [Cursor](docs/hosts/cursor.md)
+- **[Core Concepts](docs/guide/core-concepts.md)** — the 21-concept architecture of `adm` (`v0.3`)
 - **[Modeling & Evolution Guide](docs/guide/modeling.md)** — Work Closure, boundaries, media selection, safe revision, and adopting external methodologies
 - **[Host & Provider Integration Guide](docs/guide/integration.md)** — session injection, `adm serve` JSON-RPC, schemas, and semantic upgrades
 - **[Normative Specification Suite](docs/spec/index.md)** — RFC 2119 specifications for the [Language](docs/spec/language.md), [Storage & Awareness](docs/spec/storage-and-awareness.md), [CLI](docs/spec/cli.md), [Protocol](docs/spec/protocol.md), [Diagnostics](docs/spec/diagnostics.md), and [Versioning](docs/spec/versioning.md)
