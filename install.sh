@@ -5,7 +5,7 @@
 #   curl -LsSf https://raw.githubusercontent.com/agentdomainmodel/adm/main/install.sh | sh
 #
 # Optional environment variables:
-#   ADM_VERSION      Tag to install (e.g. v0.3.2). Defaults to the latest GitHub Release.
+#   ADM_VERSION      Tag to install (e.g. v0.3.3). Defaults to the latest GitHub Release.
 #   ADM_INSTALL_DIR  Destination directory. Defaults to "$HOME/.local/bin".
 #   ADM_REPO         GitHub repository ("owner/repo"). Defaults to "agentdomainmodel/adm".
 #   ADM_LIBC         Linux C library ("gnu" or "musl"). Auto-detected on Linux.

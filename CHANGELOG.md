@@ -12,11 +12,23 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+## [0.3.3] - 2026-12-29
+
 ### Users & Model Authors
 - Added the canonical agent-led adoption playbook and per-host setup guides in `docs/hosts/` (`index.md`, `claude-code.md`, `codex.md`, `cursor.md`, `antigravity.md`) covering pre-adoption safety checkpoints, three-layer workspace separation (closed domain model, closed harness contract, open workspace), software codebase boundaries, and single-source adoption prompts. Streamlined `README.md`, `docs/getting-started.md`, `docs/index.md`, and `docs/guide/integration.md` to link cleanly to `docs/hosts/`.
 
 ### Agents & Model Upgrades
+- **Track 1 (Meaning-preserving)**: No edits required for existing `0.3` models (`adm guide upgrade --from 0.3.2` reports `no model-affecting transitions`).
+- **Track 2 (Meaning-changing)**: None.
 - Clarified in `adm prompt` and `adm guide modeling judgment` (§1, §8) that "settled present only" forbids appending change logs inside a standing Entity's fields rather than modeling domain events, history, or measurement runs as their own Entities (often `jsonl`), and reinforced the one-way dependency boundary (closed declarations and instances must not depend on ephemeral open-world notes or workspace files).
+
+### Hosts & Providers (Machine Contract)
+- **Versions**:
+  - `adm_version`: `0.3.2` → `0.3.3`
+  - `ir_version`: unchanged (`0.2.0`)
+  - `protocol_version`: unchanged (`0.3`)
+  - SQLite index `FORMAT_VERSION`: unchanged (`10`)
+- **JSON Schemas (`schemas/*.json`)**: Unchanged.
 
 ## [0.3.2] - 2026-12-28
 

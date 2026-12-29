@@ -65,7 +65,7 @@ Response (`protocol_version = "0.3"`):
   "result": {
     "protocol_version": "0.3",
     "ir_version": "0.2.0",
-    "adm_version": "0.3.2",
+    "adm_version": "0.3.3",
     "methods": [
       "brief",
       "model",
