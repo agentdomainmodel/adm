@@ -15,7 +15,7 @@ Coding agents thrive on compilers, types, and `git`. Long-running work in plain 
 - **Status**: `v0.3` (Pre-1.0 — core syntax, IR, and protocol contracts freeze at `1.0.0`)
 - **Runtime**: Single native Rust binary (`adm`) and library crate (`adm-core`) · MIT License
 - **Contracts**: 13 machine-readable [JSON Schemas](schemas/) · Executable [Conformance Suite](tests/conformance/)
-- **Start here**: [Documentation](docs/index.md) · [Getting Started](docs/getting-started.md) · [Specification](docs/spec/index.md) · [Examples](examples/) · [Releases](https://github.com/agentdomainmodel/adm/releases)
+- **Start here**: [Documentation](docs/index.md) · [Getting Started](docs/getting-started.md) · [Host Adoption Guides](docs/hosts/index.md) · [Specification](docs/spec/index.md) · [Examples](examples/) · [Releases](https://github.com/agentdomainmodel/adm/releases)
 
 ---
 
@@ -205,15 +205,18 @@ cargo install --git https://github.com/agentdomainmodel/adm --locked adm
 cargo install --path crates/adm --locked
 ```
 
-### Hand It to Your Agent
+### Hand It to Your Agent (Recommended)
 
-Paste this into Claude Code, Codex, Cursor, or any coding agent with a shell:
+`adm` is built for agents—let your coding agent install it, set a safe checkpoint, wire session context, and design `.adm/model.adm` with you. Paste this into Claude Code, Codex, Cursor, Antigravity, or any coding agent with a shell:
 
-> Set up `adm` (Agent Domain Model) in this workspace.
-> 1. Install `adm` with `curl -LsSf https://raw.githubusercontent.com/agentdomainmodel/adm/main/install.sh | sh` if it is not installed yet.
-> 2. Run `adm init`, then read `adm prompt` and `adm guide modeling`.
-> 3. Inspect our existing notes, rules, or operational files to identify the recurring entities, boundaries, and policies of this work.
-> 4. Propose a small, focused `.adm/model.adm` for my approval before writing records, then verify with `adm check`.
+> Adopt `adm` (Agent Domain Model) in this workspace following `https://raw.githubusercontent.com/agentdomainmodel/adm/main/docs/hosts/index.md`.
+> 1. Check `git status` before changing any file (commit/stash and branch first, or agree on a backup in a non-git folder).
+> 2. Install `adm` if missing (`curl -LsSf https://raw.githubusercontent.com/agentdomainmodel/adm/main/install.sh | sh`, or `install.ps1` on Windows), then read `adm prompt` and `adm guide modeling`.
+> 3. Separate three layers: a closed domain model (`.adm/model.adm` + instances, never duplicating code/git/CI facts), a thin closed harness file (`CLAUDE.md`/`AGENTS.md` holding only session entry, runtime limits, and our agreed open-work protocol), and a free open workspace with one-way dependencies.
+> 4. Propose the model backbone, instruction-file split, and open-work area for my approval before writing, verify with `adm check`, and ask before removing superseded originals.
+
+For host-specific prompts, session hooks, and existing-workspace migration rules, see **[Host & Workspace Adoption Guides](docs/hosts/index.md)**:
+[Claude Code](docs/hosts/claude-code.md) · [Codex](docs/hosts/codex.md) · [Cursor](docs/hosts/cursor.md) · [Antigravity](docs/hosts/antigravity.md)
 
 ### Or Start Manually & Try the Bundled Examples
 
@@ -241,7 +244,7 @@ adm --root examples/trip-planner brief
 - `adm brief` — dynamic depth-0 map of the current domain model
 - `adm guide modeling` / `adm guide upgrade` — on-demand guides loaded only when designing, revising, or upgrading a model
 
-Host apps and provider plugins inject `adm prompt` and `adm brief` at session start. Without a plugin, wire a `SessionStart` hook using the copy-paste recipes in [Getting Started](docs/getting-started.md#5-connect-a-coding-agent).
+Host apps and provider plugins inject `adm prompt` and `adm brief` at session start. Without a plugin, use the copy-paste prompts, hook configs, and harness templates in **[Host & Workspace Adoption Guides](docs/hosts/index.md)** ([Claude Code](docs/hosts/claude-code.md) · [Codex](docs/hosts/codex.md) · [Cursor](docs/hosts/cursor.md) · [Antigravity](docs/hosts/antigravity.md)).
 
 ---
 
@@ -250,7 +253,8 @@ Host apps and provider plugins inject `adm prompt` and `adm brief` at session st
 Documentation separates **Informative Guides** (concepts, modeling discipline, host integration) from **Normative Specifications** (syntax, semantics, protocols, diagnostics, and versioning):
 
 - **[Documentation Home](docs/index.md)** — full index and reader paths
-- **[Getting Started](docs/getting-started.md)** — installation, 3-minute Quickstart, agent recipes, and example walkthroughs
+- **[Getting Started](docs/getting-started.md)** — installation, 3-minute Quickstart, first model, and example walkthroughs
+- **[Host & Workspace Adoption Guides](docs/hosts/index.md)** — agent-led adoption playbook (safety gate, 3-layer split, codebase boundaries, standalone open work) and host recipes for [Claude Code](docs/hosts/claude-code.md), [Codex](docs/hosts/codex.md), [Cursor](docs/hosts/cursor.md), and [Antigravity](docs/hosts/antigravity.md)
 - **[Core Concepts](docs/guide/core-concepts.md)** — the 19-concept architecture of `adm` (`v0.3`)
 - **[Modeling & Evolution Guide](docs/guide/modeling.md)** — Work Closure, boundaries, media selection, safe revision, and adopting external methodologies
 - **[Host & Provider Integration Guide](docs/guide/integration.md)** — session injection, `adm serve` JSON-RPC, schemas, and semantic upgrades

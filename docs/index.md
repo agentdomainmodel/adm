@@ -4,7 +4,7 @@ Welcome to the official documentation for **`adm` (Agent Domain Model)** — `v0
 
 `adm` is an open, local-first domain model engine designed for autonomous agents, humans, and host applications. This documentation is organized into two distinct layers following open-standard conventions:
 
-- **Informative Documentation** (`getting-started.md`, `guide/`): Explains concepts, modeling judgment, workflows, and integration patterns with concrete examples and rationale.
+- **Informative Documentation** (`getting-started.md`, `hosts/`, `guide/`): Explains concepts, agent-led host adoption, modeling judgment, workflows, and integration patterns with concrete examples and rationale.
 - **Normative Specifications & Machine Contracts** ([`spec/`](spec/index.md), [`schemas/`](../schemas/), [`tests/conformance/`](../tests/conformance/)): Defines exact syntax, storage formats, CLI behavior, JSON-RPC wire protocols, diagnostic codes, and compatibility guarantees using RFC 2119 conventions.
 
 ---
@@ -15,7 +15,8 @@ Choose the path that matches your role:
 
 | If you are… | Start here |
 |---|---|
-| **New to `adm`** | [Getting Started](getting-started.md) → [Core Concepts](guide/core-concepts.md) |
+| **New to `adm`** | [Getting Started](getting-started.md) → [Host & Workspace Adoption Guides](hosts/index.md) → [Core Concepts](guide/core-concepts.md) |
+| **Adopting `adm` in an existing folder, codebase, or coding agent** | [Host & Workspace Adoption Guides](hosts/index.md) ([Claude Code](hosts/claude-code.md) · [Codex](hosts/codex.md) · [Cursor](hosts/cursor.md) · [Antigravity](hosts/antigravity.md)) |
 | **Designing or evolving a domain model** | [Core Concepts](guide/core-concepts.md) → [Modeling & Evolution Guide](guide/modeling.md) |
 | **Building a host app, viewer, or provider plugin** | [Core Concepts](guide/core-concepts.md) → [Host & Provider Integration Guide](guide/integration.md) → [Protocol Spec](spec/protocol.md) · [`schemas/`](../schemas/) |
 | **Implementing or verifying against exact `v0.3` rules** | [Normative Specification Index](spec/index.md) → [Language](spec/language.md) · [Storage](spec/storage-and-awareness.md) · [CLI](spec/cli.md) · [Diagnostics](spec/diagnostics.md) |
@@ -27,7 +28,8 @@ Choose the path that matches your role:
 
 | Document | Audience | Scope |
 |---|---|---|
-| [Getting Started](getting-started.md) | Users, model authors, agent operators | Installation, 3-minute Quickstart, first model & instance, connecting coding agents (`adm prompt` + `adm brief`) |
+| [Getting Started](getting-started.md) | Users, model authors, agent operators | Installation, 3-minute Quickstart, first model & instance, examples, and overview of connecting coding agents |
+| [Host & Workspace Adoption Guides](hosts/index.md) | Users, coding agents | Agent-led adoption playbook (pre-adoption safety gate, 3-layer separation, codebase boundaries, standalone open work) and host-specific guides for [Claude Code](hosts/claude-code.md), [Codex](hosts/codex.md), [Cursor](hosts/cursor.md), and [Antigravity](hosts/antigravity.md) |
 | [Core Concepts](guide/core-concepts.md) | All readers | Complete `v0.3` 19-concept framework: closed/open worlds, Work Closure, structural elements, rules, activities, verification, Progressive Context, Awareness, evolution, and Model Bundles |
 | [Modeling & Evolution Guide](guide/modeling.md) | Model authors, domain designers | Practical modeling discipline: Work Closure audit, Entity identity, detail-slot pruning, Aggregate boundaries, 3-step medium selection, `ref` vs Awareness, bidirectional evolution, safe revision, and adopting external methodologies |
 | [Host & Provider Integration Guide](guide/integration.md) | Host developers, plugin authors | Provider-neutral session injection, CLI `--json` vs `adm serve` (JSON-RPC 2.0), IR & JSON Schemas, 3-axis version alignment, agent-led semantic upgrade orchestration, and security boundaries |

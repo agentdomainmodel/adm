@@ -12,6 +12,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+### Users & Model Authors
+- Added the canonical agent-led adoption playbook and per-host setup guides in `docs/hosts/` (`index.md`, `claude-code.md`, `codex.md`, `cursor.md`, `antigravity.md`) covering pre-adoption safety checkpoints, three-layer workspace separation (closed domain model, closed harness contract, open workspace), software codebase boundaries, and single-source adoption prompts. Streamlined `README.md`, `docs/getting-started.md`, `docs/index.md`, and `docs/guide/integration.md` to link cleanly to `docs/hosts/`.
+
 ### Agents & Model Upgrades
 - Clarified in `adm prompt` and `adm guide modeling judgment` (§1, §8) that "settled present only" forbids appending change logs inside a standing Entity's fields rather than modeling domain events, history, or measurement runs as their own Entities (often `jsonl`), and reinforced the one-way dependency boundary (closed declarations and instances must not depend on ephemeral open-world notes or workspace files).
 

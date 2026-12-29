@@ -2,6 +2,8 @@
 
 This guide is for engineers building **host applications** (such as multi-agent workspaces and web viewers), **official provider plugins** (for coding agents like Claude Code, Codex, or `agy`), and **developer tooling** on top of `adm v0.3`.
 
+*(If you are adopting `adm` inside an existing workspace or standalone coding agent such as Claude Code, Codex, Cursor, or Antigravity, see the [Host & Workspace Adoption Guides](../hosts/index.md) instead.)*
+
 ---
 
 ## 1. Architectural Boundaries of `adm` Core

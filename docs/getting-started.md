@@ -185,40 +185,17 @@ adm impact Booking.status
 
 ### With a Dedicated Host or Provider Plugin
 
-Host applications (such as `agent-home`) and official provider plugins inject `adm prompt` and `adm brief` automatically via session-start hooks or `adm serve`. See the [Host & Provider Integration Guide](guide/integration.md) for wiring details.
+Host applications (such as `agent-home`) and official provider plugins inject `adm prompt` and `adm brief` automatically via session-start hooks or `adm serve`, and provide built-in open-world tools (`Task`, work folders, schedules). See the [Host & Provider Integration Guide](guide/integration.md) for wiring details.
 
-### Claude Code (`SessionStart` Hook Recipe)
+### With Standalone Coding Agents & Existing Workspaces
 
-To load `adm prompt` and `adm brief` automatically whenever Claude Code opens a workspace containing `.adm/model.adm`, add a `SessionStart` hook in `.claude/settings.json` (project-local) or `~/.claude/settings.json`:
+When adopting `adm` into an existing folder or software codebase with a standalone coding agent, follow the canonical **[Host & Workspace Adoption Guide](hosts/index.md)**—which covers pre-adoption safety checkpoints, separating the closed domain model from a thin closed harness file (`CLAUDE.md`/`AGENTS.md`) and open working area, and codebase boundaries—along with host-specific prompts and hook recipes:
 
-```json
-{
-  "hooks": {
-    "SessionStart": [
-      {
-        "hooks": [
-          {
-            "type": "command",
-            "command": "if [ -f .adm/model.adm ]; then adm prompt && printf '\\n' && adm brief; fi"
-          }
-        ]
-      }
-    ]
-  }
-}
-```
-
-### Codex, Cursor, or Any CLI / IDE Coding Agent
-
-For agents that read a project instruction file (`AGENTS.md`, `CLAUDE.md`, or workspace rules), add a brief pointer rather than pasting static `adm` rules (so instructions stay aligned with the installed `adm` binary):
-
-```markdown
-This folder is managed with `adm`. At session start (and after context compaction), run `adm prompt` and `adm brief`, and follow the working rules. Before creating or changing `.adm/model.adm`, read `adm guide modeling`.
-```
-
-Or bootstrap any coding agent manually on turn one with:
-
-> Set up `adm` in this folder. Run `adm init`, then run `adm prompt` and `adm brief`, and follow the working rules. Before writing `.adm/model.adm`, read `adm guide modeling` and design the model with me. Verify with `adm check`.
+- **[Claude Code](hosts/claude-code.md)** — `.claude/settings.json` `SessionStart` hook, splitting existing `CLAUDE.md`, and copy-paste adoption prompt
+- **[Codex](hosts/codex.md)** — closed `AGENTS.md` harness contract, optional `.codex/hooks.json` `SessionStart` hook, and adoption prompt
+- **[Cursor](hosts/cursor.md)** — `.cursor/rules/adm.mdc` (`alwaysApply: true`) or `AGENTS.md`, migrating legacy `.cursorrules`, and adoption prompt
+- **[Antigravity](hosts/antigravity.md)** — `AGENTS.md`/`GEMINI.md`, optional `.agents/hooks.json` `SessionStart` protojson hook, and adoption prompt
+- **Any other CLI / IDE agent** — see the [Generic Adoption Prompt](hosts/index.md#6-generic-adoption-prompt-any-coding-agent)
 
 ---
 
@@ -261,6 +238,7 @@ adm --root examples/service-ops search Incident --spec Open --show severity --sh
 
 ## Next Steps
 
-- Understand the architecture and 19 foundational concepts (including Model Bundles) in [Core Concepts](guide/core-concepts.md).
+- Adopt `adm` into an existing folder, codebase, or coding agent (Claude Code, Codex, Cursor, Antigravity) with the [Host & Workspace Adoption Guides](hosts/index.md).
+- Understand the architecture and 19 foundational concepts in [Core Concepts](guide/core-concepts.md).
 - Learn how to draw clean boundaries, pick storage media, evolve live models safely, and adopt external methodologies in the [Modeling & Evolution Guide](guide/modeling.md).
 - Integrate `adm` into a host app, web viewer, or provider plugin with the [Host & Provider Integration Guide](guide/integration.md).
