@@ -24,7 +24,10 @@ fn conformance() {
     let cases = scratch.path().join("conformance");
     common::copy_tree(&common::conformance(), &cases);
     let t = trycmd::TestCases::new();
-    t.default_bin_name("adm").case(cases.join("*/*.toml")).case(cases.join("*/*.md"));
+    t.default_bin_name("adm")
+        .env("ADM_CACHE_DIR", scratch.path().join("cache").to_string_lossy().into_owned())
+        .case(cases.join("*/*.toml"))
+        .case(cases.join("*/*.md"));
     t.run();
     if std::env::var_os("TRYCMD").is_some_and(|m| m == "overwrite") {
         common::copy_back(&cases, &common::conformance());

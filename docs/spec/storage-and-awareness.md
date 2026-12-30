@@ -15,7 +15,6 @@ A directory is an `adm` **model root** if and only if it contains a `.adm/` subd
 | Path inside `<model-root>` | Classification | Normative Rules |
 |---|---|---|
 | `.adm/model.adm` | Closed (Declaration) | Single source of truth for model declarations ([Declaration Language](language.md)). |
-| `.adm/index.db` | Derived cache | SQLite derived index (format version `10` in `v0.3`). Purely derived; MAY be deleted and rebuilt at any time. |
 | `.adm/import-<pid>-<seq>/` | Transient staging | Temporary `0700` staging directory created during `adm import`. Leftovers from interrupted runs emit `stale-import`. |
 | `.adm/skills/`, `.adm/scripts/` | Model assets | Convention for Skill packages and `run` scripts (not closed instance places). |
 | `adm_instances/` | Closed (Default places) | Default root for built-in file media. MUST hold **only** declared Entity places and their `jsonl` attachment base folders. |
@@ -218,12 +217,16 @@ Consequences of a detected symbolic link in a closed place:
 
 ---
 
-## 7. Derived Index (`.adm/index.db`)
+## 7. Derived Index (User Cache Directory)
 
-- Located at `<model-root>/.adm/index.db`. Format version in `v0.3` is `10`.
-- **Freshness**: On every open, `adm` compares the declaration file's BLAKE3 fingerprint and performs a one-level `stat` comparison (`mtime_ns`, `size`, `ino`) against every file in each file-medium Entity's place, updating only changed files (or rebuilding automatically when `FORMAT_VERSION` or the declaration fingerprint changes).
-- **Read-only model roots**: If `.adm/index.db` cannot be created or written due to filesystem permissions, `adm` MUST fall back transparently to an in-memory SQLite index rather than failing read-only queries.
-- **Corrupt database recovery**: If `.adm/index.db` is corrupt or not a database, `adm` MUST remove and rebuild it automatically.
+- **External cache location**: `adm` stores each model's derived SQLite index **outside the model root** under `<cache-root>/index/<blake3-prefix-32>.db` (keyed by the canonicalized model root path). Format version is `"11"` (recording `format_version`, `adm_version`, `model_fingerprint`, and `root_path` in `meta`).
+  - `<cache-root>` resolves in order: non-empty `ADM_CACHE_DIR` (`~` expanded against `$HOME`) > OS standard user cache directory (macOS `$HOME/Library/Caches/adm`, Linux/other Unix `$XDG_CACHE_HOME/adm` or `$HOME/.cache/adm`, Windows `%LOCALAPPDATA%\adm` or `%USERPROFILE%\AppData\Local\adm`).
+- **Zero-mutation guarantee**: Read and check operations (`check`, `brief`, `model`, `read`, `search`, `impact`, `export`) and `.admaware` cross-model evaluations MUST NOT create or modify any file inside the target model root (including `.adm/index.db` or `.adm/.gitignore`).
+- **Zero-instance optimization**: When a model has no built-in file instances and no unreadable places and no existing cache file yet (such as declaration-only bundles), `adm` serves the call from an in-memory SQLite index without creating an on-disk cache file.
+- **Freshness**: On every open, `adm` compares the declaration file's BLAKE3 fingerprint and performs a one-level `stat` comparison (`mtime_ns`, `size`, `ino`) against every file in each file-medium Entity's place, updating only changed files (or rebuilding automatically when `FORMAT_VERSION`, `adm_version`, or the declaration fingerprint changes).
+- **Unwritable cache fallback**: If no cache root is configured or the cache directory/database cannot be created or written (e.g., read-only environment or strict sandbox), `adm` MUST fall back transparently to an in-memory SQLite index rather than failing read-only queries.
+- **Corrupt database recovery**: If a cache database is corrupt or not a database, `adm` MUST remove it (along with its `-wal`/`-shm` sidecars) and rebuild it automatically.
+- **Legacy `.adm/index.db` and `.adm/.gitignore`**: Files left inside `.adm/` by older `adm` versions are ignored non-destructively (never read, modified, or reported as errors) and may be deleted safely.
 - **Role**: The index narrows query candidates and caches counts/references/problems/unreadable places/invalid slots; final `where` and `pattern` judgments are always performed against canonical instance values.
 
 ---

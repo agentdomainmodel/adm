@@ -1,7 +1,8 @@
-//! `index.db`: a purely derived cache of the file instances.
+//! Derived SQLite index of file instances, stored under the user cache directory.
 //!
 //! Freshness comes from a one-level `stat` comparison on every open.
 //! The index narrows candidates; final judgments read the canonical form.
+//! Read and check operations never write inside the model root.
 
 use crate::diag::{Diagnostic, Severity};
 use crate::instance::{self, Instance};
@@ -13,10 +14,10 @@ use crate::value::raw::At;
 use rayon::prelude::*;
 use rusqlite::{Connection, OptionalExtension, params};
 use std::collections::{BTreeMap, BTreeSet};
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
 /// Bump when the tables or what goes in them change: every index rebuilds itself.
-pub const FORMAT_VERSION: &str = "10";
+pub const FORMAT_VERSION: &str = "11";
 
 #[derive(Debug, thiserror::Error)]
 #[error("index: {message}")]
@@ -311,36 +312,74 @@ pub struct RefRow {
     pub path: String,
 }
 
-fn ensure_gitignore(root: &Path) {
-    let p = root.join(".adm/.gitignore");
-    if !p.exists() {
-        let _ = std::fs::write(p, "index.db\nindex.db-wal\nindex.db-shm\n");
+/// Canonical model root path used as the cache key (falls back to lexical cleaning when unavailable).
+fn canonical_root(root: &Path) -> PathBuf {
+    std::fs::canonicalize(root).unwrap_or_else(|_| crate::layout::clean(root))
+}
+
+/// Path of a model's derived SQLite cache inside `Model::cache_dir`, if on-disk caching is configured.
+pub fn cache_path(m: &Model) -> Option<PathBuf> {
+    let base = m.cache_dir.as_ref()?;
+    let canonical = canonical_root(&m.root);
+    let hash = blake3::hash(canonical.as_os_str().as_encoded_bytes()).to_hex();
+    Some(base.join("index").join(format!("{}.db", &hash[..32])))
+}
+
+/// Remove a SQLite database file along with its `-wal` and `-shm` sidecars, ignoring absent files.
+fn remove_db_files(path: &Path) {
+    let _ = std::fs::remove_file(path);
+    for suffix in ["-wal", "-shm"] {
+        let mut s = path.as_os_str().to_os_string();
+        s.push(suffix);
+        let _ = std::fs::remove_file(PathBuf::from(s));
     }
 }
 
 impl Index {
-    /// Open (or create) the model's index and bring it up to date. A broken `index.db` is removed and built
-    /// again; a model root where the index cannot be written gets an in-memory index.
+    /// Open (or create) the model's derived index in the configured user cache directory and bring it up to
+    /// date. Never writes inside the model root. A broken cache DB is removed and rebuilt; when no cache
+    /// directory is configured, when the cache directory cannot be written, or when a model has no file
+    /// instances and no existing cache file yet, an in-memory index serves transparently.
     pub fn open(m: &Model) -> Result<Index, IndexError> {
-        let path = m.root.join(".adm/index.db");
+        let (current, current_unreadable) = scan(m);
+        let Some(path) = cache_path(m) else {
+            return Self::start_in_memory(m, &current, &current_unreadable);
+        };
+        if current.is_empty() && current_unreadable.is_empty() && !path.exists() {
+            return Self::start_in_memory(m, &current, &current_unreadable);
+        }
+        if let Some(parent) = path.parent()
+            && std::fs::create_dir_all(parent).is_err()
+        {
+            return Self::start_in_memory(m, &current, &current_unreadable);
+        }
         let mut rebuilt = false;
         loop {
-            let attempt = Connection::open(&path).map_err(IndexError::from).and_then(|c| Self::start(c, m, true));
+            let attempt =
+                Connection::open(&path).map_err(IndexError::from).and_then(|c| Self::start(c, m, true, &current, &current_unreadable));
             match attempt {
                 Ok(ix) => return Ok(ix),
                 Err(e) if e.is_broken() && !rebuilt => {
-                    for f in ["index.db", "index.db-wal", "index.db-shm"] {
-                        let _ = std::fs::remove_file(m.root.join(".adm").join(f));
-                    }
+                    remove_db_files(&path);
                     rebuilt = true;
                 }
-                Err(e) if e.is_unwritable() => return Self::start(Connection::open_in_memory()?, m, false),
+                Err(e) if e.is_unwritable() => return Self::start_in_memory(m, &current, &current_unreadable),
                 Err(e) => return Err(e),
             }
         }
     }
 
-    fn start(conn: Connection, m: &Model, on_disk: bool) -> Result<Index, IndexError> {
+    fn start_in_memory(m: &Model, current: &[Tracked], current_unreadable: &[UnreadablePlace]) -> Result<Index, IndexError> {
+        Self::start(Connection::open_in_memory()?, m, false, current, current_unreadable)
+    }
+
+    fn start(
+        conn: Connection,
+        m: &Model,
+        on_disk: bool,
+        current: &[Tracked],
+        current_unreadable: &[UnreadablePlace],
+    ) -> Result<Index, IndexError> {
         // Wait for other callers first: switching to WAL takes a lock they may hold.
         conn.busy_timeout(std::time::Duration::from_secs(10))?;
         if on_disk {
@@ -356,7 +395,6 @@ impl Index {
                     Err(e) => return Err(e.into()),
                 }
             }
-            ensure_gitignore(&m.root);
         }
         conn.execute_batch("PRAGMA synchronous=NORMAL; PRAGMA temp_store=MEMORY;")?;
         // Schema set-up and format changes happen under the write lock: other callers may be here too.
@@ -386,7 +424,7 @@ impl Index {
             tx.execute_batch("COMMIT")?;
         }
         let mut ix = Index { conn, reparsed: 0 };
-        ix.sync(m)?;
+        ix.sync(m, current, current_unreadable)?;
         Ok(ix)
     }
 
@@ -441,9 +479,8 @@ impl Index {
 
     /// Stat comparison: re-read added and changed files, drop removed ones.
     /// The decision is made again under the write lock, so concurrent callers never apply stale plans.
-    fn sync(&mut self, m: &Model) -> Result<(), IndexError> {
-        let (current, current_unreadable) = scan(m);
-        let first = Self::plan(&self.conn, m, &current, &current_unreadable)?;
+    fn sync(&mut self, m: &Model, current: &[Tracked], current_unreadable: &[UnreadablePlace]) -> Result<(), IndexError> {
+        let first = Self::plan(&self.conn, m, current, current_unreadable)?;
         if first.is_noop() {
             return Ok(());
         }
@@ -452,7 +489,7 @@ impl Index {
             self.conn.execute_batch("PRAGMA synchronous=OFF;")?;
         }
         let tx = self.conn.transaction_with_behavior(rusqlite::TransactionBehavior::Immediate)?;
-        let plan = Self::plan(&tx, m, &current, &current_unreadable)?;
+        let plan = Self::plan(&tx, m, current, current_unreadable)?;
         if plan.is_noop() {
             tx.commit()?;
             return Ok(());
@@ -467,9 +504,10 @@ impl Index {
                  DELETE FROM refs; DELETE FROM problems; DELETE FROM unreadable_places;
                  DELETE FROM invalid_values; DELETE FROM fts;",
             )?;
+            let root_path = canonical_root(&m.root).to_string_lossy().into_owned();
             tx.execute(
-                "INSERT INTO meta(key, value) VALUES ('format_version', ?), ('adm_version', ?), ('model_fingerprint', ?)",
-                params![FORMAT_VERSION, crate::VERSION, m.fingerprint],
+                "INSERT INTO meta(key, value) VALUES ('format_version', ?), ('adm_version', ?), ('model_fingerprint', ?), ('root_path', ?)",
+                params![FORMAT_VERSION, crate::VERSION, m.fingerprint, root_path],
             )?;
         }
         if full || unreadable_changed {
@@ -477,7 +515,7 @@ impl Index {
                 tx.execute("DELETE FROM unreadable_places", [])?;
             }
             let mut ins_unreadable = tx.prepare("INSERT OR REPLACE INTO unreadable_places VALUES (?, ?, ?)")?;
-            for u in &current_unreadable {
+            for u in current_unreadable {
                 ins_unreadable.execute(params![u.entity, u.path, u.message])?;
             }
         }
@@ -917,11 +955,13 @@ impl Index {
 mod version_tests {
     use super::*;
 
-    /// An index written by another adm version is rebuilt.
+    /// An index written by another adm version is rebuilt, and no cache files are ever written into `.adm/`.
     #[test]
     fn another_adm_version_rebuilds() {
-        let root = std::env::temp_dir().join(format!("adm-index-version-{}", std::process::id()));
-        let _ = std::fs::remove_dir_all(&root);
+        let dir = std::env::temp_dir().join(format!("adm-index-version-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        let root = dir.join("model");
+        let cache = dir.join("cache");
         std::fs::create_dir_all(root.join(".adm")).expect("dir");
         std::fs::create_dir_all(root.join("adm_instances/Note")).expect("dir");
         std::fs::write(
@@ -932,13 +972,17 @@ mod version_tests {
         std::fs::write(root.join("adm_instances/Note/a.yaml"), "text: a\n").expect("note");
         let old = std::time::UNIX_EPOCH + std::time::Duration::from_secs(1_000_000_000);
         std::fs::File::options().write(true).open(root.join("adm_instances/Note/a.yaml")).expect("open").set_modified(old).expect("mtime");
-        let m = Model::load(&root, &Default::default()).expect("model");
+        let opts = crate::model::LoadOptions { cache_dir: Some(cache.clone()), ..Default::default() };
+        let m = Model::load(&root, &opts).expect("model");
         assert_eq!(Index::open(&m).expect("index").reparsed, 1);
+        assert!(!root.join(".adm/index.db").exists(), "no index.db inside .adm/");
+        assert!(!root.join(".adm/.gitignore").exists(), "no .gitignore created inside .adm/");
+        assert!(cache_path(&m).expect("cache path").exists(), "cache written under cache_dir");
         let ix = Index::open(&m).expect("index");
         assert_eq!(ix.reparsed, 0);
         ix.conn.execute("UPDATE meta SET value='0.0.0-other' WHERE key='adm_version'", []).expect("update");
         drop(ix);
         assert_eq!(Index::open(&m).expect("index").reparsed, 1);
-        let _ = std::fs::remove_dir_all(root);
+        let _ = std::fs::remove_dir_all(dir);
     }
 }

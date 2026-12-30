@@ -786,6 +786,41 @@ fn init(dir: Option<&std::path::Path>, json: bool) -> ExitCode {
     }
 }
 
+/// Resolve the user cache root for derived SQLite indexes (`$ADM_CACHE_DIR` > OS standard cache dir).
+fn resolve_cache_dir(home: Option<&std::path::Path>) -> Option<PathBuf> {
+    if let Some(raw) = std::env::var_os("ADM_CACHE_DIR")
+        && !raw.is_empty()
+    {
+        let expanded = adm_core::layout::expand_home(&raw.to_string_lossy(), home);
+        return Some(if expanded.is_absolute() {
+            adm_core::layout::clean(&expanded)
+        } else if let Ok(cwd) = std::env::current_dir() {
+            adm_core::layout::clean(&cwd.join(expanded))
+        } else {
+            expanded
+        });
+    }
+    #[cfg(target_os = "macos")]
+    {
+        home.map(|h| h.join("Library/Caches/adm"))
+    }
+    #[cfg(target_os = "windows")]
+    {
+        std::env::var_os("LOCALAPPDATA").filter(|v| !v.is_empty()).map(|v| PathBuf::from(v).join("adm")).or_else(|| {
+            std::env::var_os("USERPROFILE").filter(|v| !v.is_empty()).map(|v| PathBuf::from(v).join("AppData").join("Local").join("adm"))
+        })
+    }
+    #[cfg(all(unix, not(target_os = "macos")))]
+    {
+        std::env::var_os("XDG_CACHE_HOME")
+            .filter(|v| !v.is_empty())
+            .map(PathBuf::from)
+            .filter(|p| p.is_absolute())
+            .map(|p| p.join("adm"))
+            .or_else(|| home.map(|h| h.join(".cache/adm")))
+    }
+}
+
 fn main() -> ExitCode {
     let argv: Vec<String> = std::env::args().collect();
     let cli = match parse_run(&argv) {
@@ -800,7 +835,9 @@ fn main() -> ExitCode {
             if cli.root.is_some() {
                 return reject_root("serve", false);
             }
-            return ExitCode::from(serve::serve(std::env::var_os("HOME").map(PathBuf::from), std::env::var_os("PATH")));
+            let home = std::env::var_os("HOME").map(PathBuf::from);
+            let cache_dir = resolve_cache_dir(home.as_deref());
+            return ExitCode::from(serve::serve(home, std::env::var_os("PATH"), cache_dir));
         }
         Cmd::Prompt { json } => {
             if cli.root.is_some() {
@@ -870,9 +907,12 @@ fn main() -> ExitCode {
     }
     let explicit_root = cli.root.as_deref().or(sub_root);
     let home = std::env::var_os("HOME").map(PathBuf::from);
+    let cache_dir = resolve_cache_dir(home.as_deref());
     let found = find_root(explicit_root);
     let path = std::env::var_os("PATH");
-    let result = found.clone().and_then(|(root, anchor)| run(&cli.command, &Context::new(root, anchor, home).with_path(path)));
+    let result = found
+        .clone()
+        .and_then(|(root, anchor)| run(&cli.command, &Context::new(root, anchor, home).with_path(path).with_cache_dir(cache_dir)));
     let mut stdout = std::io::stdout().lock();
     let code = match result {
         Ok(out) => {

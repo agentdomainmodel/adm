@@ -43,12 +43,18 @@ pub struct Context {
 
 impl Context {
     pub fn new(root: PathBuf, anchor: Anchor, home: Option<PathBuf>) -> Self {
-        Context { root, anchor, load: LoadOptions { home, path: None } }
+        Context { root, anchor, load: LoadOptions { home, path: None, cache_dir: None } }
     }
 
     /// The `PATH` to find `run` programs on (`LoadOptions::path`).
     pub fn with_path(mut self, path: Option<std::ffi::OsString>) -> Self {
         self.load.path = path;
+        self
+    }
+
+    /// The user cache directory for the derived SQLite index (`LoadOptions::cache_dir`).
+    pub fn with_cache_dir(mut self, cache_dir: Option<PathBuf>) -> Self {
+        self.load.cache_dir = cache_dir;
         self
     }
 

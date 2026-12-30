@@ -714,7 +714,7 @@ mod tests {
         .expect("write model");
         std::fs::write(app.join(AWARENESS_FILE), "~/shared Item\n").expect("write admaware");
 
-        let opts = LoadOptions { home: Some(fake_home.clone()), path: None };
+        let opts = LoadOptions { home: Some(fake_home.clone()), path: None, cache_dir: None };
         let ev = evaluate(&app, &opts);
         assert!(ev.diagnostics.is_empty(), "{:?}", ev.diagnostics);
         assert_eq!(ev.models.len(), 1);

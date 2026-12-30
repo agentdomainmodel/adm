@@ -118,11 +118,17 @@ fn budgets() {
         build(&root);
     }
     let mut b = Budgets(Vec::new());
-    let model = Model::load(&root, &LoadOptions::default()).expect("model");
+    let cache = std::env::temp_dir().join("adm-perf-cache");
+    let opts = LoadOptions { cache_dir: Some(cache.clone()), ..Default::default() };
+    let model = Model::load(&root, &opts).expect("model");
+    let db = adm_core::index::cache_path(&model).expect("cache path");
     // A whole call: rebuild, then close (the WAL is checkpointed into the file when the index closes).
     let reparsed = b.time("full rebuild (10k yaml)", Some(1000), || {
-        for f in ["index.db", "index.db-wal", "index.db-shm"] {
-            let _ = std::fs::remove_file(root.join(".adm").join(f));
+        let _ = std::fs::remove_file(&db);
+        for suffix in ["-wal", "-shm"] {
+            let mut s = db.as_os_str().to_os_string();
+            s.push(suffix);
+            let _ = std::fs::remove_file(std::path::PathBuf::from(s));
         }
         Index::open(&model).expect("index").reparsed
     });
@@ -130,7 +136,7 @@ fn budgets() {
     let ix = b.time("stat comparison, nothing changed", Some(30), || Index::open(&model).expect("index"));
     assert_eq!(ix.reparsed, 0);
     drop(ix);
-    let ctx = Context::new(root.clone(), Anchor::Explicit, None);
+    let ctx = Context::new(root.clone(), Anchor::Explicit, None).with_cache_dir(Some(cache.clone()));
     let world = adm_core::command::world::World::open(&model).expect("world");
     use adm_core::command::search::SearchArgs;
     let mut search = |label: &str, args: SearchArgs| {
@@ -178,7 +184,7 @@ fn budgets() {
         base.push_str(&format!("{{\"id\":\"l-{i}\",\"text\":\"관측 기록 {i} obs{i}\"}}\n"));
     }
     std::fs::write(jroot.join("adm_instances/Log.jsonl"), &base).expect("jsonl");
-    let jmodel = Model::load(&jroot, &LoadOptions::default()).expect("jmodel");
+    let jmodel = Model::load(&jroot, &opts).expect("jmodel");
     let _ = Index::open(&jmodel).expect("initial jsonl index");
     let mut seq = 0usize;
     b.time("jsonl 8k + 1 line reindex", Some(1000), || {
@@ -188,6 +194,7 @@ fn budgets() {
         Index::open(&jmodel).expect("reindex")
     });
     let _ = std::fs::remove_dir_all(&jroot);
+    let _ = std::fs::remove_dir_all(&cache);
 
     assert!(b.0.is_empty(), "over budget:\n{}", b.0.join("\n"));
 }

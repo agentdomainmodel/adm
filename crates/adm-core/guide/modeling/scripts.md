@@ -25,7 +25,7 @@ Use these rules when writing or editing scripts that support an `adm` model: `.a
   - Model IR / Entity JSON Schema: `adm ir` or `adm schema <Entity>`.
   - Validation: `adm check --json` or `adm check <address> --json`.
   - Bulk validated write into a built-in medium: pipe canonical JSONL into `adm import <Entity>` (test with `--dry-run` first).
-  - **Never open `.adm/index.db` directly.** It is a pure derived cache whose internal schema may change.
+  - **Never open `adm`'s derived SQLite index cache directly.** It is a pure derived cache stored outside the model root whose internal schema may change.
 - **Activity `run` execution rules (`op`, `method`, `service`)**:
   - `adm` executes `run <command>` **without a shell** (whitespace-split with `'...'`/`"..."` quoting only—no pipes, globs, or `$VAR` expansion). Put any multi-step logic inside the script file.
   - Working directory and `ADM_ROOT` are set automatically to this model's root, so calling `adm` inside the script targets the same model without extra flags.

@@ -6,7 +6,7 @@ Exact rules for writing `.adm/model.adm`, `.admaware`, built-in file instances, 
 
 ## 1. Model Root, Paths, and Naming
 
-- **Model root**: Any directory containing `.adm/model.adm`. Run `adm init` (or create `.adm/model.adm`) to establish a model root; `adm` creates `.adm/index.db` and `.adm/.gitignore` on first run.
+- **Model root**: Any directory containing `.adm/model.adm`. Run `adm init` (or create `.adm/model.adm`) to establish a model root. Read and check commands never write inside the model root; `adm` stores its derived index outside the model in the user cache directory (overridable via `ADM_CACHE_DIR`).
 - **Root resolution (`--root`)**: Every model-targeting CLI command resolves the model root in order `--root <path>` > `ADM_ROOT` > upward search from `cwd` (symmetric with `adm serve`'s per-request `root`). `--root` is not accepted on `prompt`, `guide`, `init`, or `serve`.
 - **Closed places** (only declared files allowed): `.adm/`, `adm_instances/`, and any custom `repository` `path`. Everything else in the model root (including `.admaware`) is outside closed instance places.
 - **All relative paths are relative to the model root**: `repository` `path` (must stay inside the model root, outside `.adm/`, no case-insensitive overlap/nesting across Entities, and no symbolic links along the path), `skill` path (must stay inside the model root; convention: `.adm/skills/<name>`), `run` working directory/paths (runs in the model's root), `.admaware` model paths (relative to the model root, absolute, or `~/`), and attachment paths stored in fields.

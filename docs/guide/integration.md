@@ -112,7 +112,7 @@ Key protocol guarantees in `v0.3`:
 - **Stateless per request**: Model-targeting methods accept an explicit `root` parameter (symmetric with CLI `--root <path>`). `prompt` and `guide` do not take `root`. An empty `root: ""` is rejected with `-32602` (`invalid-argument`).
 - **Strict parameter validation**: Unknown parameter keys on any method are rejected with `-32602` (`invalid-argument`) so typos or removed `v0.1` keys (`with_rules`, `field`) never silently fall back to defaults.
 - **No `watch`/`unwatch`**: Unsupported methods return standard JSON-RPC `-32601` (`method not found`).
-- **Fresh on every call**: A single `adm serve` process can serve any number of model roots; internal SQLite caches (`.adm/index.db`) revalidate automatically against filesystem state.
+- **Fresh on every call**: A single `adm serve` process can serve any number of model roots; internal SQLite caches (stored outside each model root in the user cache directory, overridable via `ADM_CACHE_DIR`) revalidate automatically against filesystem state without writing inside model roots.
 
 ---
 

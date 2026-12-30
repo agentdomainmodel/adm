@@ -10,7 +10,7 @@ This document specifies the `adm serve` stdio JSON-RPC 2.0 wire protocol, the In
 
 ## 1. `adm serve` Transport & Framing
 
-`adm serve` is a **pure synchronous request–response server** over standard input (`stdin`) and standard output (`stdout`). It does NOT maintain file watchers, subscriptions, or server-initiated notifications. Every request opens its target model root afresh using lightweight one-level `stat` validation against `.adm/index.db`.
+`adm serve` is a **pure synchronous request–response server** over standard input (`stdin`) and standard output (`stdout`). It does NOT maintain file watchers, subscriptions, or server-initiated notifications. Every request opens its target model root afresh using lightweight one-level `stat` validation against `adm`'s derived index cache (stored outside the model root in the user cache directory).
 
 ### 1.1 Wire Framing (`Content-Length`)
 

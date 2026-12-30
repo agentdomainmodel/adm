@@ -16,7 +16,7 @@ fn run_programs_are_looked_up_on_the_given_path() {
     )
     .expect("model");
     let missing = |path: Option<&str>| {
-        let opts = LoadOptions { home: None, path: path.map(Into::into) };
+        let opts = LoadOptions { home: None, path: path.map(Into::into), cache_dir: None };
         Model::load(&root, &opts).expect("load").diagnostics.iter().any(|d| d.code == "run-command-missing")
     };
     assert!(missing(Some("/nonexistent-adm-path")), "ls is not on the given PATH");

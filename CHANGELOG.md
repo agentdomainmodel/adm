@@ -12,6 +12,25 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+### Users & Model Authors
+- Moved `adm`'s derived SQLite index out of `<model-root>/.adm/index.db` into the OS standard user cache directory (`~/Library/Caches/adm` on macOS, `$XDG_CACHE_HOME/adm` or `~/.cache/adm` on Linux/Unix, `%LOCALAPPDATA%\adm` on Windows; overridable via `ADM_CACHE_DIR`), and removed automatic `.adm/.gitignore` generation.
+- Guaranteed that all read and check commands (`check`, `brief`, `model`, `read`, `search`, `impact`, `export`) and `.admaware` cross-model evaluations never create or modify files inside any model root—keeping git working trees and shared bundle directories completely clean.
+- Declaration-only models (0 built-in file instances and no existing cache file) run purely in memory without creating an on-disk cache file; unwritable cache directories (such as strict sandboxes) continue to fall back transparently to in-memory SQLite.
+- Existing `.adm/index.db` (plus `-wal`/`-shm`) and `.adm/.gitignore` files from earlier versions are ignored non-destructively and can be deleted safely at any time.
+
+### Agents & Model Upgrades
+- **Track 1 (Meaning-preserving)**: No edits required for existing `0.3` models (`adm guide upgrade --from 0.3.5` reports `no model-affecting transitions`). Any leftover `.adm/index.db*` and `.adm/.gitignore` files inside existing models are no longer used and may be removed cleanly if desired.
+- **Track 2 (Meaning-changing)**: None.
+- Updated `adm prompt` (`rules.md`) and `adm guide modeling` (`syntax`, `evolution`, `scripts`) to reflect that `.adm/` holds only versioned model assets and that the derived index lives outside the model root in the user cache directory.
+
+### Hosts & Providers (Machine Contract)
+- **Versions**:
+  - `ir_version`: unchanged (`0.2.0`)
+  - `protocol_version`: unchanged (`0.3`)
+  - SQLite index `FORMAT_VERSION`: `"10"` → `"11"` (external user-cache layout with `root_path` stored in `meta`; internal cache rebuilds transparently)
+- **JSON Schemas (`schemas/*.json`)**: Unchanged.
+- **Environment & Embedding**: Both CLI commands and `adm serve` honor `ADM_CACHE_DIR` (falling back to the OS user cache directory); `adm-core` exposes `LoadOptions::cache_dir` / `Context::with_cache_dir` (defaulting to in-memory when `None`).
+
 ## [0.3.5] - 2026-12-30
 
 ### Users & Model Authors

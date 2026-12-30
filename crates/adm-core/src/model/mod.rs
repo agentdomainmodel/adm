@@ -40,6 +40,8 @@ pub struct Model {
     pub fingerprint: String,
     /// The `PATH` the caller gave (`LoadOptions::path`).
     pub search_path: Option<std::ffi::OsString>,
+    /// Cache root for the derived SQLite index (`LoadOptions::cache_dir`).
+    pub cache_dir: Option<PathBuf>,
 }
 
 /// Options for opening a model.
@@ -50,6 +52,9 @@ pub struct LoadOptions {
     /// `$PATH`, to find the programs of `run` commands (layer 1). Without it a bare program name is
     /// not judged.
     pub path: Option<std::ffi::OsString>,
+    /// User cache directory for the derived SQLite index (`$ADM_CACHE_DIR` or OS standard cache
+    /// dir). When `None`, the derived index runs purely in memory without touching disk.
+    pub cache_dir: Option<PathBuf>,
 }
 
 impl Model {
@@ -91,6 +96,7 @@ impl Model {
             diagnostics: parsed.warnings,
             fingerprint,
             search_path: opts.path.clone(),
+            cache_dir: opts.cache_dir.clone(),
         };
         m.ir = m.build_ir();
         let mut diags = check::check(&m);

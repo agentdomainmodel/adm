@@ -52,6 +52,10 @@ For all 11 model-targeting commands, the model root and its `anchor` MUST be res
 
 Commands with their own root header (`brief`, `ir`, `schema`, `export` to stdout, `run`) MUST NOT prepend this line.
 
+### 1.3 Derived Index Cache Directory (`ADM_CACHE_DIR`)
+
+`adm` stores derived SQLite indexes outside model roots under the user cache directory so read and check commands never mutate any model directory ([Storage & Awareness §7](storage-and-awareness.md#7-derived-index-user-cache-directory)). Setting a non-empty `ADM_CACHE_DIR` environment variable overrides the default OS cache root (`~/Library/Caches/adm` on macOS, `$XDG_CACHE_HOME/adm` or `~/.cache/adm` on Linux/Unix, `%LOCALAPPDATA%\adm` on Windows) for both CLI commands and `adm serve`.
+
 ---
 
 ## 2. Exit Codes, Error Format, and `--json`

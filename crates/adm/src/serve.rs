@@ -63,7 +63,7 @@ fn error(id: &Value, code: i64, message: &str, data: Option<Value>) -> Value {
 }
 
 /// Serve until standard input closes or `shutdown`.
-pub fn serve(home: Option<PathBuf>, path: Option<std::ffi::OsString>) -> u8 {
+pub fn serve(home: Option<PathBuf>, path: Option<std::ffi::OsString>, cache_dir: Option<PathBuf>) -> u8 {
     let stdin = std::io::stdin();
     let mut reader = stdin.lock();
     let stdout = std::io::stdout();
@@ -109,7 +109,7 @@ pub fn serve(home: Option<PathBuf>, path: Option<std::ffi::OsString>) -> u8 {
                 return 0;
             }
             "exit" => return 0,
-            m if METHODS.contains(&m) => call(m, &params, home.clone(), path.clone()).map_err(|e| {
+            m if METHODS.contains(&m) => call(m, &params, home.clone(), path.clone(), cache_dir.clone()).map_err(|e| {
                 let data = json!({ "code": e.code, "message": e.message });
                 let code = if e.code == "invalid-argument" { -32602 } else { -32000 };
                 (code, e.message, Some(data))
@@ -182,7 +182,13 @@ fn reject_unknown_keys(p: &Value, method: &str, allowed: &[&str]) -> Result<(), 
 }
 
 /// One command method: the same report as the CLI's `--json`.
-fn call(method: &str, p: &Value, home: Option<PathBuf>, path: Option<std::ffi::OsString>) -> Result<Value, CmdError> {
+fn call(
+    method: &str,
+    p: &Value,
+    home: Option<PathBuf>,
+    path: Option<std::ffi::OsString>,
+    cache_dir: Option<PathBuf>,
+) -> Result<Value, CmdError> {
     if method == "prompt" {
         if !(p.is_null() || p.is_object()) {
             return Err(bad("`params` must be an object"));
@@ -257,7 +263,7 @@ fn call(method: &str, p: &Value, home: Option<PathBuf>, path: Option<std::ffi::O
     if !crate::has_model_dir(&root).map_err(|e| CmdError::cannot_run("io-error", e))? {
         return Err(CmdError::cannot_run("no-model-root", format!("no model root at {}", root.display())));
     }
-    let ctx = Context::new(root.clone(), Anchor::Explicit, home).with_path(path);
+    let ctx = Context::new(root.clone(), Anchor::Explicit, home).with_path(path).with_cache_dir(cache_dir);
     let rel = |f: &str| if std::path::Path::new(f).is_absolute() { PathBuf::from(f) } else { root.join(f) };
     match method {
         "brief" => to_value(&command::brief::run(&ctx)?),

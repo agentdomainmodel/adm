@@ -41,7 +41,7 @@ Modeling does not require waiting for work to repeat. Enter from whichever state
 
 **Crystallize actively from `model summary` downward**: Do not settle for a vague topic label in `model summary`. State the purpose and ownership boundary, run the four Work Closure questions to spot blank or porous axes, and propose targeted questions plus a minimal concrete backbone draft so the user can react to something sharp.
 
-**Bootstrap**: `adm init` creates an empty `.adm/model.adm` (`adm brief` reports `no model declared yet`). Write the agreed `model` block and initial declarations, then verify with `adm check` and `adm brief`. `adm` creates `.adm/index.db` and `.adm/.gitignore` automatically on first run.
+**Bootstrap**: `adm init` creates an empty `.adm/model.adm` (`adm brief` reports `no model declared yet`). Write the agreed `model` block and initial declarations, then verify with `adm check` and `adm brief`. `adm` stores its derived index outside the model root in the user cache directory and never writes into `.adm/` on read or check.
 
 ---
 

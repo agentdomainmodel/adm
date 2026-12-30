@@ -29,7 +29,7 @@ All three axes are exposed together in the `adm serve` `initialize` response:
 }
 ```
 
-In addition, the internal derived cache `.adm/index.db` carries a private integer `FORMAT_VERSION` (`"10"` in `v0.3`). `FORMAT_VERSION` is NOT a public compatibility contract; bumping it triggers transparent automatic rebuilds of `.adm/index.db`.
+In addition, the internal derived SQLite cache (stored outside the model root in the user cache directory) carries a private integer `FORMAT_VERSION` (`"11"` in `v0.3`). `FORMAT_VERSION` is NOT a public compatibility contract; bumping it triggers transparent automatic rebuilds of the cache.
 
 ---
 
