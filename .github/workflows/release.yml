@@ -164,16 +164,20 @@ jobs:
           for img in ${{ matrix.smoke_images }}; do
             echo "=== Smoke test in $img ==="
             docker run --rm \
+              -e ADM_CACHE_DIR=/tmp/adm-cache \
               -v "$PWD/$BIN:/usr/local/bin/adm:ro" \
               -v "$PWD/examples/service-ops:/example:ro" \
               "$img" sh -eu -c '
                 adm --version
                 cp -r /example /tmp/model
                 cd /tmp/model
+                rm -f .adm/.gitignore .adm/index.db .adm/index.db-wal .adm/index.db-shm
                 adm brief >/dev/null
                 adm check
                 adm search --count
-                test -f .adm/index.db
+                test ! -e .adm/index.db
+                test ! -e .adm/.gitignore
+                ls /tmp/adm-cache/index/*.db >/dev/null
               '
           done
       - name: Package Unix archive and checksum
