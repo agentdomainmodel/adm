@@ -2,7 +2,7 @@
 
 This guide connects **`adm`** to **Claude Code** using the **official `adm` plugin** (`agentdomainmodel/plugin`) for automatic `SessionStart` injection and workspace adoption, paired with a thin, closed `CLAUDE.md` harness contract.
 
-For the full rationale behind the four-realm separation, pre-adoption safety gate, codebase boundaries, and open-world protocol patterns, see the [Host & Workspace Adoption Guide](index.md).
+For the full rationale behind the three-layer separation, pre-adoption safety gate, codebase boundaries, and open-world protocol patterns, see the [Host & Workspace Adoption Guide](index.md).
 
 ---
 
@@ -11,7 +11,7 @@ For the full rationale behind the four-realm separation, pre-adoption safety gat
 The official `adm` plugin ([`agentdomainmodel/plugin`](https://github.com/agentdomainmodel/plugin)) bundles two thin components with zero duplicated core rules:
 
 - **Automatic `SessionStart` hook**: Whenever you open, resume, or compact a session inside a workspace containing `.adm/model.adm` (including subdirectories), it runs your local `adm` binary to inject `adm prompt` and `adm brief`. Non-`adm` workspaces stay silent with zero context cost.
-- **`adopt-adm` skill**: Guides Claude Code through the safety gate, live `adm prompt` / `adm guide modeling` reading, four-realm workspace diagnosis, `CLAUDE.md` restructuring, and open-world protocol alignment.
+- **`adopt-adm` skill**: Guides Claude Code through the safety gate, live `adm prompt` / `adm guide modeling` reading, three-layer workspace diagnosis (plus codebase coexistence boundaries), `CLAUDE.md` restructuring, and open-world protocol alignment.
 
 ### Install
 
@@ -82,10 +82,9 @@ https://raw.githubusercontent.com/agentdomainmodel/adm/main/docs/hosts/claude-co
 Follow these guardrails strictly:
 1. Safety first: Run `git status` before editing anything. If dirty, ask me to commit or stash first, then work on a branch (or in a non-git folder, agree on a backup or non-destructive two-phase cutover before deleting originals).
 2. Install & read built-in guides: Ensure `adm` is installed (`curl -LsSf https://raw.githubusercontent.com/agentdomainmodel/adm/main/install.sh | sh` if missing), then run `adm prompt` and `adm guide modeling`.
-3. Separate Closed World, Reality, Open World, and Harness:
-   - Closed World (`.adm/model.adm` + instances): settled domain vocabulary, agent-neutral rules (strip "Claude" or IDE UI wording), and confirmed present state.
-   - Reality / Subjects: in a software codebase, never duplicate facts already canonical in code, git, CI, or canonical product docs—close only the semantic and operational layer around them.
-   - Open World: based on my existing workflow (issues/PRs + `.work/`, a lightweight local area, or existing notes), agree with me on where in-flight work/waiting/handoffs and exploration drafts live, their git/cleanup boundary, and one-way dependency (open → closed only).
+3. Separate Closed World, Open World, and Harness:
+   - Closed World (`.adm/model.adm` + instances): settled domain vocabulary, agent-neutral rules (strip "Claude" or IDE UI wording), and confirmed present state (including ongoing subjects tracked across sessions). In a software codebase, never duplicate facts already canonical in code, git, CI, or canonical product docs—close only the semantic and operational layer around them.
+   - Open World: based on my existing workflow (issues/PRs + `.work/`, a lightweight local area, or existing notes), agree with me on where temporary flow/handoff scaffolding and exploration drafts live, their git/cleanup boundary, and one-way dependency (open → closed only).
    - Session wiring & Closed Harness Contract: if the official `adm` plugin is not installed, configure a `.claude/settings.json` `SessionStart` hook running `adm prompt` and `adm brief` when `.adm/model.adm` exists (omit `matcher` so startup, resume, and compaction all re-inject cleanly). Keep `CLAUDE.md` short and closed (only runtime limits, fallback pointer, and our agreed open-world protocol).
 4. Propose before editing: Show me the proposed `.adm/model.adm` backbone, `CLAUDE.md` split, hook config (if needed), and open-world protocol for approval first. After applying, verify with `adm check`, and ask before removing any superseded original files.
 ```

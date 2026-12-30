@@ -259,7 +259,7 @@ Documentation separates **Informative Guides** (concepts, modeling discipline, h
 
 - **[Documentation Home](docs/index.md)** — full index and reader paths
 - **[Getting Started](docs/getting-started.md)** — installation, 3-minute Quickstart, first model, and example walkthroughs
-- **[Host & Workspace Adoption Guides](docs/hosts/index.md)** — official plugin setup ([Claude Code](docs/hosts/claude-code.md), [Antigravity](docs/hosts/antigravity.md)), agent-led adoption playbook (safety gate, four-realm separation, codebase boundaries, open-world protocol patterns), and manual guides for [Codex](docs/hosts/codex.md) and [Cursor](docs/hosts/cursor.md)
+- **[Host & Workspace Adoption Guides](docs/hosts/index.md)** — official plugin setup ([Claude Code](docs/hosts/claude-code.md), [Antigravity](docs/hosts/antigravity.md)), agent-led adoption playbook (safety gate, three-layer separation, codebase boundaries, open-world protocol patterns), and manual guides for [Codex](docs/hosts/codex.md) and [Cursor](docs/hosts/cursor.md)
 - **[Core Concepts](docs/guide/core-concepts.md)** — the 21-concept architecture of `adm` (`v0.3`)
 - **[Modeling & Evolution Guide](docs/guide/modeling.md)** — Work Closure, boundaries, media selection, safe revision, and adopting external methodologies
 - **[Host & Provider Integration Guide](docs/guide/integration.md)** — session injection, `adm serve` JSON-RPC, schemas, and semantic upgrades

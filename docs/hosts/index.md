@@ -19,39 +19,38 @@
 
 ---
 
-## 1. Workspace Topology: Closed World, Reality, Open World, and Harness
+## 1. Workspace Topology: Closed World, Open World, and Closed Harness
 
 Before `adm`, everything in a workspace tends to blur together: domain rules, environment facts, prose memory, drafts, and ongoing checklists accumulate in the same Markdown files (`CLAUDE.md`, `AGENTS.md`, `notes/`).
 
-Adopting `adm` separates the workspace along two orthogonal axes—**three realms of content** wrapped by a **persistent meta-operating layer (Harness)**:
+Adopting `adm` separates the workspace into **three clear layers**: a **Closed World** and an **Open World** wrapped by a thin, persistent **Closed Harness Contract**:
 
 ```text
 ┌────────────────────────────────────────────────────────────────────┐
-│  Harness Layer  (Closed Harness Contract + Session Wiring)         │
+│  3. Closed Harness Contract + Session Wiring                       │
 │  `CLAUDE.md` / `AGENTS.md` / `.cursor/rules/` + plugins / hooks    │
 │  Thin, disciplined meta-contract—NOT a prose memory pad.           │
 │  Holds ONLY: `adm` session entry, runtime/tool limits, and         │
 │  the agreed open-world operating protocol.                         │
-├──────────────────────┬──────────────────────┬──────────────────────┤
-│ 1. Closed World      │ 2. Reality / Subject │ 3. Open World        │
-│ `.adm/model.adm` +   │ `src/`, build/CI,    │ Two live axes:       │
-│ `adm_instances/`     │ canonical product    │ • Flow & Handoff     │
-│                      │ `docs/`, external    │   (WIP, waiting,     │
-│ Settled domain       │ systems & devices.   │    temp work dirs)   │
-│ vocabulary, rules,   │                      │ • Exploration        │
-│ activities & state.  │ Permanent targets    │   (questions, ideas, │
-│ Agent-neutral.       │ represented by       │    rough drafts)     │
-│ Checked by `adm`.    │ Entities (not copied │                      │
-│                      │ or treated as WIP).  │ One-way: Open→Closed │
-└──────────────────────┴──────────────────────┴──────────────────────┘
+├──────────────────────────────────┬─────────────────────────────────┤
+│ 1. Closed World                  │ 2. Open World                   │
+│ `.adm/model.adm` +               │ Two live axes:                  │
+│ `adm_instances/`                 │ • Flow & Handoff                │
+│                                  │   (temporary execution scaffold,│
+│ Settled domain vocabulary,       │    handoffs, one-off waiting)   │
+│ rules, activities & confirmed    │ • Exploration & Margin          │
+│ present state (including         │   (open questions, hypotheses,  │
+│ ongoing tracked Entities).       │    rough drafts)                │
+│ Agent-neutral. Checked by `adm`. │                                 │
+│                                  │ One-way: Open → Closed          │
+└──────────────────────────────────┴─────────────────────────────────┘
 ```
 
-**Why each boundary matters**:
+**Why each layer matters**:
 
-- **Closed World**: Holds only confirmed present state and standing domain rules/vocabulary. Keeping unverified drafts and WIP out ensures every stateless future session can trust closed records as truth.
-- **Reality / Subject (distinct from Open World)**: Source code, canonical repository documentation, build/CI configs, and external systems are **permanent targets of the work**, not throwaway open-world scratch. Representing them via `Entity` or `Repository` is normal—never duplicate facts already canonical in code/git/CI, and never mistake permanent repo docs for ephemeral open-world notes.
-- **Open World (positive live space, not an undifferentiated remainder)**: Even with a completely closed model, live work needs space for **Flow & Handoff** (cross-session progress, waiting states, temporary working artifacts) and **Exploration** (open questions, hypotheses, drafts). Enforce **one-way dependency**: open-world notes may cite closed records (`Entity/id`), while closed declarations and instances MUST NEVER depend on ephemeral open-world files. Deleting finished scaffolding must leave the closed model intact.
-- **Closed Harness Contract**: Without explicit open-world conventions, stateless agents fear losing track of pending work and defensively shove TODOs into closed Entities or turn `CLAUDE.md`/`AGENTS.md` into an unbounded memory dump. Keeping the harness file **thin and closed**—stating only session entry, runtime limits, and where/how open work is discovered and cleaned up—prevents both failure modes.
+- **Closed World**: Holds standing domain vocabulary, rules, activities, and confirmed present state—including in-progress or waiting subjects that the work itself tracks across sessions. Keeping unverified drafts and temporary execution scaffolding out ensures every stateless future session can trust closed records as truth. *(In a software codebase, `adm` inspects only its declared closed places, so `src/`, build/CI configs, and canonical repo `docs/` coexist naturally beside `.adm/`—see §3 B for non-duplication boundaries.)*
+- **Open World**: Even with a completely closed model, live work needs ephemeral space for **Flow & Handoff** (temporary execution scaffolding—work claims, cross-session handoffs, one-off waiting, temporary workspaces cleaned up when done) and **Exploration & Margin** (open questions, hypotheses, rough drafts). Enforce **one-way dependency**: open-world notes may cite closed records (`Entity/id`), while closed declarations and instances MUST NEVER depend on ephemeral open-world files. Deleting finished scaffolding must leave the closed model intact.
+- **Closed Harness Contract**: Without explicit open-world conventions, stateless agents fear losing track of pending work and defensively shove temporary TODOs into closed Entities or turn `CLAUDE.md`/`AGENTS.md` into an unbounded memory dump. Keeping the harness file **thin and closed**—stating only session entry, runtime limits, and where/how open work is discovered and cleaned up—prevents both failure modes.
 
 ---
 
@@ -87,7 +86,7 @@ Adopting `adm` into an existing workspace often restructures notes, splits instr
 
 ### B. Software Codebases (Inside a Git Repository)
 
-When adopting `adm` inside a code repository, draw a sharp line between **what the code already enforces** and **the semantic layer around the code**:
+When adopting `adm` inside a code repository, `adm` inspects only its declared closed places (`.adm/`, `adm_instances/`), so your source tree (`src/`), build/CI configs, and canonical repo `docs/` coexist untouched beside the model. Draw a sharp line between **what the code already enforces** and **the semantic layer around the code**:
 
 - **Never duplicate code-canonical facts**: Do not mirror file trees, function inventories, git commit logs, build/test definitions (`Cargo.toml`, `package.json`, `Makefile`), CI workflows (`.github/`), or contributor-facing `README.md`/`docs/` inside `adm`. Keep compilers, tests, git, and CI as the source of truth for code.
 - **Close the semantic layer outside the code**: Use `adm` for standing domain meaning that code alone cannot express and stateless sessions repeatedly forget or violate—for example:
@@ -122,7 +121,7 @@ When an existing workspace already has a thick `CLAUDE.md`, `AGENTS.md`, `GEMINI
 
 ### Two Axes and Three Decisions
 
-- **Axis 1 — Flow & Handoff**: Cross-session active WIP, waiting states (external or decision waiting), handoffs, and multi-file working artifacts.
+- **Axis 1 — Flow & Handoff**: Temporary execution scaffolding moving the model from one state to the next—work claims, cross-session handoffs, one-off waiting, and temporary working artifacts cleaned up once done.
 - **Axis 2 — Exploration & Margin**: Open questions, hypotheses, unvetted research, and rough drafts.
 - **Three decisions to agree on**:
   1. **Discovery**: Where a blank next session looks to resume active/waiting work or find exploratory drafts.
@@ -137,11 +136,10 @@ When an existing workspace already has a thick `CLAUDE.md`, `AGENTS.md`, `GEMINI
 | **B. Lightweight Local Area** | Ops, docs, research, personal workspaces without a tracker | Small local folder (e.g., `work/` with an active/waiting index or per-topic subfolders) | Same local area or `drafts/`, deleted or archived once settled |
 | **C. Existing Notes / Journal Habit** | Established workspaces with `notes/` or a journal | Keep the existing folder/journal after extracting settled facts and rules into `adm` | Same existing notes area with explicit cleanup and one-way boundary rules |
 
-### Closed Entity vs. Reality vs. Open World
+### Closed Entity vs. Open World
 
-- Track something as a **closed `Entity`** when the domain itself permanently cites, compares, or audits it (decisions, incidents, releases, benchmark runs).
-- Treat permanent repo files (`src/`, canonical product `docs/`) as **Reality / Subjects** represented by Entities when needed—not as open-world scratch.
-- Keep it in the **Open World** when it is ephemeral cross-session WIP, waiting state, investigation scratch, or an unsettled draft.
+- Track something as a **closed `Entity`** whenever the domain itself tracks, cites, compares, or governs it across sessions—even when its current state is in-progress or waiting (features, decisions, incidents, releases, benchmark runs). The domain, not file or artifact type, draws this line.
+- Keep it in the **Open World** when it is temporary execution scaffolding for a single effort, a one-off handoff, investigation scratch, or an unsettled draft.
 
 ---
 
@@ -157,10 +155,9 @@ https://raw.githubusercontent.com/agentdomainmodel/adm/main/docs/hosts/index.md
 Follow these guardrails strictly:
 1. Safety first: Check `git status` before changing any file. If dirty, ask me to commit or stash first, then work on a branch (or in a non-git folder, agree on a backup or two-phase non-destructive migration before deleting anything).
 2. Install & read built-in guides: Install `adm` if missing (`curl -LsSf https://raw.githubusercontent.com/agentdomainmodel/adm/main/install.sh | sh`, or `install.ps1` on Windows), then run `adm prompt` and `adm guide modeling`.
-3. Separate Closed World, Reality, Open World, and Harness:
-   - Closed World (`.adm/model.adm` + instances): settled domain vocabulary, agent-neutral rules, and confirmed present state.
-   - Reality / Subjects: in a software codebase, never duplicate facts already canonical in code, git, CI, or canonical product docs—model only the semantic/operational layer around them.
-   - Open World: based on my existing workflow (issues/PRs + `.work/`, a lightweight local area, or existing notes), agree with me on where in-flight work/waiting/handoffs and exploration drafts live, their git/cleanup boundary, and one-way dependency (open → closed only).
+3. Separate Closed World, Open World, and Harness:
+   - Closed World (`.adm/model.adm` + instances): settled domain vocabulary, agent-neutral rules, and confirmed present state (including ongoing subjects the work tracks across sessions). In a software codebase, let `src/`, git, CI, and canonical product docs coexist beside closed places without duplicating facts already canonical there—close only the semantic/operational layer around them.
+   - Open World: based on my existing workflow (issues/PRs + `.work/`, a lightweight local area, or existing notes), agree with me on where temporary flow/handoff scaffolding and exploration drafts live, their git/cleanup boundary, and one-way dependency (open → closed only).
    - Closed Harness Contract (`AGENTS.md` or your project instruction file): keep it thin and closed (not a prose memory pad). Move domain rules/facts into the model, keeping only `adm prompt` + `adm brief` session entry, runtime/UI limits, and the agreed open-world protocol.
 4. Propose before editing: Present the proposed `.adm/model.adm` backbone, instruction-file split, and open-world protocol for my approval first. After applying, verify with `adm check`, and ask before removing any superseded original files.
 ```

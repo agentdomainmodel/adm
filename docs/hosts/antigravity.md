@@ -2,7 +2,7 @@
 
 This guide connects **`adm`** to standalone **Google Antigravity (`agy` CLI, App, or IDE)** workspaces using the **official `adm` plugin** (`agentdomainmodel/plugin`) for automatic `SessionStart` injection and workspace adoption, paired with a thin, closed `AGENTS.md` / `GEMINI.md` harness contract.
 
-For the full rationale behind the four-realm separation, pre-adoption safety gate, codebase boundaries, and open-world protocol patterns, see the [Host & Workspace Adoption Guide](index.md).
+For the full rationale behind the three-layer separation, pre-adoption safety gate, codebase boundaries, and open-world protocol patterns, see the [Host & Workspace Adoption Guide](index.md).
 
 ---
 
@@ -11,7 +11,7 @@ For the full rationale behind the four-realm separation, pre-adoption safety gat
 The official `adm` plugin ([`agentdomainmodel/plugin`](https://github.com/agentdomainmodel/plugin)) ships native Antigravity packaging (`.antigravity-plugin/plugin.json`, root `hooks.json`, and `skills/adopt-adm/`) with zero duplicated core rules:
 
 - **Automatic `SessionStart` hook**: Whenever a workspace contains `.adm/model.adm` (including subdirectories), it reads `cwd`/`workspacePaths` from stdin and injects `adm prompt` and `adm brief` via strict `injectSteps.systemMessage` protojson. Non-`adm` workspaces return `{}` with zero context cost.
-- **`adopt-adm` skill**: Guides Antigravity through the safety gate, live `adm prompt` / `adm guide modeling` reading, four-realm workspace diagnosis, `AGENTS.md`/`GEMINI.md` restructuring, and open-world protocol alignment.
+- **`adopt-adm` skill**: Guides Antigravity through the safety gate, live `adm prompt` / `adm guide modeling` reading, three-layer workspace diagnosis (plus codebase coexistence boundaries), `AGENTS.md`/`GEMINI.md` restructuring, and open-world protocol alignment.
 
 ### Install
 
@@ -75,10 +75,9 @@ https://raw.githubusercontent.com/agentdomainmodel/adm/main/docs/hosts/antigravi
 Follow these guardrails strictly:
 1. Safety first: Run `git status` before editing anything. If dirty, ask me to commit or stash first, then work on a branch (or in a non-git folder, agree on a backup or non-destructive two-phase cutover before deleting originals).
 2. Install & read built-in guides: Ensure `adm` is installed (`curl -LsSf https://raw.githubusercontent.com/agentdomainmodel/adm/main/install.sh | sh` if missing, or `install.ps1` on Windows), then run `adm prompt` and `adm guide modeling`.
-3. Separate Closed World, Reality, Open World, and Harness:
-   - Closed World (`.adm/model.adm` + instances): settled domain vocabulary, agent-neutral rules, and confirmed present state.
-   - Reality / Subjects: in a software codebase, never duplicate facts already canonical in code, git, CI, or canonical product docs—close only the semantic and operational layer around them.
-   - Open World: based on my existing workflow (issues/PRs + `.work/`, a lightweight local area, or existing notes), agree with me on where in-flight work/waiting/handoffs and exploration drafts live, their git/cleanup boundary, and one-way dependency (open → closed only).
+3. Separate Closed World, Open World, and Harness:
+   - Closed World (`.adm/model.adm` + instances): settled domain vocabulary, agent-neutral rules, and confirmed present state (including ongoing subjects tracked across sessions). In a software codebase, never duplicate facts already canonical in code, git, CI, or canonical product docs—close only the semantic and operational layer around them.
+   - Open World: based on my existing workflow (issues/PRs + `.work/`, a lightweight local area, or existing notes), agree with me on where temporary flow/handoff scaffolding and exploration drafts live, their git/cleanup boundary, and one-way dependency (open → closed only).
    - Closed Harness Contract (`AGENTS.md` or `GEMINI.md`): keep it short and closed (well within Antigravity's 24 KB per-file cap). Move domain rules/facts into the model; keep only the `adm` fallback pointer, Antigravity runtime notes, and our agreed open-world protocol. If the official `adm` plugin is not installed and we want automatic injection (outside a dedicated host like `agent-home`), wire `.agents/hooks.json` with a tiny protojson wrapper script.
 4. Propose before editing: Show me the proposed `.adm/model.adm` backbone, instruction-file split, optional hook config, and open-world protocol for approval first. After applying, verify with `adm check`, and ask before removing any superseded original files.
 ```

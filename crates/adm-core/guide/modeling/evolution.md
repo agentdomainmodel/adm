@@ -27,7 +27,7 @@ Test any model—new or existing—against these four questions:
 
 ### Allowed Openness vs False Closure
 
-Keeping **in-flight work** (active progress, waiting states, cross-session handoffs, temporary working artifacts) and **exploration** (open questions, hypotheses, drafts, genuine early discovery) in the open world is healthy, and permanent real-world subjects (codebases, canonical repository documents, external systems) belong to reality represented by Entities rather than open-world scratch. False closure happens when ongoing standing work keeps running while its core judgments, baselines, or recurring means remain outside the model—yet passing `adm check` makes the model look "healthy."
+Keeping **flow & handoff** (temporary execution scaffolding—work claims, cross-session handoffs, one-off waiting, and temporary working spaces) and **exploration** (open questions, hypotheses, rough drafts, genuine early discovery) in the open world is healthy, while ongoing subjects that the work itself tracks across sessions belong in closed Entities. False closure happens when ongoing standing work keeps running while its core judgments, baselines, or recurring means remain outside the model—yet passing `adm check` makes the model look "healthy."
 
 ---
 

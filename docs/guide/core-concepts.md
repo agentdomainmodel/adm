@@ -55,30 +55,25 @@ An **instance** is the **settled present state** of one individual subject belon
 
 ### 4. Closed World & Model Isolation
 
-Workspaces are inherently open: live tasks, exploration, real-world artifacts, and neighboring models always coexist alongside structured work. `adm` neither locks down the entire workspace nor abandons structure—it draws a sharp boundary around what the model declares and enforces strict meaning and consistency isolation.
+Workspaces are inherently open: live execution scaffolding, exploration, code and documents, and neighboring models always coexist alongside structured work. `adm` neither locks down the entire workspace nor abandons structure—it draws a sharp boundary around what the model declares and enforces strict meaning and consistency isolation.
 
 - **Closed World**: Everything declared by this model and its instances (including instances backed by `external` stores).
-- **Closed Places**: Physical locations inside the model root whose layout and format `adm` inspects directly (`.adm/model.adm`, `adm_instances/`, or declared `repository` `path` locations). Stray files and undeclared keys are rejected here.
-- **Three distinct realms outside the model** (never lumped together as an undifferentiated remainder):
-  1. **Open World**: The ephemeral, temporal working space of in-flight progress, waiting states, exploration, and temporary working artifacts.
-  2. **Reality / Real-World Subjects**: Permanent targets that the work acts on—codebases, canonical product docs, servers, external systems, physical devices. Representing and pointing to permanent real-world subjects via `Entity` or `Repository` is **not** a reverse dependency.
-  3. **Other Models**: Independent closed worlds belonging to other units of work. They are outside this model, yet not part of this model's open world.
-- **One-way dependency**: Open-world artifacts and host tools may freely read and cite the model; the model and its instances **never** depend on the ephemeral open world or on another model's internals. Clearing finished open-world scaffolding must leave the closed model completely intact.
+- **Closed Places**: Physical locations inside the model root whose layout and format `adm` inspects directly (`.adm/model.adm`, `adm_instances/`, or declared `repository` `path` locations). Stray files and undeclared keys are rejected here, while undeclared files and folders outside closed places (such as source code, repository docs, or working notes) coexist untouched.
+- **One-way dependency**: Open-world notes, drafts, and host tools may freely read and cite the model; the model and its instances **never** depend on ephemeral open-world scaffolding (in-flight notes, temporary workspaces, host task IDs) or on another model's internals. Clearing finished open-world scaffolding or changing another model must leave this closed model completely intact.
 
 ---
 
 ### 5. Open World
 
-The **Open World** is not merely the set complement of the closed model—it is the positive, live, temporal working realm that remains necessary even when a model achieves 100% **Work Closure**.
+The **Open World** is the live, temporal working realm outside the closed model that remains necessary even when a model achieves 100% **Work Closure**.
 
 - **Two essential axes**:
-  1. **Flow & Handoff (Work in Motion)**: Finite execution trajectories moving confirmed state from A to B across stateless sessions—active progress and ownership, external or decision waiting states, cross-session handoffs, and temporary working artifacts/workspaces that dissolve once the effort closes.
+  1. **Flow & Handoff**: Temporary execution scaffolding erected only to move the model from one state to the next and cleaned up once done—work claims, temporary workspaces, cross-session handoffs, and one-off execution waiting.
   2. **Exploration & Margin**: Pre-conceptual, unsettled space—open questions, hypotheses, investigation notes, rough comparisons, and genuine early discovery before patterns crystallize.
 - **What the Open World is NOT**:
-  - **Not permanent Reality / Subjects**: Source code, canonical product documentation, and external systems are durable subjects of the work, not throwaway scratch.
+  - **Not ongoing tracked domain subjects (`Entity`)**: Even in-progress, waiting, or individual event/history records belong in closed Entities whenever the work itself tracks, compares, or governs them across sessions. The domain itself—not file or artifact type—decides what belongs in an `Entity` versus temporary flow or exploration.
   - **Not Host & Harness**: Session wiring, runtime constraints, and open-world operating contracts are persistent meta-infrastructure, not ephemeral working notes.
   - **Not Work Unclosure (False Openness)**: Leaving standing core judgments, baselines, or recurring decisions outside the model is missing Work Closure, not healthy openness.
-  - **Not domain event/history Entities**: Occurrences the domain itself audits, compares, or tracks permanently (payments, releases, benchmark runs) belong in closed Entities—not open-world logs.
 - **Safety valve, soil, and convergence**: The open world protects settled state from unverified noise (**safety valve**), incubates recurring patterns until they graduate into the closed model (**soil**), and converges back into the closed world (confirmed facts settle into instances immediately; finished scaffolding is cleaned up). `adm` core does not prescribe a fixed open-world tool or folder schema—how the open world is organized and discovered across sessions belongs to **Host & Harness**.
 
 ---

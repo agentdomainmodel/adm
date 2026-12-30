@@ -189,7 +189,7 @@ Dedicated host applications and official provider plugins inject `adm prompt` an
 
 ### With Standalone Coding Agents & Existing Workspaces
 
-When adopting `adm` into an existing folder or software codebase with a standalone coding agent, follow the canonical **[Host & Workspace Adoption Guide](hosts/index.md)**—which covers pre-adoption safety checkpoints, separating the four realms (Closed World, Reality, Open World, and a thin Closed Harness Contract), codebase boundaries, and workspace-native open-world patterns—along with host-specific guides:
+When adopting `adm` into an existing folder or software codebase with a standalone coding agent, follow the canonical **[Host & Workspace Adoption Guide](hosts/index.md)**—which covers pre-adoption safety checkpoints, separating the three layers (Closed World, Open World, and a thin Closed Harness Contract), codebase coexistence and non-duplication boundaries, and workspace-native open-world patterns—along with host-specific guides:
 
 - **[Claude Code](hosts/claude-code.md)** — official `adm` plugin (`agentdomainmodel/plugin`: automatic `SessionStart` hook + `adopt-adm` skill), plus manual prompt & `.claude/settings.json` fallback
 - **[Antigravity](hosts/antigravity.md)** — official `adm` plugin (`agentdomainmodel/plugin`: native `SessionStart` hook + `adopt-adm` skill), plus manual prompt & `.agents/hooks.json` fallback
