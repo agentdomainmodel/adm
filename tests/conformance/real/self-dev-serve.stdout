@@ -1,6 +1,6 @@
 Content-Length: [..]
 
-{"jsonrpc":"2.0","id":1,"result":{"protocol_version":"0.3","ir_version":"0.2.0","adm_version":"0.3.5","methods":["brief","model","read","search","check","impact","export","import","run","ir","schema","guide","prompt","init"]}}Content-Length: [..]
+{"jsonrpc":"2.0","id":1,"result":{"protocol_version":"0.3","ir_version":"0.2.0","adm_version":"0.3.6","methods":["brief","model","read","search","check","impact","export","import","run","ir","schema","guide","prompt","init"]}}Content-Length: [..]
 
 {"jsonrpc":"2.0","id":2,"result":{"root":"[CWD]","anchor":"explicit","total":6,"offset":0,"results":[],"count":6,"notes":[]}}Content-Length: [..]
 

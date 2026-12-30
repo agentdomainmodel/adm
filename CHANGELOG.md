@@ -12,6 +12,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+## [0.3.6] - 2026-12-30
+
 ### Users & Model Authors
 - Moved `adm`'s derived SQLite index out of `<model-root>/.adm/index.db` into the OS standard user cache directory (`~/Library/Caches/adm` on macOS, `$XDG_CACHE_HOME/adm` or `~/.cache/adm` on Linux/Unix, `%LOCALAPPDATA%\adm` on Windows; overridable via `ADM_CACHE_DIR`), and removed automatic `.adm/.gitignore` generation.
 - Guaranteed that all read and check commands (`check`, `brief`, `model`, `read`, `search`, `impact`, `export`) and `.admaware` cross-model evaluations never create or modify files inside any model root—keeping git working trees and shared bundle directories completely clean.
@@ -25,6 +27,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ### Hosts & Providers (Machine Contract)
 - **Versions**:
+  - `adm_version`: `0.3.5` → `0.3.6`
   - `ir_version`: unchanged (`0.2.0`)
   - `protocol_version`: unchanged (`0.3`)
   - SQLite index `FORMAT_VERSION`: `"10"` → `"11"` (external user-cache layout with `root_path` stored in `meta`; internal cache rebuilds transparently)
