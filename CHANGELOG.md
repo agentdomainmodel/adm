@@ -12,16 +12,22 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+## [0.3.7] - 2026-12-31
+
 ### Users & Model Authors
 - Simplified the conceptual and workspace adoption boundary in `docs/guide/core-concepts.md`, `docs/guide/integration.md`, `docs/hosts/` (`index.md`, `claude-code.md`, `antigravity.md`, `codex.md`, `cursor.md`), `docs/getting-started.md`, `docs/index.md`, and `README.md`: made **Closed World & Model Isolation** and **Open World** cleanly MECE, dropped the separate "Reality / Subject" 4th realm taxonomy in favor of the three-layer workspace topology (Closed World, Open World, and Closed Harness Contract) plus practical codebase coexistence and non-duplication guidance, and clarified that ongoing or waiting subjects tracked across sessions belong in closed Entities rather than temporary open-world flow scaffolding.
 
 ### Agents & Model Upgrades
-- **Track 1 (Meaning-preserving)**: No edits required for existing `0.3` models.
+- **Track 1 (Meaning-preserving)**: No edits required for existing `0.3` models (`adm guide upgrade --from 0.3.6` reports `no model-affecting transitions`).
 - **Track 2 (Meaning-changing)**: None.
 - Refined `adm prompt` (`rules.md`) and `adm guide modeling evolution` (`evolution.md`) to remove the overbroad "represent permanent real-world subjects through Entities and Repositories" directive and sharpen the line between temporary open-world flow/handoff scaffolding and ongoing subjects tracked in closed Entities.
 
 ### Hosts & Providers (Machine Contract)
-- **Versions**: Unchanged (`adm_version`, `ir_version`, `protocol_version`, and index `FORMAT_VERSION` unchanged).
+- **Versions**:
+  - `adm_version`: `0.3.6` → `0.3.7`
+  - `ir_version`: unchanged (`0.2.0`)
+  - `protocol_version`: unchanged (`0.3`)
+  - SQLite index `FORMAT_VERSION`: unchanged (`"11"`)
 - **JSON Schemas (`schemas/*.json`)**: Unchanged.
 
 ## [0.3.6] - 2026-12-30

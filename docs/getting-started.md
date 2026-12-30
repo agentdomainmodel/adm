@@ -20,7 +20,7 @@ To pin a specific version or custom directory:
 
 ```sh
 curl -LsSf https://raw.githubusercontent.com/agentdomainmodel/adm/main/install.sh \
-  | ADM_VERSION=v0.3.6 ADM_INSTALL_DIR=/usr/local/bin sh
+  | ADM_VERSION=v0.3.7 ADM_INSTALL_DIR=/usr/local/bin sh
 ```
 
 ### Windows (PowerShell)
